@@ -21,6 +21,8 @@ use Tahseel\Exceptions\UnsupportedOperationException;
 use Tahseel\Gateways\Fawry\FawryGateway;
 use Tahseel\Gateways\Geidea\GeideaGateway;
 use Tahseel\Gateways\Kashier\KashierGateway;
+use Tahseel\Gateways\Manual\ManualGateway;
+use Tahseel\Gateways\Manual\ManualPayments;
 use Tahseel\Gateways\Paymob\PaymobGateway;
 use Tahseel\Idempotency\CacheIdempotencyStore;
 use Tahseel\Idempotency\NullIdempotencyStore;
@@ -126,6 +128,11 @@ class TahseelManager extends Manager
     protected function createGeideaDriver(): Gateway
     {
         return new GeideaGateway($this->configuration(GeideaGateway::NAME), $this->idempotencyStore());
+    }
+
+    protected function createManualDriver(): Gateway
+    {
+        return new ManualGateway($this->container->make(ManualPayments::class));
     }
 
     private function idempotencyStore(): IdempotencyStore

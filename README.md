@@ -2,9 +2,9 @@
 
 A small, honest Laravel package for Egyptian payment gateways.
 
-Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Four drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers) and **Geidea** (checkout sessions on the hosted page).
+Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Four gateway drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers) and **Geidea** (checkout sessions on the hosted page). A fifth, **manual**, covers what no Egyptian wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel.
 
-> **Status: v0.1.0, early.** Paymob and Kashier card and wallet payments work end to end. Fawry reference numbers work end to end. Geidea's hosted checkout works end to end. Refunds and voids work wherever the gateway documents them (see [Refunds and voids](#refunds-and-voids)). Capture works on Paymob card authorizations only. Saved cards are **not** implemented anywhere. See [What is not supported yet](#what-is-not-supported-yet) before you depend on it.
+> **Status: v0.1.0, early.** Paymob and Kashier card and wallet payments work end to end. Fawry reference numbers work end to end. Geidea's hosted checkout works end to end. Refunds and voids work wherever the gateway documents them (see [Refunds and voids](#refunds-and-voids)). Capture works on Paymob card authorizations only. Manual transfers (Vodafone Cash, InstaPay) work through the manual driver and its approval panel. Saved cards are **not** implemented anywhere. See [What is not supported yet](#what-is-not-supported-yet) before you depend on it.
 
 ## Supported gateways
 
@@ -14,6 +14,7 @@ Tahseel gives you one clean API for starting a payment, verifying the gateway's 
 | **Kashier** | `Tahseel::gateway('kashier')` - v3 payment sessions | HMAC-SHA256 in `x-kashier-signature` | refund and void | not documented | Hosted page; card and wallet |
 | **Fawry** | `Tahseel::gateway('fawry')` - charge API, pay-at-outlet reference number | SHA-256 `messageSignature`, Notification V2 | refund; void cancels an unpaid order | not documented | Reference numbers only; card and wallet are not implemented |
 | **Geidea** | `Tahseel::gateway('geidea')` - create session + hosted checkout | HMAC-SHA256 over the returned `order` | refund only | not documented | Hosted page; the methods your Geidea account enables |
+| **Manual** (Vodafone Cash, InstaPay) | `Tahseel::gateway('manual')` - a reference, a transfer to your wallet, a human decision | none: a human confirms in the panel | not applicable | not applicable | No merchant API to call; the panel stays closed until you name a Gate ability |
 | **Wallets, BNPL, Meeza, InstaPay** | through Paymob, Kashier or Geidea methods | - | - | - | None publishes a merchant API of its own; see [Wallets, BNPL, Meeza and InstaPay](#wallets-bnpl-meeza-and-instapay) |
 
 ## Why
@@ -374,6 +375,54 @@ Three Geidea details worth knowing:
 
 Which methods the hosted page offers is decided by your Geidea account, so `PaymentRequest::$method` is ignored by this driver.
 
+## Manual payments: Vodafone Cash and InstaPay
+
+Vodafone Cash and InstaPay publish no merchant API, so the honest way to accept them is the way Egyptian shops already do it: the customer transfers to your wallet or InstaPay handle, quotes a reference, and you confirm the money arrived. Tahseel ships that as a driver named `manual`.
+
+It is not a gateway, and nothing about it is automatic: a human decision settles the payment. What the package does is the boring, dangerous part once: a reference nobody can guess, an amount the customer cannot change, a private place for receipts, and the same `PaymentSucceeded` event the gateways raise.
+
+```dotenv
+TAHSEEL_VODAFONE_CASH_NUMBER=01000000000
+TAHSEEL_INSTAPAY_HANDLE=merchant@instapay
+TAHSEEL_MANUAL_PANEL_ABILITY=manage-payments
+```
+
+```php
+$session = Tahseel::createPayment($request->withMethod('vodafone_cash'), 'manual');
+
+$session->paymentReference;      // MAN-7F3K9QX2AB, the code the customer quotes
+$session->raw['account'];        // where the money goes
+$session->raw['amount'];         // "250.00 EGP"
+$session->raw['instructions'];   // one sentence to show the customer as-is
+```
+
+The journey:
+
+1. **You open the payment.** `Tahseel::createPayment($request, 'manual')` writes a row and returns the reference, the account and the amount. Show them to the customer.
+2. **The customer transfers and says so.** `POST /tahseel/manual/{reference}/proof` takes `transfer_reference` and an optional `proof` upload. The reference is the only credential, so it is unguessable and the route is rate limited.
+3. **You decide.** `GET /tahseel/manual/panel` lists what is open, with the receipt behind an authorized link. Approving raises `PaymentSucceeded`; rejecting raises `PaymentFailed`. Both carry the amount stored on the row, never one from the form.
+
+Publish the migration and migrate (`tahseel_manual_payments`); the views are publishable if you want to restyle the panel:
+
+```bash
+php artisan vendor:publish --tag=tahseel-migrations
+php artisan vendor:publish --tag=tahseel-views
+php artisan migrate
+```
+
+**The panel is closed by default.** Its routes are registered only when `tahseel.drivers.manual.panel.ability` names a Gate ability, and every request must be a signed-in user who passes it:
+
+```php
+Gate::define('manage-payments', fn (User $user) => $user->is_admin);
+```
+
+What the driver refuses on purpose:
+
+- **An amount from the request.** Approval ignores `amount`, `amount_minor`, `currency` and `status`; the stored row is the only source.
+- **A second decision.** Approving twice raises one event. Approving a rejected payment, or one whose window has passed, is refused with a message.
+- **A public receipt.** Uploads land on the configured private disk (`local` by default) and are served only through the panel, only to someone who passes the ability.
+- **A fake webhook.** `verifyAndParseWebhook()` on this driver throws: there is no gateway here to trust, and pretending otherwise would be the hole.
+
 ## Wallets, BNPL, Meeza and InstaPay
 
 None of these is a gateway with its own public merchant API. They are payment methods the four gateways above already expose, so Tahseel reaches them the way each gateway documents: an integration ID, an allowed-method string, or whatever your merchant account has enabled.
@@ -391,7 +440,7 @@ Two things worth saying plainly:
 - **InstaPay has no public merchant API.** It is run by Egyptian Banks Company, onboarding goes through your bank or an acquirer, and the wallet-to-wallet rails are not exposed as a documented HTTP API for third-party merchants.
 - **Vodafone Cash and the other wallets are the same story at the source.** Access is through an aggregator, a bank or a PSP, not a public developer API. The gateways above are that route.
 
-So Tahseel ships no driver for any of them and will not pretend to. If one of these companies publishes a merchant API of its own, a driver is a `Tahseel\Contracts\Gateway` implementation away.
+So Tahseel ships no gateway driver for any of them and will not pretend to. Where you have no gateway account at all, the [manual driver](#manual-payments-vodafone-cash-and-instapay) is the route: a transfer to your own wallet or InstaPay handle, confirmed by a human. If one of these companies publishes a merchant API of its own, a driver is a `Tahseel\Contracts\Gateway` implementation away.
 
 ## What is not supported yet
 

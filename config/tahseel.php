@@ -185,6 +185,60 @@ return [
             'idempotency_ttl' => (int) env('GEIDEA_IDEMPOTENCY_TTL', 86400),
         ],
 
+        /*
+        | Manual payments: Vodafone Cash, InstaPay and anything else a customer
+        | pays by transferring to you directly. No gateway and no keys: the
+        | customer transfers, quotes the reference, and a human confirms it in
+        | the panel. That confirmation raises the same events as a callback.
+        |
+        | The panel stays closed until you name a Gate ability here. Leave it
+        | null and the panel routes are not registered at all.
+        */
+        'manual' => [
+            'enabled' => env('TAHSEEL_MANUAL', true),
+
+            'default_method' => env('TAHSEEL_MANUAL_METHOD', 'vodafone_cash'),
+
+            // Where the money lands. "account" is what the customer sees: a
+            // wallet number, an InstaPay handle, a bank account.
+            'methods' => [
+                'vodafone_cash' => [
+                    'label' => 'Vodafone Cash',
+                    'account' => env('TAHSEEL_VODAFONE_CASH_NUMBER'),
+                ],
+                'instapay' => [
+                    'label' => 'InstaPay',
+                    'account' => env('TAHSEEL_INSTAPAY_HANDLE'),
+                ],
+            ],
+
+            'currency' => env('TAHSEEL_MANUAL_CURRENCY', 'EGP'),
+
+            // How long a reference stays valid. An expired payment cannot be
+            // approved, whatever the panel shows.
+            'expires_after_minutes' => (int) env('TAHSEEL_MANUAL_EXPIRES', 1440),
+
+            // The customer's proof upload: private disk, served only through
+            // the panel, never from a public URL.
+            'proof' => [
+                'disk' => env('TAHSEEL_MANUAL_PROOF_DISK', 'local'),
+                'max_kb' => (int) env('TAHSEEL_MANUAL_PROOF_MAX_KB', 5120),
+                'mimes' => ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
+            ],
+
+            // POST {path}/{reference}/proof - the customer's side.
+            'proof_path' => env('TAHSEEL_MANUAL_PROOF_PATH', 'tahseel/manual'),
+            'proof_middleware' => ['web', 'throttle:30,1'],
+
+            // GET {path} and the two decisions - the merchant's side.
+            'panel' => [
+                'enabled' => env('TAHSEEL_MANUAL_PANEL', true),
+                'path' => env('TAHSEEL_MANUAL_PANEL_PATH', 'tahseel/manual/panel'),
+                'middleware' => ['web'],
+                'ability' => env('TAHSEEL_MANUAL_PANEL_ABILITY'),
+            ],
+        ],
+
     ],
 
 ];

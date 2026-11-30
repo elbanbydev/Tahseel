@@ -22,6 +22,11 @@ abstract class TestCase extends Orchestra
 
     protected function defineEnvironment($app): void
     {
+        // The manual panel uses the web middleware, so sessions and cookies
+        // need a key and a store that does not touch the filesystem.
+        $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('tahseel-test-key', 2)));
+        $app['config']->set('session.driver', 'array');
+
         $app['config']->set('tahseel.drivers.paymob', [
             'base_url' => 'https://accept.paymob.com',
             'checkout_url' => 'https://eg.checkout.paymob.com/',
@@ -58,6 +63,26 @@ abstract class TestCase extends Orchestra
             'notification_url' => 'https://example.test/tahseel/webhooks/kashier',
             'redirection_url' => 'https://example.test/checkout/done',
             'timeout' => 10,
+        ]);
+
+        $app['config']->set('tahseel.drivers.manual', [
+            'enabled' => true,
+            'default_method' => 'vodafone_cash',
+            'methods' => [
+                'vodafone_cash' => ['label' => 'Vodafone Cash', 'account' => '01000000000'],
+                'instapay' => ['label' => 'InstaPay', 'account' => 'merchant@instapay'],
+            ],
+            'currency' => 'EGP',
+            'expires_after_minutes' => 60,
+            'proof' => ['disk' => 'local', 'max_kb' => 1024, 'mimes' => ['jpg', 'jpeg', 'png', 'webp', 'pdf']],
+            'proof_path' => 'tahseel/manual',
+            'proof_middleware' => ['web'],
+            'panel' => [
+                'enabled' => true,
+                'path' => 'tahseel/manual/panel',
+                'middleware' => ['web'],
+                'ability' => 'manage-payments',
+            ],
         ]);
 
         $app['config']->set('tahseel.drivers.geidea', [

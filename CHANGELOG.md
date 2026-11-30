@@ -6,6 +6,10 @@ All notable changes to Tahseel are documented here. This project follows [Semant
 
 ### Added
 
+- A `manual` driver for Vodafone Cash, InstaPay and any other transfer a customer makes directly: `Tahseel::createPayment($request, 'manual')` opens a payment and returns an unguessable reference plus the account to transfer to.
+- The customer's proof endpoint, `POST {proof_path}/{reference}/proof`, taking a transfer reference and an optional receipt upload, stored on a private disk and rate limited.
+- An approval panel for manual payments behind a Gate ability: the list, the receipt, and approve/reject, with the amount read from the stored row and one event per decision. The panel routes are not registered until an application names the ability.
+- `ManualPayment` model, `ManualPaymentStatus`, and a publishable migration (`tahseel-migrations`) and views (`tahseel-views`).
 - Kashier driver on the v3 payment sessions API: hosted checkout URL, HMAC-SHA256 webhook verification through `x-kashier-signature`, and redirect signature verification through `KashierSignature::verifyRedirect()`.
 - `Money::toDecimalString()` for gateways that take decimal amounts.
 - The `Gateway` contract takes request headers, because Kashier signs in a header while Paymob signs in the query string.
