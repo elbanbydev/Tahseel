@@ -14,7 +14,7 @@ Tahseel gives you one clean API for starting a payment, verifying the gateway's 
 | **Kashier** | `Tahseel::gateway('kashier')` - v3 payment sessions | HMAC-SHA256 in `x-kashier-signature` | Hosted page; card and wallet |
 | **Fawry** | `Tahseel::gateway('fawry')` - charge API, pay-at-outlet reference number | SHA-256 `messageSignature`, Notification V2 | Reference numbers only; card and wallet are not implemented |
 | **Geidea** | `Tahseel::gateway('geidea')` - create session + hosted checkout | HMAC-SHA256 over the returned `order` | Hosted page; the methods your Geidea account enables |
-| **InstaPay**, **Vodafone Cash** | through Paymob, Kashier or Fawry wallet methods | - | Neither publishes a merchant API; see [InstaPay and Vodafone Cash](#instapay-and-vodafone-cash) |
+| **Wallets, BNPL, Meeza, InstaPay** | through Paymob, Kashier or Geidea methods | - | None publishes a merchant API of its own; see [Wallets, BNPL, Meeza and InstaPay](#wallets-bnpl-meeza-and-instapay) |
 
 ## Why
 
@@ -258,21 +258,24 @@ Three Geidea details worth knowing:
 
 Which methods the hosted page offers is decided by your Geidea account, so `PaymentRequest::$method` is ignored by this driver.
 
-## InstaPay and Vodafone Cash
+## Wallets, BNPL, Meeza and InstaPay
 
-Neither has a public merchant API that a package can call:
+None of these is a gateway with its own public merchant API. They are payment methods the four gateways above already expose, so Tahseel reaches them the way each gateway documents: an integration ID, an allowed-method string, or whatever your merchant account has enabled.
 
-- **InstaPay** is run by Egyptian Banks Company. Merchant onboarding goes through your bank or an acquirer, and the wallet-to-wallet rails are not exposed as a documented HTTP API for third-party merchants.
-- **Vodafone Cash** merchant collections are the same story: access is through an aggregator or a bank, not a public developer API.
-
-So Tahseel does not ship a driver for either, and will not pretend to. What actually works today:
-
-| You want | Do this |
+| You want to accept | How Tahseel does it |
 | --- | --- |
-| Vodafone Cash / wallet payments | Paymob: enable the wallet integration and pass its integration ID in `PAYMOB_INTEGRATION_IDS`. Kashier: `KASHIER_ALLOWED_METHODS=card,wallet`. |
-| InstaPay | Ask Paymob or Kashier whether your account has InstaPay enabled, and use the integration ID or allowed method they give you. |
+| **Vodafone Cash, Orange Cash, e& money, We Pay, bank wallets** | Paymob: a Mobile Wallet integration ID in `PAYMOB_INTEGRATION_IDS`. Kashier: `KASHIER_ALLOWED_METHODS=card,wallet`. |
+| **valU, Souhoola, Forsa, Aman Installments, Sympl, TRU** (BNPL) | Paymob: one integration ID per provider, enabled on your account. Kashier: `KASHIER_ALLOWED_METHODS=bnpl[valu]`, the same `method[provider]` syntax as `bank_installments[qnb]`. |
+| **Meeza cards** | Meeza is the Egyptian card scheme, so it rides the card integration of whichever gateway you use. The Fawry driver does not take cards at all. |
+| **Meeza wallet / QR** | Geidea: enable Meeza on your account and it appears on the hosted page; Geidea documents the Meeza QR wallet flow. |
+| **InstaPay** | Ask Paymob or Kashier whether your account has InstaPay enabled, then use the integration ID or allowed method they give you. |
 
-If either company publishes a merchant API later, a driver is a `Tahseel\Contracts\Gateway` implementation away.
+Two things worth saying plainly:
+
+- **InstaPay has no public merchant API.** It is run by Egyptian Banks Company, onboarding goes through your bank or an acquirer, and the wallet-to-wallet rails are not exposed as a documented HTTP API for third-party merchants.
+- **Vodafone Cash and the other wallets are the same story at the source.** Access is through an aggregator, a bank or a PSP, not a public developer API. The gateways above are that route.
+
+So Tahseel ships no driver for any of them and will not pretend to. If one of these companies publishes a merchant API of its own, a driver is a `Tahseel\Contracts\Gateway` implementation away.
 
 ## What is not supported yet
 
@@ -322,6 +325,12 @@ Kashier, Fawry and Geidea follow their own documentation too:
 - [Kashier payment sessions](https://developers.kashier.io/docs/accept-payments/payment-sessions) and [Kashier webhooks](https://developers.kashier.io/docs/webhooks)
 - [Fawry charge API](https://developer.fawrystaging.com/docs/server-apis/create-payment-refno-apis) and [Notification V2](https://developer.fawrystaging.com/docs/sdks/payment-notifications/server-notification-v2)
 - [Geidea checkout v2](https://docs.geidea.net/docs/geidea-checkout-v2) and [callback notifications](https://docs.geidea.net/docs/sample-callback-responses)
+
+Which methods each gateway exposes comes from their own pages:
+
+- [Paymob mobile wallets](https://developers.paymob.com/paymob-docs/payments-and-features/payment-methods/mobile-wallets-egy-ksa) and [Paymob BNPL on the Android SDK](https://developers.paymob.com/paymob-docs/developers/mobile-sdks/android-sdk)
+- [Kashier payment sessions](https://developers.kashier.io/docs/accept-payments/payment-sessions) for the `bnpl[valu]` and `bank_installments[qnb]` syntax
+- [Geidea Meeza QR wallet](https://docs.geidea.net/docs/meeza)
 
 ## License
 
