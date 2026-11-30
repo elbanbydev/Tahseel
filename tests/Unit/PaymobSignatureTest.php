@@ -89,3 +89,32 @@ it('treats an explicit null as an empty string, the PHP reading of Paymob nulls'
     expect($payload)->toContain('falseMasterCardcardtrue')
         ->and($payload)->toStartWith('250002026-11-30T00:05:44.592345EGP');
 });
+
+// Shape captured from a real Paymob test-mode redirect (declined card, 2026-11-30).
+// Signed here with a throwaway secret; the real signature was checked against the live key.
+it('verifies the flat GET redirect Paymob sends the customer back with', function () {
+    $secret = 'throwaway-secret';
+    $query = [
+        'id' => '584586950', 'pending' => 'false', 'amount_cents' => '100', 'success' => 'false',
+        'is_auth' => 'false', 'is_capture' => 'false', 'is_standalone_payment' => 'true',
+        'is_voided' => 'false', 'is_refunded' => 'false', 'is_3d_secure' => 'true',
+        'integration_id' => '6083220', 'profile_id' => '1266061', 'has_parent_transaction' => 'false',
+        'order' => '666233235', 'created_at' => '2026-11-30T04:07:30.368369', 'currency' => 'EGP',
+        'error_occured' => 'true', 'owner' => '2548637',
+        'source_data.type' => 'card', 'source_data.pan' => '0008', 'source_data.sub_type' => 'MasterCard',
+        'txn_response_code' => 'ERROR',
+    ];
+    $query['hmac'] = hash_hmac('sha512', '1002026-11-30T04:07:30.368369EGPtruefalse5845869506083220truefalsefalsefalsetruefalse6662332352548637false0008MasterCardcardfalse', $secret);
+
+    expect(PaymobSignature::verifyRedirect($query, $secret))->toBeTrue();
+
+    $parsed = $query;
+    foreach (['source_data.type', 'source_data.pan', 'source_data.sub_type'] as $k) {
+        $parsed[str_replace('.', '_', $k)] = $parsed[$k];
+        unset($parsed[$k]);
+    }
+    expect(PaymobSignature::verifyRedirect($parsed, $secret))->toBeTrue();
+
+    $query['success'] = 'true';
+    expect(PaymobSignature::verifyRedirect($query, $secret))->toBeFalse();
+});

@@ -122,3 +122,21 @@ Run with a free Kashier account in Test Mode, host `https://test-api.kashier.io`
 Two things the real run found and fixed: Kashier's sandbox rejects a session with no `merchantRedirect`, so the driver now refuses early with a clear message and the smoke command sends a placeholder return URL; and the redirect signature recipe above.
 
 Not run: the webhook (it needs a public URL to call), voids and captures.
+
+## Verified against the real Paymob test mode (2026-11-30)
+
+A free Paymob account (phone + SMS code, no documents) gives test mode, test API keys and one card integration straight away.
+
+| Step | Result |
+| --- | --- |
+| Create an intention with the live test keys (`tahseel:smoke --gateway=paymob`) | Works. Real order and hosted checkout URL returned. |
+| Pay on the hosted checkout with the published test cards (3-D Secure emulator, answer `Y`) | **Declined** for all three cards with "Merchant acquirer relationship does not support this Merchant Transaction Frequency". This is a limit on the fresh test merchant, not a Tahseel fault. No successful payment was reached. |
+| Verify the signed redirect `hmac` with the real HMAC key | **Matches** the 20-field HMAC-SHA512 recipe. |
+| Webhook delivery, refund, void, capture | **Not tested live.** No successful transaction, and no public callback URL. |
+
+Found and fixed: the redirect Paymob sends the customer back to is a flat query (`order` is the order id, nested fields arrive as `source_data.pan`, or `source_data_pan` after PHP parses it). Tahseel could only verify the nested webhook body. `PaymobSignature::verifyRedirect()` now verifies the redirect, with a regression test.
+
+## Geidea and Fawry: not testable without a human (2026-11-30)
+
+- **Geidea:** the "Sign Up" link on the portal login points to a test host that does not exist. The real onboarding page (Geidea Pay, Payment Gateway) verifies your phone by SMS and then asks for a **National ID number** before creating the account. That is merchant KYC on the production portal, so no account was created. The Geidea driver is verified against recorded fixtures only.
+- **Fawry:** there is no self-serve signup for the staging merchant code and secure key. The Fawry driver is verified against recorded fixtures only.

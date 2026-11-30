@@ -99,6 +99,65 @@ final class PaymobSignature
     }
 
     /**
+     * Verify the `hmac` on the GET redirect Paymob sends the customer back with.
+     *
+     * The redirect query is flat: `order` is the order id, and nested fields
+     * arrive as `source_data.pan` (or `source_data_pan` once PHP has parsed the
+     * query string). Both spellings are accepted.
+     *
+     * @param  array<string, mixed>  $query
+     */
+    public static function verifyRedirect(array $query, string $secret): bool
+    {
+        $hmac = $query['hmac'] ?? null;
+        unset($query['hmac']);
+
+        $transaction = [];
+
+        foreach ($query as $key => $value) {
+            if (! is_scalar($value)) {
+                continue;
+            }
+
+            $transaction[(string) $key] = (string) $value;
+        }
+
+        foreach (['data', 'source_data'] as $group) {
+            foreach (['message', 'pan', 'sub_type', 'type'] as $leaf) {
+                $flat = $group.'_'.$leaf;
+
+                if (isset($transaction[$flat]) && ! isset($transaction[$group.'.'.$leaf])) {
+                    $transaction[$group.'.'.$leaf] = $transaction[$flat];
+                }
+            }
+        }
+
+        if (isset($transaction['order'])) {
+            $transaction['order.id'] = $transaction['order'];
+            unset($transaction['order']);
+        }
+
+        $nested = [];
+
+        foreach ($transaction as $key => $value) {
+            $cursor = &$nested;
+
+            foreach (explode('.', $key) as $segment) {
+                if (isset($cursor[$segment]) && ! is_array($cursor[$segment])) {
+                    $cursor[$segment] = [];
+                }
+
+                $cursor = &$cursor[$segment];
+            }
+
+            $cursor = $value;
+            unset($cursor);
+        }
+
+        return self::verify($nested, is_string($hmac) ? $hmac : null, $secret);
+    }
+
+    /**
      * Read a dot-path field and render it the way Paymob does: booleans as
      * "true"/"false", everything else as its plain string form.
      *
