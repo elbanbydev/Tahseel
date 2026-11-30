@@ -25,6 +25,9 @@ enum ManualPaymentStatus: string
     /** A human said the money did not arrive, or rejected it. */
     case Rejected = 'rejected';
 
+    /** Nobody confirmed it before its window closed. Set by `tahseel:manual:expire`. */
+    case Expired = 'expired';
+
     public function isOpen(): bool
     {
         return $this === self::Pending || $this === self::AwaitingReview;

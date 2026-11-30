@@ -19,6 +19,7 @@ use Tahseel\Events\PaymentFailed;
 use Tahseel\Events\PaymentSucceeded;
 use Tahseel\Events\WebhookReceived;
 use Tahseel\Exceptions\ConfigurationException;
+use Tahseel\Exceptions\DuplicateTransferReferenceException;
 use Tahseel\Exceptions\InvalidPaymentRequestException;
 use Tahseel\Exceptions\ManualPaymentClosedException;
 use Tahseel\Exceptions\ManualPaymentNotFoundException;
@@ -54,9 +55,12 @@ final readonly class ManualPayments
             throw ConfigurationException::missing('manual', ['tahseel.drivers.manual.methods.'.$method.'.account']);
         }
 
+        $this->assertWithinLimits($definition, $request->amount->minor, $method);
+
         $ttl = max(1, (int) ($this->config['expires_after_minutes'] ?? 1440));
 
         return $this->insert([
+            'payable_minor' => $this->payableMinor($definition, $account, $request->amount->minor, $request->amount->currency),
             'reference' => $this->newReference(),
             'method' => $method,
             'method_label' => (string) ($definition['label'] ?? $method),
@@ -102,6 +106,13 @@ final readonly class ManualPayments
 
         $transferReference = $transferReference !== null ? trim($transferReference) : '';
 
+        if ($transferReference !== '' && ManualPayment::query()
+            ->where('receipt_number', $transferReference)
+            ->where('id', '!=', $payment->id)
+            ->exists()) {
+            throw DuplicateTransferReferenceException::forReceipt();
+        }
+
         $payment->forceFill([
             'status' => ManualPaymentStatus::AwaitingReview->value,
             'transfer_reference' => $transferReference === '' ? $payment->transfer_reference : $transferReference,
@@ -130,6 +141,38 @@ final readonly class ManualPayments
     public function reject(string $reference, string $by, ?string $note = null): array
     {
         return $this->decide($reference, ManualPaymentStatus::Rejected, $by, $note);
+    }
+
+    /**
+     * Close a payment nobody confirmed in time. The rest of the application
+     * hears it as a failed payment.
+     *
+     * @return array{payment: ManualPayment, changed: bool}
+     */
+    public function expire(string $reference): array
+    {
+        return $this->decide($reference, ManualPaymentStatus::Expired, 'system', 'Expired before it was confirmed.');
+    }
+
+    /**
+     * Close every open payment whose window has passed. Returns how many.
+     */
+    public function expireOverdue(): int
+    {
+        $count = 0;
+
+        ManualPayment::query()
+            ->whereIn('status', [ManualPaymentStatus::Pending->value, ManualPaymentStatus::AwaitingReview->value])
+            ->where('expires_at', '<', CarbonImmutable::now())
+            ->orderBy('id')
+            ->pluck('reference')
+            ->each(function (string $reference) use (&$count): void {
+                if ($this->expire($reference)['changed']) {
+                    $count++;
+                }
+            });
+
+        return $count;
     }
 
     public function find(string $reference): ManualPayment
@@ -171,7 +214,7 @@ final readonly class ManualPayments
                 throw ManualPaymentClosedException::forStatus($reference, $payment->status);
             }
 
-            if ($payment->hasExpired()) {
+            if ($decision !== ManualPaymentStatus::Expired && $payment->hasExpired()) {
                 throw ManualPaymentClosedException::expired($reference);
             }
 
@@ -265,6 +308,67 @@ final readonly class ManualPayments
         }
 
         return $first;
+    }
+
+    /**
+     * @param  array<string, mixed>  $definition
+     */
+    private function assertWithinLimits(array $definition, int $minor, string $method): void
+    {
+        $min = isset($definition['min_minor']) ? (int) $definition['min_minor'] : null;
+        $max = isset($definition['max_minor']) ? (int) $definition['max_minor'] : null;
+
+        if ($min !== null && $minor < $min) {
+            throw new InvalidPaymentRequestException(sprintf('The [%s] method accepts at least %d minor units per payment.', $method, $min));
+        }
+
+        if ($max !== null && $minor > $max) {
+            throw new InvalidPaymentRequestException(sprintf('The [%s] method accepts at most %d minor units per payment.', $method, $max));
+        }
+    }
+
+    /**
+     * With unique-amount tagging on, a few piasters are added to the order
+     * amount so an incoming transfer can be matched by its amount alone. An
+     * offset already in use by another open payment on the same account is
+     * skipped. Off by default: it changes what the customer pays.
+     *
+     * Two payments opened in the same instant can still pick the same offset;
+     * the matcher treats that as ambiguous and leaves it to a human.
+     *
+     * @param  array<string, mixed>  $definition
+     */
+    private function payableMinor(array $definition, string $account, int $minor, string $currency): ?int
+    {
+        $tag = is_array($definition['unique_amount'] ?? null) ? $definition['unique_amount'] : [];
+
+        if (! (bool) ($tag['enabled'] ?? false)) {
+            return null;
+        }
+
+        $maxOffset = max(1, min(99, (int) ($tag['max_offset_minor'] ?? 99)));
+
+        $taken = ManualPayment::query()
+            ->where('account', $account)
+            ->where('currency', $currency)
+            ->whereIn('status', [ManualPaymentStatus::Pending->value, ManualPaymentStatus::AwaitingReview->value])
+            ->where('expires_at', '>', CarbonImmutable::now())
+            ->pluck('payable_minor', 'id')
+            ->all();
+
+        $free = [];
+
+        for ($offset = 1; $offset <= $maxOffset; $offset++) {
+            if (! in_array($minor + $offset, array_map(intval(...), $taken), true)) {
+                $free[] = $offset;
+            }
+        }
+
+        if ($free === []) {
+            throw new InvalidPaymentRequestException('Every unique amount for this account is in use by an open payment. Try again after one is settled or expires.');
+        }
+
+        return $minor + $free[array_rand($free)];
     }
 
     /**

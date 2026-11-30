@@ -429,6 +429,18 @@ What the driver refuses on purpose:
 - **A public receipt.** Uploads land on the configured private disk (`local` by default) and are served only through the panel, only to someone who passes the ability.
 - **A fake webhook.** `verifyAndParseWebhook()` on this driver throws: there is no gateway here to trust, and pretending otherwise would be the hole.
 
+### Matching, limits and expiry (unreleased, unverified against real texts)
+
+Everything below is off until you turn it on, and none of it has been tried against a real Vodafone Cash or InstaPay text: Tahseel ships **no** SMS patterns for any wallet or bank, because guessing a format would be worse than having none.
+
+- **Limits.** `methods.{method}.min_minor` and `max_minor` refuse a payment outside the range when it is created.
+- **Unique amounts (opt in).** `methods.{method}.unique_amount.enabled` adds 1 to 99 piasters to what the customer is asked to send, so an incoming transfer can be matched by amount alone. The customer pays slightly more than the order; the `PaymentSucceeded` event still carries the order amount.
+- **Expiry.** Schedule `php artisan tahseel:manual:expire` (for example every five minutes). Overdue payments become `expired` and raise `PaymentFailed`.
+- **One receipt, one payment.** A receipt number already attached to a payment is refused on any other (the proof endpoint answers 409).
+- **Forwarded transfer texts.** Forward the "you received money" text from your own phone to `POST /tahseel/manual/incoming` with `X-Tahseel-Timestamp` (unix seconds, within 5 minutes) and `X-Tahseel-Signature`, the hex HMAC-SHA256 of `timestamp.rawBody` with your secret. The body is JSON: `text`, optionally `method` and `id`. Set `TAHSEEL_MANUAL_INCOMING=true` and `TAHSEEL_MANUAL_INCOMING_SECRET`, and write a regex for your own texts in `incoming.patterns` with named groups `amount`, `receipt`, `sender`. A text is matched only when exactly one open payment waits for that amount; zero or several are logged (`tahseel_manual_incoming`, fingerprint only, never the text) and left to you.
+- **A match does not approve.** It moves the payment to awaiting review with the receipt attached. `incoming.auto_approve` makes it approve on its own; leave it off unless you accept that anyone who learns the secret, or controls the sending phone, can forge a "payment".
+- **`InstaPayLink::canonical($link)`** validates a `https://ipn.eg/S/{handle}` link strictly. That format comes from third-party descriptions, not from InstaPay, so compare it with a link your own app makes. An InstaPay link does not carry the amount.
+
 ## Wallets, BNPL, Meeza and InstaPay
 
 None of these is a gateway with its own public merchant API. They are payment methods the four gateways above already expose, so Tahseel reaches them the way each gateway documents: an integration ID, an allowed-method string, or whatever your merchant account has enabled.

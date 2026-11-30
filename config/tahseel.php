@@ -205,10 +205,17 @@ return [
                 'vodafone_cash' => [
                     'label' => 'Vodafone Cash',
                     'account' => env('TAHSEEL_VODAFONE_CASH_NUMBER'),
+                    // Optional per-payment limits, in minor units (piasters).
+                    // 'min_minor' => 1000, 'max_minor' => 3000000,
+                    // Opt-in: add 1 to 99 piasters to the amount so an incoming
+                    // transfer can be matched by amount alone. Off by default
+                    // because the customer pays a little more than the order.
+                    'unique_amount' => ['enabled' => false, 'max_offset_minor' => 99],
                 ],
                 'instapay' => [
                     'label' => 'InstaPay',
                     'account' => env('TAHSEEL_INSTAPAY_HANDLE'),
+                    'unique_amount' => ['enabled' => false, 'max_offset_minor' => 99],
                 ],
             ],
 
@@ -217,6 +224,26 @@ return [
             // How long a reference stays valid. An expired payment cannot be
             // approved, whatever the panel shows.
             'expires_after_minutes' => (int) env('TAHSEEL_MANUAL_EXPIRES', 1440),
+
+            // Transfer texts forwarded from your own phone. Off until you set a
+            // secret. Tahseel ships NO patterns for any wallet or bank: add one
+            // written from a real text you received (see the README), and a
+            // text no pattern reads is never turned into a payment.
+            'incoming' => [
+                'enabled' => env('TAHSEEL_MANUAL_INCOMING', false),
+                'secret' => env('TAHSEEL_MANUAL_INCOMING_SECRET'),
+                'path' => env('TAHSEEL_MANUAL_INCOMING_PATH', 'tahseel/manual/incoming'),
+                'middleware' => ['api', 'throttle:60,1'],
+                'tolerance_seconds' => 300,
+                // A matched text only moves the payment to "awaiting review".
+                // Set true to approve on a match: anyone who learns the secret
+                // could then approve payments with a forged text.
+                'auto_approve' => env('TAHSEEL_MANUAL_AUTO_APPROVE', false),
+                // [['regex' => '/received (?<amount>[\d,.]+) EGP.*ref (?<receipt>\d+)/u', 'method' => 'vodafone_cash']]
+                'patterns' => [],
+                // Texts to drop before any pattern runs: one-time codes, withdrawals.
+                'ignore' => [],
+            ],
 
             // The customer's proof upload: private disk, served only through
             // the panel, never from a public URL.

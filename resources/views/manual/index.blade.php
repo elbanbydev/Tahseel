@@ -62,7 +62,7 @@
         @foreach ($payments as $payment)
             <tr>
                 <td>{{ $payment->reference }}</td>
-                <td>{{ $payment->amountLabel() }}</td>
+                <td>{{ $payment->payableLabel() }}@if ($payment->payableMinor() !== $payment->amount_minor) <small>(order {{ $payment->amountLabel() }})</small>@endif @if ($payment->matched_via) <small>matched by {{ $payment->matched_via }}</small>@endif</td>
                 <td>{{ $payment->method_label }}<br><span class="muted">{{ $payment->account }}</span></td>
                 <td>
                     {{ $payment->customer_name }}

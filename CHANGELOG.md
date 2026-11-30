@@ -2,7 +2,15 @@
 
 All notable changes to Tahseel are documented here. This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.1] - 2026-11-30 (experimental pre-release)
+## [Unreleased]
+
+### Added
+
+- Manual driver: per-method `min_minor`/`max_minor`, opt-in unique-amount tagging, `expired` status and `tahseel:manual:expire`, one receipt number per payment (409 on reuse).
+- Signed `POST /tahseel/manual/incoming` for transfer texts forwarded from the merchant's phone, with a pattern parser and a matcher that only matches an exact single open amount, logs fingerprints only, and moves to review (auto-approve is off by default). No SMS patterns ship: unverified against real texts.
+- `InstaPayLink` strict validator (format unverified).
+
+ - 2026-11-30 (experimental pre-release)
 
 ### Changed
 
