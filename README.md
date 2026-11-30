@@ -479,6 +479,8 @@ composer check       # all three
 
 The suite runs offline: HTTP is faked and callbacks are recorded fixtures. The HMAC test pins both the concatenated string and the digest, so a change in field order or boolean formatting fails loudly. GitHub Actions runs the same three checks on PHP 8.2, 8.3 and 8.4.
 
+`tests/Feature/JourneyTest.php` takes it further: it boots `mock/gateway.php` on port 8137 and drives all four gateways end to end. It creates a payment, pays it on the mock's checkout page, gets back the exact callback the gateway would send (signature included), posts it to the webhook route, asserts the event, and refunds where the gateway supports it. Run the mock by hand with `php -S 127.0.0.1:8099 mock/gateway.php` and open http://127.0.0.1:8099/; its header lists the env values that point each driver at it. It is a test tool, not a gateway: it holds no account and charges nothing.
+
 ## Credits
 
 Built by [Ahmed Elbanby](https://github.com/AhmedElbanby). Paymob's field order, endpoint and checkout URLs follow Paymob's own documentation:
