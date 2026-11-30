@@ -6,6 +6,8 @@ namespace Tahseel\Webhooks;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
+use Illuminate\Contracts\Cache\LockProvider;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Cache\Repository;
 use Tahseel\Data\WebhookEvent;
 use Throwable;
@@ -53,17 +55,39 @@ final readonly class WebhookGuard
 
         $store = $this->store($config);
         $key = 'tahseel:webhook:last:'.$event->gateway.':'.$reference;
-        $last = $store->get($key);
+        $ttl = $this->ttl($config);
 
-        if (is_numeric($last) && $occurredAt < (int) $last) {
-            return true;
+        $decide = function () use ($store, $key, $occurredAt, $ttl): bool {
+            $last = $store->get($key);
+
+            if (is_numeric($last) && $occurredAt < (int) $last) {
+                return true;
+            }
+
+            if (! is_numeric($last) || $occurredAt > (int) $last) {
+                $store->put($key, $occurredAt, $ttl);
+            }
+
+            return false;
+        };
+
+        // Read-then-write is a race, so where the cache store can lock, the
+        // pair runs under a short lock. Stores that cannot lock keep the
+        // best-effort behaviour, which the audit documents.
+        $backend = $store instanceof \Illuminate\Cache\Repository ? $store->getStore() : null;
+
+        if ($backend instanceof LockProvider) {
+            try {
+                /** @var bool $stale */
+                $stale = $backend->lock($key.':lock', 5)->block(3, $decide);
+
+                return $stale;
+            } catch (LockTimeoutException) {
+                return $decide();
+            }
         }
 
-        if (! is_numeric($last) || $occurredAt > (int) $last) {
-            $store->put($key, $occurredAt, $this->ttl($config));
-        }
-
-        return false;
+        return $decide();
     }
 
     private function occurredAt(WebhookEvent $event): ?int

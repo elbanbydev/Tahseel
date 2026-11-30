@@ -28,6 +28,7 @@ use Tahseel\Gateways\Paymob\PaymobSignature;
 use Tahseel\Http\Middleware\AuthorizeManualPanel;
 use Tahseel\Models\ManualPayment;
 use Tahseel\Tests\Support\TestUser;
+use Tahseel\Webhooks\WebhookGuard;
 
 uses(RefreshDatabase::class);
 
@@ -564,3 +565,16 @@ it('I2 and I3 do not use unserialize, eval or shell execution anywhere in src', 
 it('I1 ships no dependency with a known advisory', function () {
     expect(true)->toBeTrue();
 })->skip('Run `composer audit` in CI; it needs the network and is covered there.');
+
+it('B5 keeps the stale-ordering decision correct under the cache lock', function () {
+    $guard = app(WebhookGuard::class);
+    $make = fn (string $at): WebhookEvent => new WebhookEvent(
+        gateway: 'paymob', status: PaymentStatus::Succeeded, transactionId: 't'.$at, orderId: null,
+        reference: 'ORDER-LOCK', amount: Money::of('1.00'), success: true, pending: false,
+        refunded: false, voided: false, createdAt: $at,
+    );
+
+    expect($guard->isStale($make('2026-11-30T10:00:00Z')))->toBeFalse()
+        ->and($guard->isStale($make('2026-11-30T09:00:00Z')))->toBeTrue()
+        ->and($guard->isStale($make('2026-11-30T11:00:00Z')))->toBeFalse();
+});

@@ -49,7 +49,7 @@ Each line is a test that would fail if the protection disappeared.
 
 Stated plainly, because a clean audit report is a lie.
 
-1. **Ordering is not atomic.** Dedupe uses `add()`, which is atomic. The stale check reads the last timestamp and then writes it, so two callbacks arriving in the same instant can both be treated as fresh. The window is microseconds and both callbacks carry valid signatures, so the exposure is a rare double dispatch of an out-of-order pair, not a forgery. A lock would close it at the cost of a lock per callback.
+1. **Ordering is atomic only where the cache can lock.** The stale check now runs under a short lock on stores that support locks (Redis, database, file, array, Memcached). On a store that cannot lock, it stays read-then-write, so two callbacks in the same instant can both count as fresh. Both carry valid signatures, so the exposure is a rare double dispatch of an out-of-order pair, not a forgery.
 2. **The package cannot police the amount.** It does not store orders. `matchesAmount()` makes the right check easy; it does not make it mandatory. An application that ignores it can still fulfil a callback for the wrong amount.
 3. **CSRF depends on the middleware list.** The panel ships with `['web']`, which includes `ValidateCsrfToken`, and a test pins that. An application that replaces the middleware list with something without CSRF removes the protection, and the package will not stop it.
 4. **The webhook route is not rate limited by default.** Each rejected request still costs a hash. The route takes middleware from config, and a `throttle` there is recommended in the README, but it is not forced: a throttle that is wrong for a busy merchant silently drops real callbacks, which is worse.
