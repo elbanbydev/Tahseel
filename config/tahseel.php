@@ -52,6 +52,10 @@ return [
         'path' => env('TAHSEEL_WEBHOOKS_PATH', 'tahseel/webhooks/{gateway}'),
         'middleware' => [],
         'deduplicate' => env('TAHSEEL_WEBHOOKS_DEDUPLICATE', true),
+
+        // Drop a callback that is older than one already handled for the same
+        // order, so a retried old status never overwrites a newer one.
+        'ordering' => env('TAHSEEL_WEBHOOKS_ORDERING', true),
         'store' => env('TAHSEEL_WEBHOOKS_STORE'),
         'dedupe_ttl' => (int) env('TAHSEEL_WEBHOOKS_DEDUPE_TTL', 172800),
     ],

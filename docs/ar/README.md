@@ -126,7 +126,7 @@ The request may or may not have been processed: check the gateway dashboard befo
 الكontroler بيعمل الآتي:
 
 1. يحسب HMAC-SHA512 على الـ 20 حقل الموقّعين، بالترتيب اللي Paymob موثّقاه، ويقارن في وقت ثابت.
-2. يرجّع `401` لو التوقيع ناقص أو غلط، و`400` لو الـ payload مش `TRANSACTION`، و`200` مع `{"status":"duplicate"}` لو العملية اتعالجت قبل كده.
+2. يرجّع `401` لو التوقيع ناقص أو غلط، و`400` لو الـ payload مش `TRANSACTION`، و`200` مع `{"status":"duplicate"}` لو العملية اتعالجت قبل كده، و`200` مع `{"status":"stale"}` لو الـ callback أقدم من واحد اتعالج قبل كده لنفس الأوردر.
 3. يطلق `WebhookReceived` وبعده حدث الدفع المناسب.
 
 ```php
@@ -141,6 +141,26 @@ Event::listen(function (PaymentSucceeded $event) {
 ```
 
 الأحداث: `WebhookReceived` و`PaymentSucceeded` و`PaymentPending` و`PaymentFailed` و`PaymentRefunded` و`PaymentVoided`.
+
+### التكرار والـ callbacks اللي بتيجي بترتيب مقلوب
+
+البوابات بتعيد المحاولة. Paymob بيفضل يعيد الـ callback لحد ما ياخد `200`، وKashier وFawry نفس الحكاية، فالعملية الواحدة ممكن توصلك أكتر من مرة. الباكدج بيتعامل مع ده قبل ما يطلق أي حدث:
+
+- **التكرار** — نفس العملية (أو نفس الـ payload لو الـ callback مفيهوش transaction id) بتتطلق مرة واحدة بس. الإعادة بتاخد `{"status":"duplicate"}`. المفاتيح بتتخزن لمدة `tahseel.webhooks.dedupe_ttl` ثانية (يومين افتراضيًا).
+- **الترتيب المقلوب** — أي callback وقته أقدم من واحد اتعالج قبل كده لنفس الأوردر بيترمى ويرجّع `{"status":"stale"}`. يعني `PENDING` قديم بيوصل بعد `SUCCEEDED` مش هيرجّع الأوردر لورا. والـ callback اللي مفيهوش وقت مقروء عمره ما بيتعامل كـ stale.
+
+الاتنين محتاجين cache مشترك لو شغّال على أكتر من سيرفر. ظبّطهم على نفس الـ store:
+
+```php
+'webhooks' => [
+    'deduplicate' => env('TAHSEEL_WEBHOOKS_DEDUPLICATE', true),
+    'ordering' => env('TAHSEEL_WEBHOOKS_ORDERING', true),
+    'store' => env('TAHSEEL_WEBHOOKS_STORE'),   // null = الـ cache الافتراضي للتطبيق
+    'dedupe_ttl' => (int) env('TAHSEEL_WEBHOOKS_DEDUPE_TTL', 172800),
+],
+```
+
+اقفل أي واحد فيهم لو الكود بتاعك بيظبط حالة الأوردر بنفسه. والرد بـ `200` على callback مترمي مقصود: أي رد مش 2xx بيخلي البوابة تعيد callback الباكدج هيرميه تاني.
 
 ### متعتمدش على الـ redirect
 

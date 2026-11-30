@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tahseel\Http\Controllers;
 
-use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,6 +19,7 @@ use Tahseel\Exceptions\GatewayException;
 use Tahseel\Exceptions\InvalidSignatureException;
 use Tahseel\Exceptions\InvalidWebhookException;
 use Tahseel\TahseelManager;
+use Tahseel\Webhooks\WebhookGuard;
 
 /**
  * Receives gateway callbacks: verifies the signature, drops replays, and
@@ -30,7 +30,7 @@ final readonly class WebhookController
     public function __construct(
         private TahseelManager $tahseel,
         private Dispatcher $events,
-        private CacheFactory $cache,
+        private WebhookGuard $guard,
     ) {}
 
     public function __invoke(Request $request): JsonResponse
@@ -46,8 +46,12 @@ final readonly class WebhookController
             return response()->json(['status' => 'invalid', 'message' => $exception->getMessage()], 400);
         }
 
-        if ($this->isDuplicate($event)) {
+        if ($this->guard->isDuplicate($event)) {
             return response()->json(['status' => 'duplicate']);
+        }
+
+        if ($this->guard->isStale($event)) {
+            return response()->json(['status' => 'stale']);
         }
 
         $this->events->dispatch(new WebhookReceived($event));
@@ -65,20 +69,5 @@ final readonly class WebhookController
             PaymentStatus::Voided => new PaymentVoided($event),
             PaymentStatus::Pending => new PaymentPending($event),
         };
-    }
-
-    private function isDuplicate(WebhookEvent $event): bool
-    {
-        $config = config('tahseel.webhooks');
-
-        if (! is_array($config) || ! (bool) ($config['deduplicate'] ?? true)) {
-            return false;
-        }
-
-        $store = $config['store'] ?? null;
-        $cache = is_string($store) && $store !== '' ? $this->cache->store($store) : $this->cache->store();
-        $ttl = (int) ($config['dedupe_ttl'] ?? 172800);
-
-        return ! $cache->add('tahseel:webhook:'.$event->gateway.':'.$event->transactionId, true, $ttl);
     }
 }

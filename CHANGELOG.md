@@ -23,10 +23,13 @@ All notable changes to Tahseel are documented here. This project follows [Semant
 
 - `php artisan tahseel:check` prints one row per driver (ok, missing with the env variable, or not configured) plus the webhook route, and exits non-zero when the default gateway or a half-configured driver is incomplete.
 - A transport failure (timeout, dropped connection) now raises a `GatewayException` that says the outcome is unknown instead of leaking a cURL error, through a shared `HandlesTransportFailures` trait in every client.
+- `WebhookGuard` drops a callback that is older than one already handled for the same order, returning `{"status":"stale"}`, so a retried `PENDING` never overwrites a `SUCCEEDED`. Callbacks with no readable timestamp are never treated as stale, and the check can be turned off with `tahseel.webhooks.ordering`.
+- Duplicate detection keys on the transaction id, falling back to the payload hash for callbacks that carry no transaction id.
 
 ### Changed
 
 - `PaymentSession` puts `checkoutUrl` before `clientSecret`.
+- Webhook deduplication, ordering and the cache store they use are now config keys under `tahseel.webhooks` (`deduplicate`, `ordering`, `store`, `dedupe_ttl`).
 
 ## [0.1.0] - 2026-11-30
 

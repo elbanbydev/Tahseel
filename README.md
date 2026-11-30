@@ -143,7 +143,7 @@ Tahseel registers `POST /tahseel/webhooks/{gateway}` (change it with `tahseel.we
 The controller:
 
 1. Recomputes the HMAC-SHA512 over the 20 signed fields, in Paymob's documented order, and compares it in constant time.
-2. Returns `401` if the signature is missing or wrong, `400` if the payload is not a `TRANSACTION` callback, `200` with `{"status":"duplicate"}` if the transaction was already handled.
+2. Returns `401` if the signature is missing or wrong, `400` if the payload is not a `TRANSACTION` callback, `200` with `{"status":"duplicate"}` if the transaction was already handled, `200` with `{"status":"stale"}` if the callback is older than one already handled for the same order.
 3. Dispatches `WebhookReceived` and then one of the payment events.
 
 ```php
@@ -166,6 +166,26 @@ Event::listen(function (PaymentSucceeded $event) {
 | `PaymentFailed` | `success: false`. |
 | `PaymentRefunded` | `is_refunded: true`. |
 | `PaymentVoided` | `is_voided: true`. |
+
+### Duplicates and out-of-order callbacks
+
+Gateways retry. Paymob retries a callback until it gets a `200`, Kashier and Fawry do the same, so the same transaction will reach you more than once. Tahseel handles that before any event fires:
+
+- **Duplicate** - the same transaction (or, when the callback carries no transaction id, the same payload) is only dispatched once. The repeat gets `{"status":"duplicate"}`. Keys are kept for `tahseel.webhooks.dedupe_ttl` seconds (two days by default).
+- **Out of order** - a callback whose timestamp is older than one already handled for the same order is dropped with `{"status":"stale"}`. A retried `PENDING` landing after the `SUCCEEDED` will not move the order back. A callback with no readable timestamp is never treated as stale.
+
+Both need a shared cache when you run more than one server. Point them at one store:
+
+```php
+'webhooks' => [
+    'deduplicate' => env('TAHSEEL_WEBHOOKS_DEDUPLICATE', true),
+    'ordering' => env('TAHSEEL_WEBHOOKS_ORDERING', true),
+    'store' => env('TAHSEEL_WEBHOOKS_STORE'),   // null = the app's default cache store
+    'dedupe_ttl' => (int) env('TAHSEEL_WEBHOOKS_DEDUPE_TTL', 172800),
+],
+```
+
+Turn either check off if your own code already reconciles order state. Returning `200` to a dropped callback is deliberate: a non-2xx makes the gateway retry a callback Tahseel will drop again.
 
 ### Never trust the redirect
 
