@@ -19,7 +19,7 @@ Most Egyptian payment integrations are copy-pasted snippets: an intention call h
 ## Requirements
 
 - PHP 8.2 or newer
-- Laravel 10, 11 or 12 (the package depends on `illuminate/*` only)
+- Laravel 12, tested on PHP 8.2, 8.3 and 8.4 in CI. The package constrains `illuminate/*` to `^11.0 || ^12.0`, so it installs on Laravel 11 as well, but upstream security fixes for Laravel 11 have ended and CI does not cover it.
 
 ## Installation
 
@@ -179,7 +179,7 @@ composer format      # Pint
 composer check       # all three
 ```
 
-The suite runs offline: HTTP is faked and callbacks are recorded fixtures. The HMAC test pins both the concatenated string and the digest, so a change in field order or boolean formatting fails loudly.
+The suite runs offline: HTTP is faked and callbacks are recorded fixtures. The HMAC test pins both the concatenated string and the digest, so a change in field order or boolean formatting fails loudly. GitHub Actions runs the same three checks on PHP 8.2, 8.3 and 8.4.
 
 ## Credits
 
