@@ -166,12 +166,21 @@ final class TahseelServiceProvider extends ServiceProvider
         Route::prefix($panelPath)
             ->name('tahseel.manual.panel.')
             ->middleware($middleware)
-            ->group(function (): void {
+            ->group(function () use ($panel, $config): void {
                 Route::get('/', [ManualPanelController::class, 'index'])->name('index');
-                Route::get('export', [ManualPanelController::class, 'export'])->name('export');
-                Route::post('approve-matched', [ManualPanelController::class, 'approveMatched'])->name('approve-matched');
-                Route::get('{reference}/history', [ManualPanelController::class, 'history'])
-                    ->where('reference', '[A-Za-z0-9\-]+')->name('history');
+                if ((bool) ($panel['export'] ?? false)) {
+                    Route::get('export', [ManualPanelController::class, 'export'])->name('export');
+                }
+
+                if ((bool) ($panel['bulk_approve'] ?? false)) {
+                    Route::post('approve-matched', [ManualPanelController::class, 'approveMatched'])->name('approve-matched');
+                }
+
+                if ((bool) ($config['audit']['enabled'] ?? false)) {
+                    Route::get('{reference}/history', [ManualPanelController::class, 'history'])
+                        ->where('reference', '[A-Za-z0-9\-]+')->name('history');
+                }
+
                 Route::post('{reference}/approve', [ManualPanelController::class, 'approve'])
                     ->where('reference', '[A-Za-z0-9\-]+')->name('approve');
                 Route::post('{reference}/reject', [ManualPanelController::class, 'reject'])
