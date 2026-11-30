@@ -2,7 +2,14 @@
 
 All notable changes to Tahseel are documented here. This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.0] - 2026-11-30 (experimental pre-release)
+
+Experimental. Verified against a real provider test mode: Kashier (checkout, redirect signature, refund) and Paymob (session creation, redirect HMAC). Geidea, Fawry and the manual driver are fixture/test-suite verified only. See `docs/sandboxes.md`.
+
+### Fixed after the first real provider runs
+
+- Kashier: `merchantRedirect` is required by the real API, and the redirect signature is computed over raw (unencoded) values.
+- Paymob: the customer-return redirect is now verifiable through `PaymobSignature::verifyRedirect()`.
 
 ### Added
 
@@ -37,9 +44,9 @@ All notable changes to Tahseel are documented here. This project follows [Semant
 - `PaymentSession` puts `checkoutUrl` before `clientSecret`.
 - Webhook deduplication, ordering and the cache store they use are now config keys under `tahseel.webhooks` (`deduplicate`, `ordering`, `store`, `dedupe_ttl`).
 
-## [0.1.0] - 2026-11-30
+## Initial groundwork (folded into 0.1.0)
 
-First release. Paymob only, intentions only.
+Paymob only, intentions only.
 
 ### Added
 

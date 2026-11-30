@@ -4,7 +4,13 @@ A small, honest Laravel package for Egyptian payment gateways.
 
 Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Four gateway drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers) and **Geidea** (checkout sessions on the hosted page). A fifth, **manual**, covers what no Egyptian wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel.
 
-> **Status: v0.1.0, early.** Paymob and Kashier card and wallet payments work end to end. Fawry reference numbers work end to end. Geidea's hosted checkout works end to end. Refunds and voids work wherever the gateway documents them (see [Refunds and voids](#refunds-and-voids)). Capture works on Paymob card authorizations only. Manual transfers (Vodafone Cash, InstaPay) work through the manual driver and its approval panel. Saved cards are **not** implemented anywhere. See [What is not supported yet](#what-is-not-supported-yet) before you depend on it.
+> **Status: v0.1.0, EXPERIMENTAL pre-release. Do not take real money through it yet.**
+>
+> What was run against a real provider test mode: **Kashier** (hosted checkout, redirect signature, and a refund) and **Paymob** (creating a payment session, and the HMAC of the real signed redirect). That is all. A successful Paymob payment, Paymob refund/void/capture, and any real webhook delivery were **not** reached (Paymob's fresh test merchant declined every test card).
+>
+> **Geidea and Fawry are fixture-tested only**: their code follows the published docs and recorded payloads, and was never run against the real service, because neither offers a test account without a human at the provider. The manual driver (Vodafone Cash, InstaPay) is exercised by the test suite only. Saved cards are **not** implemented anywhere.
+>
+> Details and exact results: [docs/sandboxes.md](docs/sandboxes.md). Also read [What is not supported yet](#what-is-not-supported-yet).
 
 ## Supported gateways
 
