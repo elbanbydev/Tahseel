@@ -24,7 +24,7 @@ Most Egyptian payment integrations are copy-pasted snippets: an intention call h
 - **Signature verification is not optional.** A callback is parsed only after its HMAC matches, compared in constant time.
 - **Replays are dropped.** The same transaction is handled once.
 - **Idempotency is built in.** Retrying a create-payment call with the same key returns the same intention instead of charging twice.
-- **Recorded-fixture tests.** The Paymob driver is tested against a recorded intention response and a recorded transaction callback, with no network access.
+- **Recorded-fixture tests.** Every driver is tested against recorded gateway responses and callbacks, with no network access.
 
 ## Requirements
 
