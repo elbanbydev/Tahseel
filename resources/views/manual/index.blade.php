@@ -32,14 +32,20 @@
     <a href="?status=all">All</a>
 </nav>
 
+@if ($tools['search'] || $tools['export'])
 <form method="GET" style="margin: 0.75rem 0;">
     <input type="hidden" name="status" value="{{ $filter }}">
-    <input type="text" name="q" value="{{ $search }}" maxlength="80" placeholder="reference, order, receipt, phone, name">
-    <button type="submit">Search</button>
-    <a href="{{ route('tahseel.manual.panel.export', ['status' => $filter, 'q' => $search]) }}">Export CSV</a>
+    @if ($tools['search'])
+        <input type="text" name="q" value="{{ $search }}" maxlength="80" placeholder="reference, order, receipt, phone, name">
+        <button type="submit">Search</button>
+    @endif
+    @if ($tools['export'])
+        <a href="{{ route('tahseel.manual.panel.export', ['status' => $filter, 'q' => $search]) }}">Export CSV</a>
+    @endif
 </form>
+@endif
 
-@if ($filter === 'matched' && $payments->isNotEmpty())
+@if ($tools['bulk'] && $filter === 'matched' && $payments->isNotEmpty())
     <form method="POST" action="{{ route('tahseel.manual.panel.approve-matched') }}" onsubmit="return confirm('Approve every payment shown here? Each was matched by a forwarded text, which can be forged.');">
         @csrf
         <button type="submit">Approve all matched</button>

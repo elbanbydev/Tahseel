@@ -120,3 +120,21 @@ it('serves a payment history only to the panel', function () {
     $this->actingAs(adminUser())->getJson('/tahseel/manual/panel/'.$payment->reference.'/history')
         ->assertOk()->assertJsonPath('events.0.event', 'opened');
 });
+
+it('has no search, export, bulk approve, status or audit unless they are turned on', function () {
+    // The routes are registered at boot from config, so check the defaults the package ships.
+    $defaults = require __DIR__.'/../../config/tahseel.php';
+    $manual = $defaults['drivers']['manual'];
+
+    expect($manual['status']['enabled'])->toBeFalse()
+        ->and($manual['audit']['enabled'])->toBeFalse()
+        ->and($manual['panel']['search'])->toBeFalse()
+        ->and($manual['panel']['export'])->toBeFalse()
+        ->and($manual['panel']['bulk_approve'])->toBeFalse()
+        ->and($manual['incoming']['enabled'])->toBeFalse()
+        ->and($manual['incoming']['auto_approve'])->toBeFalse()
+        ->and($manual['incoming']['presets'])->toBe([])
+        ->and($manual['incoming']['patterns'])->toBe([])
+        ->and($manual['unique_amount'] ?? $manual['methods']['vodafone_cash']['unique_amount']['enabled'])->toBeFalse()
+        ->and($manual['methods']['instapay']['unique_amount']['enabled'])->toBeFalse();
+});

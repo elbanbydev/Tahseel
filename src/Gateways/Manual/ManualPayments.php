@@ -83,6 +83,10 @@ final readonly class ManualPayments
      */
     public function audit(string $reference, string $event, string $actor, ?array $detail = null): void
     {
+        if (! (bool) ($this->config['audit']['enabled'] ?? false)) {
+            return;
+        }
+
         DB::table('tahseel_manual_events')->insert([
             'payment_reference' => $reference,
             'event' => $event,

@@ -40,6 +40,11 @@ final readonly class ManualPanelController
             'payments' => $this->query($request)->limit(200)->get(),
             'filter' => $filter,
             'search' => $this->search($request),
+            'tools' => [
+                'search' => (bool) config('tahseel.drivers.manual.panel.search', false),
+                'export' => (bool) config('tahseel.drivers.manual.panel.export', false),
+                'bulk' => (bool) config('tahseel.drivers.manual.panel.bulk_approve', false),
+            ],
         ]);
     }
 
@@ -160,6 +165,10 @@ final readonly class ManualPanelController
 
     private function search(Request $request): string
     {
+        if (! (bool) config('tahseel.drivers.manual.panel.search', false)) {
+            return '';
+        }
+
         return mb_substr(trim((string) $request->query('q', '')), 0, 80);
     }
 

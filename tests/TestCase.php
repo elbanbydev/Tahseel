@@ -83,7 +83,12 @@ abstract class TestCase extends Orchestra
                 'path' => 'tahseel/manual/panel',
                 'middleware' => ['web'],
                 'ability' => 'manage-payments',
+                'search' => true,
+                'export' => true,
+                'bulk_approve' => true,
             ],
+            'status' => ['enabled' => true],
+            'audit' => ['enabled' => true],
         ]);
 
         $app['config']->set('tahseel.drivers.geidea', [

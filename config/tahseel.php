@@ -243,9 +243,18 @@ return [
                 'auto_approve' => env('TAHSEEL_MANUAL_AUTO_APPROVE', false),
                 // [['regex' => '/received (?<amount>[\d,.]+) EGP.*ref (?<receipt>\d+)/u', 'method' => 'vodafone_cash']]
                 'patterns' => [],
+                // Optional ready-made patterns, each tied to a public source and
+                // marked with how far to trust it: see `php artisan tahseel:manual:patterns`.
+                // Names: vodafone_cash_ar, vodafone_cash_en, e_and_money_ar,
+                // orange_cash_ar, instapay_nbe_ar, instapay_nbe_en. None is on by default.
+                'presets' => [],
                 // Texts to drop before any pattern runs: one-time codes, withdrawals.
                 'ignore' => [],
             ],
+
+            // Everything below is off until you turn it on.
+            'status' => ['enabled' => env('TAHSEEL_MANUAL_STATUS', false)],
+            'audit' => ['enabled' => env('TAHSEEL_MANUAL_AUDIT', false)],
 
             // The customer's proof upload: private disk, served only through
             // the panel, never from a public URL.
@@ -265,6 +274,10 @@ return [
                 'path' => env('TAHSEEL_MANUAL_PANEL_PATH', 'tahseel/manual/panel'),
                 'middleware' => ['web'],
                 'ability' => env('TAHSEEL_MANUAL_PANEL_ABILITY'),
+                // Extras, each off until you turn it on.
+                'search' => env('TAHSEEL_MANUAL_PANEL_SEARCH', false),
+                'export' => env('TAHSEEL_MANUAL_PANEL_EXPORT', false),
+                'bulk_approve' => env('TAHSEEL_MANUAL_PANEL_BULK_APPROVE', false),
             ],
         ],
 

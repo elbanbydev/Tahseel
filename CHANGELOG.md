@@ -8,6 +8,7 @@ All notable changes to Tahseel are documented here. This project follows [Semant
 
 - Manual driver: per-method `min_minor`/`max_minor`, opt-in unique-amount tagging, `expired` status and `tahseel:manual:expire`, one receipt number per payment (409 on reuse).
 - Signed `POST /tahseel/manual/incoming` for transfer texts forwarded from the merchant's phone, with a pattern parser and a matcher that only matches an exact single open amount, logs fingerprints only, and moves to review (auto-approve is off by default). No SMS patterns ship: unverified against real texts.
+- Everything in this section is off by default and switched on by config. Optional transfer-text presets (`incoming.presets`, `tahseel:manual:patterns`) each carry a public source and a confidence level; none is verified on a real phone.
 - Manual driver: append-only audit trail (`tahseel_manual_events`), `ManualPaymentAwaitingReview` event, customer status endpoint, panel search/filters/CSV export (formula-safe)/bulk approve of matched payments, and several receiving accounts per method.
 - `InstaPayLink` strict validator (format unverified).
 

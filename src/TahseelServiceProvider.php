@@ -9,8 +9,10 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Tahseel\Console\CheckCommand;
 use Tahseel\Console\ManualExpireCommand;
+use Tahseel\Console\ManualPatternsCommand;
 use Tahseel\Console\SmokeCommand;
 use Tahseel\Contracts\IdempotencyStore;
+use Tahseel\Gateways\Manual\KnownPatterns;
 use Tahseel\Gateways\Manual\ManualPayments;
 use Tahseel\Gateways\Manual\PatternTransferParser;
 use Tahseel\Gateways\Manual\TransferMatcher;
@@ -63,6 +65,14 @@ final class TahseelServiceProvider extends ServiceProvider
             /** @var list<string> $ignore */
             $ignore = array_values((array) ($incoming['ignore'] ?? []));
 
+            /** @var list<string> $presets */
+            $presets = array_values(array_map(strval(...), (array) ($incoming['presets'] ?? [])));
+
+            if ($presets !== []) {
+                $patterns = [...$patterns, ...KnownPatterns::select($presets)];
+                $ignore = [...$ignore, ...KnownPatterns::ignore()];
+            }
+
             return new PatternTransferParser($patterns, $ignore);
         });
 
@@ -92,6 +102,7 @@ final class TahseelServiceProvider extends ServiceProvider
                 CheckCommand::class,
                 SmokeCommand::class,
                 ManualExpireCommand::class,
+                ManualPatternsCommand::class,
             ]);
         }
 
@@ -124,10 +135,12 @@ final class TahseelServiceProvider extends ServiceProvider
             ->middleware(is_array($proofMiddleware) ? $proofMiddleware : [])
             ->name('tahseel.manual.proof');
 
-        Route::get($proofPath.'/{reference}/status', ManualStatusController::class)
-            ->where('reference', '[A-Za-z0-9\-]+')
-            ->middleware(is_array($proofMiddleware) ? $proofMiddleware : [])
-            ->name('tahseel.manual.status');
+        if ((bool) ($config['status']['enabled'] ?? false)) {
+            Route::get($proofPath.'/{reference}/status', ManualStatusController::class)
+                ->where('reference', '[A-Za-z0-9\-]+')
+                ->middleware(is_array($proofMiddleware) ? $proofMiddleware : [])
+                ->name('tahseel.manual.status');
+        }
 
         $incoming = is_array($config['incoming'] ?? null) ? $config['incoming'] : [];
 
