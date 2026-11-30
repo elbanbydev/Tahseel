@@ -2,17 +2,17 @@
 
 باكدج Laravel صغير وواضح لبوابات الدفع المصرية. فيه لحد دلوقتي أربع درايفرات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، و**Geidea** (جلسات دفع على صفحتهم المستضافة).
 
-> **الحالة: 0.1.0، بداية.** دفع الكارت والمحفظة على Paymob وKashier شغال، وأرقام فوري شغالة، وصفحة دفع Geidea شغالة من الأول للآخر. الاسترداد والإلغاء شغالين على البوابات اللي موثّقة لهم (شوف [الاسترداد والإلغاء](#الاسترداد-والإلغاء)). الكابتشر والكروت المحفوظة **مش موجودين** في أي درايفر. اقرأ قسم [اللي مش موجود](#اللي-مش-موجود-في-01) قبل ما تعتمد عليه.
+> **الحالة: 0.1.0، بداية.** دفع الكارت والمحفظة على Paymob وKashier شغال، وأرقام فوري شغالة، وصفحة دفع Geidea شغالة من الأول للآخر. الاسترداد والإلغاء شغالين على البوابات اللي موثّقة لهم (شوف [الاسترداد والإلغاء](#الاسترداد-والإلغاء)). الكابتشر شغال على Paymob في كروت الـ Auth بس، والكروت المحفوظة **مش موجودة** في أي درايفر. اقرأ قسم [اللي مش موجود](#اللي-مش-موجود-في-01) قبل ما تعتمد عليه.
 
 ## البوابات المدعومة
 
-| البوابة | بدء الدفع | التحقق من الـ webhook | استرداد / إلغاء | ملاحظات |
-| --- | --- | --- | --- | --- |
-| **Paymob** | `Tahseel::gateway('paymob')` — Intention API وUnified Checkout | HMAC-SHA512 على الـ 20 حقل الموقّعين | استرداد وإلغاء | كارت ومحفظة وأي وسيلة تفعّلها كـ integration ID |
-| **Kashier** | `Tahseel::gateway('kashier')` — Payment Sessions v3 | HMAC-SHA256 في هيدر `x-kashier-signature` | استرداد وإلغاء | صفحة دفع مستضافة، كارت ومحفظة |
-| **فوري** | `Tahseel::gateway('fawry')` — charge API ورقم دفع من أي منفذ | SHA-256 على `messageSignature` (Notification V2) | استرداد؛ والإلغاء بيلغي أوردر لسه مدفوعش | أرقام دفع بس؛ الكارت والمحفظة مش مدعومين |
-| **Geidea** | `Tahseel::gateway('geidea')` — إنشاء جلسة وصفحة دفع مستضافة | HMAC-SHA256 على كائن الـ `order` الراجع | استرداد بس | صفحة مستضافة؛ الوسائل اللي حسابك عند Geidea مفعّلها |
-| **محافظ وتقسيط وميزة وإنستاباي** | عن طريق وسائل Paymob أو Kashier أو Geidea | - | - | مفيش API تجار معلن لأي منهم، شوف القسم تحت |
+| البوابة | بدء الدفع | التحقق من الـ webhook | استرداد / إلغاء | capture | ملاحظات |
+| --- | --- | --- | --- | --- | --- |
+| **Paymob** | `Tahseel::gateway('paymob')` — Intention API وUnified Checkout | HMAC-SHA512 على الـ 20 حقل الموقّعين | استرداد وإلغاء | كروت الـ Auth بس | كارت ومحفظة وأي وسيلة تفعّلها كـ integration ID |
+| **Kashier** | `Tahseel::gateway('kashier')` — Payment Sessions v3 | HMAC-SHA256 في هيدر `x-kashier-signature` | استرداد وإلغاء | مش موثّق | صفحة دفع مستضافة، كارت ومحفظة |
+| **فوري** | `Tahseel::gateway('fawry')` — charge API ورقم دفع من أي منفذ | SHA-256 على `messageSignature` (Notification V2) | استرداد؛ والإلغاء بيلغي أوردر لسه مدفوعش | مش موثّق | أرقام دفع بس؛ الكارت والمحفظة مش مدعومين |
+| **Geidea** | `Tahseel::gateway('geidea')` — إنشاء جلسة وصفحة دفع مستضافة | HMAC-SHA256 على كائن الـ `order` الراجع | استرداد بس | مش موثّق | صفحة مستضافة؛ الوسائل اللي حسابك عند Geidea مفعّلها |
+| **محافظ وتقسيط وميزة وإنستاباي** | عن طريق وسائل Paymob أو Kashier أو Geidea | - | - | - | مفيش API تجار معلن لأي منهم، شوف القسم تحت |
 
 ## الفكرة
 
@@ -219,6 +219,28 @@ $result->succeeded();
 - **Kashier بيخدم عمليات الأوردر من هوست مختلف.** `https://fep.kashier.io` (`https://test-fep.kashier.io` في التيست)، مش هوست الـ payment sessions. غيّرها بـ `KASHIER_OPERATION_BASE_URL`.
 - **استرداد وإلغاء Paymob على acceptance API.** الباكدج بيبعت الـ secret key في `Authorization: Token ...`، ولو `PAYMOB_API_KEY` متظبّط بيجرّد كمان `auth_token` قصير العمر اللي الإندبوينتس دي بتقبله في الـ body.
 
+### الكابتشر (capture)
+
+الكابتشر هو النص التاني في دورة auth/capture: الـ authorization بيحجز الفلوس على كارت العميل، والكابتشر هو اللي بينقلها لك. Paymob هو الدرايفر الوحيد اللي موثّق الخطوة دي، وللكارت بس.
+
+```php
+use Tahseel\Data\CaptureRequest;
+use Tahseel\Data\Money;
+
+// تحصيل المبلغ المصرّح به كله. الـ id هو transaction id بتاعة الـ auth.
+$result = Tahseel::capture(CaptureRequest::forTransaction('555123456'), 'paymob');
+
+// أو تحصيل جزء منه.
+$result = Tahseel::capture(CaptureRequest::forTransaction('555123456', Money::of('100.00')), 'paymob');
+```
+
+حاجات Paymob مش هيسيبك تعملها:
+
+- **الكابتشر للكارت وبس، ولمعاملة Auth.** Paymob موثّق الكابتشر لوسيلة الكارت بنوع معاملة Auth، يعني الدفعة لازم تكون اتعملت على integration متظبّط Auth، مش integration بيع عادي.
+- **الكابتشر لازم يحصل قبل ما الـ authorization تنتهي.** الـ authorization حجز له مدة. لو عدّت، مفيش حاجة تتحصّل، والفلوس بترجع للعميل.
+- **الكابتشر الجزئي ما يزيدش عن المبلغ المصرّح به.** حصّل الباقي والـ authorization لسه سارية، أو سيب الباقي يروح.
+- **أي درايفر تاني بيرفض.** `Tahseel::capture()` بيرمي `UnsupportedOperationException` على Kashier وفوري وGeidea، لأنهم مش موثّقين خطوة كابتشر.
+
 ## Kashier
 
 ```dotenv
@@ -331,7 +353,7 @@ return redirect()->away($session->checkoutUrl);
 
 ## اللي مش موجود في 0.1
 
-- **مفيش capture.** واجهة capture في Paymob وتدفّقها في Geidea مش مغلّفين؛ الدفعة اللي محتاجة capture صريح برّه النطاق دلوقتي.
+- **مفيش capture على Geidea.** كابتشر Paymob مغلّف لكروت الـ Auth. Geidea بتذكر تدفّق capture بس مفيش وصف إندبوينت منشور، فمش بنخمّن.
 - **مفيش كروت محفوظة.** Card-token callback ليه قائمة حقول HMAC مختلفة ومش مدعوم.
 - **callback نوع POST بس.** رد GET (Transaction Response) مش بيتقرأ.
 - **مفيش capture على Kashier.** الاسترداد والإلغاء مغلّفين؛ الكابتشر لأ.

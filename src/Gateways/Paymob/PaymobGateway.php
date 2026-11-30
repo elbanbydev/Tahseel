@@ -6,8 +6,10 @@ namespace Tahseel\Gateways\Paymob;
 
 use Tahseel\Contracts\Gateway;
 use Tahseel\Contracts\IdempotencyStore;
+use Tahseel\Contracts\SupportsCapture;
 use Tahseel\Contracts\SupportsRefunds;
 use Tahseel\Contracts\SupportsVoids;
+use Tahseel\Data\CaptureRequest;
 use Tahseel\Data\LineItem;
 use Tahseel\Data\Money;
 use Tahseel\Data\OperationResult;
@@ -28,7 +30,7 @@ use Tahseel\Exceptions\InvalidWebhookException;
  *
  * @see https://developers.paymob.com/paymob-docs/developers/intention-apis/create-intention
  */
-final class PaymobGateway implements Gateway, SupportsRefunds, SupportsVoids
+final class PaymobGateway implements Gateway, SupportsCapture, SupportsRefunds, SupportsVoids
 {
     public const NAME = 'paymob';
 
@@ -85,6 +87,15 @@ final class PaymobGateway implements Gateway, SupportsRefunds, SupportsVoids
         $data = $this->client()->void($this->transactionId($request->transactionId), $this->authToken());
 
         return $this->toOperationResult('void', $data, $request->amount);
+    }
+
+    public function capture(CaptureRequest $request): OperationResult
+    {
+        $this->assertConfigured(['secret_key']);
+
+        $data = $this->client()->capture($this->transactionId($request->transactionId), $request->amount?->toMinor(), $this->authToken());
+
+        return $this->toOperationResult('capture', $data, $request->amount);
     }
 
     public function verifyAndParseWebhook(array $payload, array $query = [], array $headers = []): WebhookEvent
@@ -284,7 +295,7 @@ final class PaymobGateway implements Gateway, SupportsRefunds, SupportsVoids
     private function transactionId(?string $id): int
     {
         if ($id === null || preg_match('/^\d+$/', trim($id)) !== 1) {
-            throw new InvalidPaymentRequestException('Paymob refunds and voids are addressed by the numeric transaction id from the callback.');
+            throw new InvalidPaymentRequestException('Paymob refunds, voids and captures are addressed by the numeric transaction id from the callback.');
         }
 
         return (int) trim($id);

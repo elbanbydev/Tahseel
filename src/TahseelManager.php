@@ -7,8 +7,10 @@ namespace Tahseel;
 use Illuminate\Support\Manager;
 use Tahseel\Contracts\Gateway;
 use Tahseel\Contracts\IdempotencyStore;
+use Tahseel\Contracts\SupportsCapture;
 use Tahseel\Contracts\SupportsRefunds;
 use Tahseel\Contracts\SupportsVoids;
+use Tahseel\Data\CaptureRequest;
 use Tahseel\Data\OperationResult;
 use Tahseel\Data\PaymentRequest;
 use Tahseel\Data\PaymentSession;
@@ -66,6 +68,20 @@ class TahseelManager extends Manager
         }
 
         return $gateway->refund($request);
+    }
+
+    /**
+     * Capture an authorized payment through the gateway that authorized it.
+     */
+    public function capture(CaptureRequest $request, ?string $name = null): OperationResult
+    {
+        $gateway = $this->gateway($name);
+
+        if (! $gateway instanceof SupportsCapture) {
+            throw UnsupportedOperationException::forGateway($gateway->name(), 'captures');
+        }
+
+        return $gateway->capture($request);
     }
 
     /**

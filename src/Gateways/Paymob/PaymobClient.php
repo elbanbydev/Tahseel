@@ -99,6 +99,32 @@ final readonly class PaymobClient
     }
 
     /**
+     * POST /api/acceptance/capture - take the money for an authorized transaction.
+     *
+     * Only a card authorization can be captured: the integration has to be an
+     * Auth integration, the capture has to happen before the authorization
+     * expires, and a partial capture cannot exceed the authorized amount.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws GatewayException
+     */
+    public function capture(int $transactionId, ?int $amountCents = null, ?string $authToken = null): array
+    {
+        $payload = ['transaction_id' => $transactionId];
+
+        if ($amountCents !== null) {
+            $payload['amount_cents'] = $amountCents;
+        }
+
+        if ($authToken !== null) {
+            $payload['auth_token'] = $authToken;
+        }
+
+        return $this->operation('api/acceptance/capture', 'capture', $payload);
+    }
+
+    /**
      * POST /api/acceptance/void_refund/void - void a transaction before it settles.
      *
      * @return array<string, mixed>
