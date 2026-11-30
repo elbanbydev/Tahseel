@@ -87,6 +87,21 @@ php artisan tahseel:check
 
 It prints one row per driver: `ok`, `missing` with the key and the env variable to set, or `not configured` for a driver you never filled in. A driver with no keys at all does not fail the command; the default gateway always has to be complete. It also prints whether the webhook route is enabled and at which path.
 
+### Proving your keys work
+
+`tahseel:check` reads your configuration; it cannot tell whether the keys are valid. This starts one real payment through the driver:
+
+```bash
+php artisan tahseel:smoke
+php artisan tahseel:smoke --gateway=kashier --amount=1.00 --method=card
+```
+
+It prints the endpoint, the reference, the session and order ids, the checkout URL (or Fawry's reference number) and where the callback should land. Nothing is charged: every driver Tahseel ships only reserves a payment page or a reference number at this step. The amount defaults to 1.00 in the driver currency.
+
+If the gateway rejects the request, the command exits non-zero and prints the gateway's own message, which is usually the useful one ("Invalid API key", "merchant not enabled for wallets"). When the endpoint is not obviously a test host it warns first, because Paymob serves test and live accounts from the same host: the keys decide, not the URL.
+
+Pay that session with a test card and watch the callback arrive at `/tahseel/webhooks/{gateway}` to prove the whole loop, signature check included.
+
 ## Starting a payment
 
 The examples below use Paymob. Every driver takes the same `PaymentRequest`; only the gateway name changes.

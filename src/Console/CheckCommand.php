@@ -19,42 +19,6 @@ final class CheckCommand extends Command
 
     protected $description = 'Check that the configured Tahseel drivers have every key they need';
 
-    /**
-     * @var array<string, list<string>>
-     */
-    private const REQUIRED = [
-        'paymob' => ['secret_key', 'public_key', 'integration_ids', 'hmac_secret'],
-        'kashier' => ['merchant_id', 'secret_key', 'api_key'],
-        'fawry' => ['merchant_code', 'secure_key'],
-        'geidea' => ['public_key', 'api_password', 'callback_url'],
-    ];
-
-    /**
-     * @var array<string, array<string, string>>
-     */
-    private const ENV = [
-        'paymob' => [
-            'secret_key' => 'PAYMOB_SECRET_KEY',
-            'public_key' => 'PAYMOB_PUBLIC_KEY',
-            'integration_ids' => 'PAYMOB_INTEGRATION_IDS',
-            'hmac_secret' => 'PAYMOB_HMAC_SECRET',
-        ],
-        'kashier' => [
-            'merchant_id' => 'KASHIER_MERCHANT_ID',
-            'secret_key' => 'KASHIER_SECRET_KEY',
-            'api_key' => 'KASHIER_PAYMENT_API_KEY',
-        ],
-        'fawry' => [
-            'merchant_code' => 'FAWRY_MERCHANT_CODE',
-            'secure_key' => 'FAWRY_SECURE_KEY',
-        ],
-        'geidea' => [
-            'public_key' => 'GEIDEA_PUBLIC_KEY',
-            'api_password' => 'GEIDEA_API_PASSWORD',
-            'callback_url' => 'GEIDEA_CALLBACK_URL',
-        ],
-    ];
-
     public function handle(TahseelManager $tahseel): int
     {
         $default = $tahseel->getDefaultDriver();
@@ -67,8 +31,8 @@ final class CheckCommand extends Command
         $this->line('  webhooks: '.($webhooks ? 'enabled at /'.ltrim($path, '/') : 'disabled'));
         $this->newLine();
 
-        if (! isset(self::REQUIRED[$default])) {
-            $this->error(sprintf('The default gateway [%s] is not one of the drivers Tahseel ships: %s.', $default, implode(', ', array_keys(self::REQUIRED))));
+        if (! DriverRequirements::knows($default)) {
+            $this->error(sprintf('The default gateway [%s] is not one of the drivers Tahseel ships: %s.', $default, implode(', ', DriverRequirements::names())));
 
             return self::FAILURE;
         }
@@ -76,17 +40,9 @@ final class CheckCommand extends Command
         $rows = [];
         $failures = 0;
 
-        foreach (self::REQUIRED as $driver => $keys) {
+        foreach (DriverRequirements::KEYS as $driver => $keys) {
             $config = $tahseel->configuration($driver);
-            $set = array_values(array_filter($keys, static fn (string $key): bool => self::filled($config, $key)));
-
-            if ($set === [] && $driver !== $default) {
-                $rows[] = [$driver, 'not configured', ''];
-
-                continue;
-            }
-
-            $missing = array_values(array_diff($keys, $set));
+            $missing = DriverRequirements::missing($driver, $config);
 
             if ($missing === []) {
                 $rows[] = [$driver, 'ok', ''];
@@ -94,11 +50,16 @@ final class CheckCommand extends Command
                 continue;
             }
 
+            $set = array_filter($keys, static fn (string $key): bool => DriverRequirements::filled($config[$key] ?? null));
+
+            if ($set === [] && $driver !== $default) {
+                $rows[] = [$driver, 'not configured', ''];
+
+                continue;
+            }
+
             $failures++;
-            $rows[] = [$driver, 'missing', implode(', ', array_map(
-                static fn (string $key): string => $key.' ('.(self::ENV[$driver][$key] ?? $key).')',
-                $missing,
-            ))];
+            $rows[] = [$driver, 'missing', implode(', ', $missing)];
         }
 
         $this->table(['driver', 'state', 'missing'], $rows);
@@ -112,23 +73,5 @@ final class CheckCommand extends Command
         $this->info('Every configured driver has the keys it needs.');
 
         return self::SUCCESS;
-    }
-
-    /**
-     * @param  array<string, mixed>  $config
-     */
-    private static function filled(array $config, string $key): bool
-    {
-        $value = $config[$key] ?? null;
-
-        if (is_string($value)) {
-            return trim($value) !== '';
-        }
-
-        if (is_array($value)) {
-            return $value !== [];
-        }
-
-        return $value !== null;
     }
 }

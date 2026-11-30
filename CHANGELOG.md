@@ -25,6 +25,7 @@ All notable changes to Tahseel are documented here. This project follows [Semant
 - A transport failure (timeout, dropped connection) now raises a `GatewayException` that says the outcome is unknown instead of leaking a cURL error, through a shared `HandlesTransportFailures` trait in every client.
 - `WebhookGuard` drops a callback that is older than one already handled for the same order, returning `{"status":"stale"}`, so a retried `PENDING` never overwrites a `SUCCEEDED`. Callbacks with no readable timestamp are never treated as stale, and the check can be turned off with `tahseel.webhooks.ordering`.
 - Duplicate detection keys on the transaction id, falling back to the payload hash for callbacks that carry no transaction id.
+- `php artisan tahseel:smoke` starts one real payment through a driver and prints the endpoint, reference, session, checkout URL or reference number, and the callback URL, so a merchant can prove their own keys work. It charges nothing, warns when the endpoint is not obviously a test host, and exits non-zero with the gateway's own message when the keys are rejected.
 
 ### Changed
 

@@ -8,6 +8,7 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Tahseel\Console\CheckCommand;
+use Tahseel\Console\SmokeCommand;
 use Tahseel\Http\Controllers\WebhookController;
 
 final class TahseelServiceProvider extends ServiceProvider
@@ -30,6 +31,7 @@ final class TahseelServiceProvider extends ServiceProvider
 
             $this->commands([
                 CheckCommand::class,
+                SmokeCommand::class,
             ]);
         }
 
