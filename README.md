@@ -441,6 +441,14 @@ Everything below is off until you turn it on, and none of it has been tried agai
 - **A match does not approve.** It moves the payment to awaiting review with the receipt attached. `incoming.auto_approve` makes it approve on its own; leave it off unless you accept that anyone who learns the secret, or controls the sending phone, can forge a "payment".
 - **`InstaPayLink::canonical($link)`** validates a `https://ipn.eg/S/{handle}` link strictly. That format comes from third-party descriptions, not from InstaPay, so compare it with a link your own app makes. An InstaPay link does not carry the amount.
 
+### Audit trail, review alerts, status endpoint and panel tools (unreleased)
+
+- **Audit trail.** Every manual payment keeps an append-only log in `tahseel_manual_events` (opened, proof submitted, matched, approved, rejected, expired) with who did it. No SMS text or secrets go in it. The panel serves it at `GET {panel}/{reference}/history`. Publish and run the new migration.
+- **Review alerts.** The `Tahseel\Events\ManualPaymentAwaitingReview` event fires when the customer sends proof or a forwarded text matches a payment (`->via` is `customer` or `sms`). Listen to it to send a mail, Slack message or notification. Tahseel sends nothing itself.
+- **Customer status.** `GET /tahseel/manual/{reference}/status` returns `status`, `reference`, `amount` and `expires_at`, so your page can poll. Nothing else: no account, name or phone.
+- **Panel.** Search (reference, order, receipt, phone, name), filters for matched and expired, CSV export (cells that start with `=`, `+`, `-` or `@` are neutralised so a customer name cannot run as a formula), and "Approve all matched" for payments a forwarded text matched. Remember a forwarded text can be forged: look at the list before you press it.
+- **Several accounts.** Give a method `accounts` (a list of numbers) instead of `account`; each new payment goes to the one with the fewest open payments. Forwarded texts cannot tell accounts apart, so matching is by amount across all of them.
+
 ## Wallets, BNPL, Meeza and InstaPay
 
 None of these is a gateway with its own public merchant API. They are payment methods the four gateways above already expose, so Tahseel reaches them the way each gateway documents: an integration ID, an allowed-method string, or whatever your merchant account has enabled.

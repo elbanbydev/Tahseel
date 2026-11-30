@@ -26,9 +26,25 @@
 <nav>
     <a href="?status=open">Open</a>
     <a href="?status=approved">Approved</a>
+    <a href="?status=matched">Matched by SMS</a>
     <a href="?status=rejected">Rejected</a>
+    <a href="?status=expired">Expired</a>
     <a href="?status=all">All</a>
 </nav>
+
+<form method="GET" style="margin: 0.75rem 0;">
+    <input type="hidden" name="status" value="{{ $filter }}">
+    <input type="text" name="q" value="{{ $search }}" maxlength="80" placeholder="reference, order, receipt, phone, name">
+    <button type="submit">Search</button>
+    <a href="{{ route('tahseel.manual.panel.export', ['status' => $filter, 'q' => $search]) }}">Export CSV</a>
+</form>
+
+@if ($filter === 'matched' && $payments->isNotEmpty())
+    <form method="POST" action="{{ route('tahseel.manual.panel.approve-matched') }}" onsubmit="return confirm('Approve every payment shown here? Each was matched by a forwarded text, which can be forged.');">
+        @csrf
+        <button type="submit">Approve all matched</button>
+    </form>
+@endif
 
 @if (session('tahseel'))
     <p class="alert">{{ session('tahseel') }}</p>

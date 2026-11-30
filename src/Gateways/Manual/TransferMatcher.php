@@ -127,6 +127,10 @@ final readonly class TransferMatcher
 
         $this->log($fingerprint, $method, $transfer, $outcome, $payment->reference);
 
+        if ($outcome === self::MATCHED) {
+            $this->payments->announceReview($payment->refresh(), 'sms');
+        }
+
         return ['outcome' => $outcome, 'reference' => $payment->reference];
     }
 

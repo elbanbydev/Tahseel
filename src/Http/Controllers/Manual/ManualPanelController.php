@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Tahseel\Http\Controllers\Manual;
 
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tahseel\Enums\ManualPaymentStatus;
@@ -28,27 +31,143 @@ final readonly class ManualPanelController
 
     public function index(Request $request): View
     {
-        $filter = (string) $request->query('status', 'open');
-
-        $query = ManualPayment::query()->orderByDesc('created_at')->limit(200);
-
-        $query = match ($filter) {
-            'approved' => $query->where('status', ManualPaymentStatus::Approved->value),
-            'rejected' => $query->where('status', ManualPaymentStatus::Rejected->value),
-            'all' => $query,
-            default => $query->whereIn('status', [
-                ManualPaymentStatus::Pending->value,
-                ManualPaymentStatus::AwaitingReview->value,
-            ]),
-        };
+        $filter = $this->filter($request);
 
         /** @var view-string $view */
         $view = 'tahseel::manual.index';
 
         return view($view, [
-            'payments' => $query->get(),
-            'filter' => in_array($filter, ['open', 'approved', 'rejected', 'all'], true) ? $filter : 'open',
+            'payments' => $this->query($request)->limit(200)->get(),
+            'filter' => $filter,
+            'search' => $this->search($request),
         ]);
+    }
+
+    /**
+     * The same list as the panel, as CSV. Cells that a spreadsheet would run
+     * as a formula are prefixed so a customer name cannot execute in Excel.
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        $query = $this->query($request);
+
+        return response()->streamDownload(function () use ($query): void {
+            $out = fopen('php://output', 'w');
+
+            if ($out === false) {
+                return;
+            }
+
+            fputcsv($out, ['reference', 'order', 'method', 'account', 'status', 'order_amount', 'payable_amount', 'currency', 'customer', 'phone', 'receipt_number', 'matched_via', 'created_at', 'decided_at', 'decided_by'], ',', '"', '');
+
+            $query->lazyById(500)->each(function (ManualPayment $p) use ($out): void {
+                fputcsv($out, array_map(self::safeCell(...), [
+                    $p->reference, $p->merchant_reference, $p->method, $p->account, $p->status->value,
+                    number_format($p->amount_minor / 100, 2, '.', ''), number_format($p->payableMinor() / 100, 2, '.', ''),
+                    $p->currency, $p->customer_name, $p->customer_phone, $p->receipt_number ?? $p->transfer_reference,
+                    $p->matched_via, $p->created_at?->toIso8601String(), $p->decided_at?->toIso8601String(), $p->decided_by,
+                ]), ',', '"', '');
+            });
+
+            fclose($out);
+        }, 'manual-payments.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'no-store']);
+    }
+
+    /**
+     * Approve, in one click, every payment a forwarded transfer text matched
+     * to exactly one open payment. Each is decided the normal way.
+     */
+    public function approveMatched(Request $request): RedirectResponse
+    {
+        $by = 'user:'.(string) ($request->user()?->getAuthIdentifier() ?? 'unknown');
+        $approved = 0;
+
+        ManualPayment::query()
+            ->where('status', ManualPaymentStatus::AwaitingReview->value)
+            ->whereNotNull('matched_at')
+            ->where('expires_at', '>', now())
+            ->orderBy('id')
+            ->pluck('reference')
+            ->each(function (string $reference) use ($by, &$approved): void {
+                try {
+                    if ($this->payments->approve($reference, $by, 'Approved in bulk: matched by a forwarded transfer text.')['changed']) {
+                        $approved++;
+                    }
+                } catch (ManualPaymentClosedException) {
+                    // Closed meanwhile: skip it.
+                }
+            });
+
+        return back()->with('tahseel', sprintf('Approved %d matched payment%s.', $approved, $approved === 1 ? '' : 's'));
+    }
+
+    public function history(string $reference): JsonResponse
+    {
+        try {
+            $payment = $this->payments->find($reference);
+        } catch (ManualPaymentNotFoundException) {
+            abort(404);
+        }
+
+        return response()->json([
+            'reference' => $payment->reference,
+            'events' => DB::table('tahseel_manual_events')
+                ->where('payment_reference', $payment->reference)
+                ->orderBy('id')
+                ->get(['event', 'actor', 'detail', 'created_at']),
+        ]);
+    }
+
+    /**
+     * @return Builder<ManualPayment>
+     */
+    private function query(Request $request): Builder
+    {
+        $open = [ManualPaymentStatus::Pending->value, ManualPaymentStatus::AwaitingReview->value];
+
+        $query = ManualPayment::query()->orderByDesc('created_at')->orderByDesc('id');
+
+        $query = match ($this->filter($request)) {
+            'approved' => $query->where('status', ManualPaymentStatus::Approved->value),
+            'rejected' => $query->where('status', ManualPaymentStatus::Rejected->value),
+            'expired' => $query->where('status', ManualPaymentStatus::Expired->value),
+            'matched' => $query->where('status', ManualPaymentStatus::AwaitingReview->value)->whereNotNull('matched_at'),
+            'all' => $query,
+            default => $query->whereIn('status', $open),
+        };
+
+        $term = $this->search($request);
+
+        if ($term !== '') {
+            $like = '%'.addcslashes($term, '\\%_').'%';
+
+            $query->where(static function (Builder $q) use ($like): void {
+                foreach (['reference', 'merchant_reference', 'receipt_number', 'transfer_reference', 'customer_phone', 'customer_name'] as $column) {
+                    $q->orWhere($column, 'like', $like);
+                }
+            });
+        }
+
+        return $query;
+    }
+
+    private function filter(Request $request): string
+    {
+        $filter = (string) $request->query('status', 'open');
+
+        return in_array($filter, ['open', 'matched', 'approved', 'rejected', 'expired', 'all'], true) ? $filter : 'open';
+    }
+
+    private function search(Request $request): string
+    {
+        return mb_substr(trim((string) $request->query('q', '')), 0, 80);
+    }
+
+    private static function safeCell(mixed $value): string
+    {
+        $text = (string) ($value ?? '');
+
+        return $text !== '' && str_contains("=+-@\t\r", $text[0]) ? "'".$text : $text;
     }
 
     public function approve(Request $request, string $reference): RedirectResponse

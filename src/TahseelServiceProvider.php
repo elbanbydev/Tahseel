@@ -18,6 +18,7 @@ use Tahseel\Gateways\Manual\TransferParser;
 use Tahseel\Http\Controllers\Manual\ManualIncomingController;
 use Tahseel\Http\Controllers\Manual\ManualPanelController;
 use Tahseel\Http\Controllers\Manual\ManualProofController;
+use Tahseel\Http\Controllers\Manual\ManualStatusController;
 use Tahseel\Http\Controllers\WebhookController;
 use Tahseel\Http\Middleware\AuthorizeManualPanel;
 use Tahseel\Idempotency\CacheIdempotencyStore;
@@ -123,6 +124,11 @@ final class TahseelServiceProvider extends ServiceProvider
             ->middleware(is_array($proofMiddleware) ? $proofMiddleware : [])
             ->name('tahseel.manual.proof');
 
+        Route::get($proofPath.'/{reference}/status', ManualStatusController::class)
+            ->where('reference', '[A-Za-z0-9\-]+')
+            ->middleware(is_array($proofMiddleware) ? $proofMiddleware : [])
+            ->name('tahseel.manual.status');
+
         $incoming = is_array($config['incoming'] ?? null) ? $config['incoming'] : [];
 
         if ((bool) ($incoming['enabled'] ?? false) && trim((string) ($incoming['secret'] ?? '')) !== '') {
@@ -149,6 +155,10 @@ final class TahseelServiceProvider extends ServiceProvider
             ->middleware($middleware)
             ->group(function (): void {
                 Route::get('/', [ManualPanelController::class, 'index'])->name('index');
+                Route::get('export', [ManualPanelController::class, 'export'])->name('export');
+                Route::post('approve-matched', [ManualPanelController::class, 'approveMatched'])->name('approve-matched');
+                Route::get('{reference}/history', [ManualPanelController::class, 'history'])
+                    ->where('reference', '[A-Za-z0-9\-]+')->name('history');
                 Route::post('{reference}/approve', [ManualPanelController::class, 'approve'])
                     ->where('reference', '[A-Za-z0-9\-]+')->name('approve');
                 Route::post('{reference}/reject', [ManualPanelController::class, 'reject'])

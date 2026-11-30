@@ -15,6 +15,7 @@ use Tahseel\Data\PaymentRequest;
 use Tahseel\Data\WebhookEvent;
 use Tahseel\Enums\ManualPaymentStatus;
 use Tahseel\Enums\PaymentStatus;
+use Tahseel\Events\ManualPaymentAwaitingReview;
 use Tahseel\Events\PaymentFailed;
 use Tahseel\Events\PaymentSucceeded;
 use Tahseel\Events\WebhookReceived;
@@ -49,17 +50,13 @@ final readonly class ManualPayments
         $method = $method ?? $this->defaultMethod();
         $definition = $this->methodDefinition($method);
 
-        $account = trim((string) ($definition['account'] ?? ''));
-
-        if ($account === '') {
-            throw ConfigurationException::missing('manual', ['tahseel.drivers.manual.methods.'.$method.'.account']);
-        }
+        $account = $this->pickAccount($definition, $method);
 
         $this->assertWithinLimits($definition, $request->amount->minor, $method);
 
         $ttl = max(1, (int) ($this->config['expires_after_minutes'] ?? 1440));
 
-        return $this->insert([
+        $payment = $this->insert([
             'payable_minor' => $this->payableMinor($definition, $account, $request->amount->minor, $request->amount->currency),
             'reference' => $this->newReference(),
             'method' => $method,
@@ -73,6 +70,39 @@ final readonly class ManualPayments
             'customer_email' => $request->customer->email,
             'expires_at' => CarbonImmutable::now()->addMinutes($ttl),
         ]);
+
+        $this->audit($payment->reference, 'opened', 'system', ['method' => $method, 'amount_minor' => $payment->amount_minor]);
+
+        return $payment;
+    }
+
+    /**
+     * Append one line to the payment's trail. Never holds secrets or SMS text.
+     *
+     * @param  array<string, mixed>|null  $detail
+     */
+    public function audit(string $reference, string $event, string $actor, ?array $detail = null): void
+    {
+        DB::table('tahseel_manual_events')->insert([
+            'payment_reference' => $reference,
+            'event' => $event,
+            'actor' => mb_substr($actor, 0, 120),
+            'detail' => $detail === null ? null : json_encode($detail, JSON_THROW_ON_ERROR),
+            'created_at' => CarbonImmutable::now(),
+        ]);
+    }
+
+    /**
+     * Tell the application a payment now needs a human.
+     */
+    public function announceReview(ManualPayment $payment, string $via): void
+    {
+        $this->audit($payment->reference, $via === 'sms' ? 'matched' : 'proof_submitted', $via === 'sms' ? 'sms-matcher' : 'customer', [
+            'receipt_number' => $payment->receipt_number,
+            'has_proof' => $payment->proof_path !== null,
+        ]);
+
+        $this->events->dispatch(new ManualPaymentAwaitingReview($payment, $via));
     }
 
     /**
@@ -120,7 +150,10 @@ final readonly class ManualPayments
             'submitted_at' => CarbonImmutable::now(),
         ])->save();
 
-        return $payment->refresh();
+        $payment->refresh();
+        $this->announceReview($payment, 'customer');
+
+        return $payment;
     }
 
     /**
@@ -229,6 +262,7 @@ final readonly class ManualPayments
         });
 
         if ($result['changed']) {
+            $this->audit($reference, $decision->value, $by, $note === null ? null : ['note' => mb_substr($note, 0, 500)]);
             $this->announce($result['payment']);
         }
 
@@ -308,6 +342,42 @@ final readonly class ManualPayments
         }
 
         return $first;
+    }
+
+    /**
+     * A method has one `account`, or several in `accounts`. With several, the
+     * one with the fewest open payments takes the next, so no single wallet is
+     * pushed over its own daily limit by the shop.
+     *
+     * @param  array<string, mixed>  $definition
+     */
+    private function pickAccount(array $definition, string $method): string
+    {
+        $accounts = is_array($definition['accounts'] ?? null) ? $definition['accounts'] : [];
+        $accounts = array_values(array_filter(array_map(static fn ($a): string => trim((string) $a), $accounts), static fn (string $a): bool => $a !== ''));
+
+        if ($accounts === []) {
+            $single = trim((string) ($definition['account'] ?? ''));
+
+            if ($single === '') {
+                throw ConfigurationException::missing('manual', ['tahseel.drivers.manual.methods.'.$method.'.account']);
+            }
+
+            return $single;
+        }
+
+        $open = ManualPayment::query()
+            ->where('method', $method)
+            ->whereIn('account', $accounts)
+            ->whereIn('status', [ManualPaymentStatus::Pending->value, ManualPaymentStatus::AwaitingReview->value])
+            ->where('expires_at', '>', CarbonImmutable::now())
+            ->selectRaw('account, COUNT(*) as total')
+            ->groupBy('account')
+            ->pluck('total', 'account');
+
+        usort($accounts, static fn (string $a, string $b): int => (int) ($open[$a] ?? 0) <=> (int) ($open[$b] ?? 0));
+
+        return $accounts[0];
     }
 
     /**

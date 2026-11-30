@@ -205,6 +205,8 @@ return [
                 'vodafone_cash' => [
                     'label' => 'Vodafone Cash',
                     'account' => env('TAHSEEL_VODAFONE_CASH_NUMBER'),
+                    // Or several numbers: the one with the fewest open payments takes the next.
+                    // 'accounts' => ['01000000001', '01000000002'],
                     // Optional per-payment limits, in minor units (piasters).
                     // 'min_minor' => 1000, 'max_minor' => 3000000,
                     // Opt-in: add 1 to 99 piasters to the amount so an incoming

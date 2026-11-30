@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
+use Tahseel\Exceptions\DuplicateTransferReferenceException;
 use Tahseel\Exceptions\ManualPaymentClosedException;
 use Tahseel\Exceptions\ManualPaymentNotFoundException;
 use Tahseel\Gateways\Manual\ManualPayments;
@@ -48,7 +49,7 @@ final readonly class ManualProofController
             $payment = $this->payments->submitProof($reference, $transferReference, $proof);
         } catch (ManualPaymentNotFoundException) {
             abort(404);
-        } catch (ManualPaymentClosedException $exception) {
+        } catch (DuplicateTransferReferenceException|ManualPaymentClosedException $exception) {
             abort(409, $exception->getMessage());
         }
 
