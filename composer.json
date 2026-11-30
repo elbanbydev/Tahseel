@@ -1,14 +1,18 @@
 {
     "name": "elbanbydev/tahseel",
-    "description": "Tahseel (تحصيل) - a clean, framework-native Laravel package for Egyptian payment gateways. v0.1 ships a Paymob Intention API driver.",
+    "description": "Tahseel (تحصيل) - a clean, framework-native Laravel package for Egyptian payment gateways: Paymob intentions, signed webhooks, one honest gateway contract.",
     "keywords": [
         "laravel",
         "payments",
         "paymob",
+        "kashier",
+        "fawry",
+        "geidea",
         "egypt",
         "egp",
-        "tahseel",
-        "gateway"
+        "payment-gateway",
+        "fintech",
+        "tahseel"
     ],
     "license": "MIT",
     "require": {

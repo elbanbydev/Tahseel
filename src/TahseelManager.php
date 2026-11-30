@@ -11,6 +11,7 @@ use Tahseel\Data\PaymentRequest;
 use Tahseel\Data\PaymentSession;
 use Tahseel\Data\WebhookEvent;
 use Tahseel\Gateways\Fawry\FawryGateway;
+use Tahseel\Gateways\Geidea\GeideaGateway;
 use Tahseel\Gateways\Kashier\KashierGateway;
 use Tahseel\Gateways\Paymob\PaymobGateway;
 use Tahseel\Idempotency\CacheIdempotencyStore;
@@ -70,6 +71,11 @@ class TahseelManager extends Manager
     protected function createKashierDriver(): Gateway
     {
         return new KashierGateway($this->configuration(KashierGateway::NAME), $this->idempotencyStore());
+    }
+
+    protected function createGeideaDriver(): Gateway
+    {
+        return new GeideaGateway($this->configuration(GeideaGateway::NAME), $this->idempotencyStore());
     }
 
     private function idempotencyStore(): IdempotencyStore

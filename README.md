@@ -2,9 +2,9 @@
 
 A small, honest Laravel package for Egyptian payment gateways.
 
-Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Three drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions) and **Fawry** (pay-at-outlet reference numbers).
+Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Four drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers) and **Geidea** (checkout sessions on the hosted page).
 
-> **Status: v0.1.0, early.** Paymob and Kashier card and wallet payments work end to end. Fawry reference numbers work end to end. Refunds, voids, captures and saved cards are **not** implemented anywhere. See [What is not supported yet](#what-is-not-supported-yet) before you depend on it.
+> **Status: v0.1.0, early.** Paymob and Kashier card and wallet payments work end to end. Fawry reference numbers work end to end. Geidea's hosted checkout works end to end. Refunds, voids, captures and saved cards are **not** implemented anywhere. See [What is not supported yet](#what-is-not-supported-yet) before you depend on it.
 
 ## Supported gateways
 
@@ -13,6 +13,7 @@ Tahseel gives you one clean API for starting a payment, verifying the gateway's 
 | **Paymob** | `Tahseel::gateway('paymob')` - Intention API, Unified Checkout | HMAC-SHA512 over Paymob's 20 signed fields | Card, wallet and any other method you enable as an integration ID |
 | **Kashier** | `Tahseel::gateway('kashier')` - v3 payment sessions | HMAC-SHA256 in `x-kashier-signature` | Hosted page; card and wallet |
 | **Fawry** | `Tahseel::gateway('fawry')` - charge API, pay-at-outlet reference number | SHA-256 `messageSignature`, Notification V2 | Reference numbers only; card and wallet are not implemented |
+| **Geidea** | `Tahseel::gateway('geidea')` - create session + hosted checkout | HMAC-SHA256 over the returned `order` | Hosted page; the methods your Geidea account enables |
 | **InstaPay**, **Vodafone Cash** | through Paymob, Kashier or Fawry wallet methods | - | Neither publishes a merchant API; see [InstaPay and Vodafone Cash](#instapay-and-vodafone-cash) |
 
 ## Why
@@ -230,6 +231,33 @@ Three Fawry details worth knowing:
 Tahseel::gateway('fawry')->createPayment($request->withMethod('card'));   // throws, loudly
 ```
 
+## Geidea
+
+Geidea takes a create-session call and then sends the payer to its hosted checkout page.
+
+```dotenv
+GEIDEA_BASE_URL=https://api.merchant.geidea.net          # KSA: https://api.ksamerchant.geidea.net, UAE: https://api.geidea.ae
+GEIDEA_PUBLIC_KEY=...
+GEIDEA_API_PASSWORD=...
+GEIDEA_CALLBACK_URL=https://your-app.test/tahseel/webhooks/geidea
+GEIDEA_RETURN_URL=https://your-app.test/checkout/done
+GEIDEA_PHONE_COUNTRY_CODE=+20
+```
+
+```php
+$session = Tahseel::gateway('geidea')->createPayment($request);
+
+return redirect()->away($session->checkoutUrl);
+```
+
+Three Geidea details worth knowing:
+
+- **The public key is the Basic auth username.** Every create-session request is authenticated with `base64(publicKey:apiPassword)` and signed with HMAC-SHA256 keyed by the API password, over `publicKey + amount with two decimals + currency + merchantReferenceId + timestamp`. The timestamp is `Y/m/d H:i:s`; set `GEIDEA_TIMEZONE` when the app timezone is not the one you want signed.
+- **Callbacks are signed over the `order` object, not the whole payload.** The digest covers `merchantPublicKey + amount + currency + orderId + status + merchantReferenceId + timeStamp`, base64 encoded. Tahseel verifies `signature` before parsing anything. Geidea asks merchants to trust a payment only when the status is `Success` and both response codes are `000`, so a `Success` with any other code is reported as failed.
+- **`merchantReferenceId` is your payment reference.** Geidea's API reference describes the field as a UUID, while its own checkout guide example sends a plain merchant reference. Tahseel sends your reference unchanged so the callback matches your order; if your account rejects a non-UUID reference, pass a UUID as the `PaymentRequest` reference.
+
+Which methods the hosted page offers is decided by your Geidea account, so `PaymentRequest::$method` is ignored by this driver.
+
 ## InstaPay and Vodafone Cash
 
 Neither has a public merchant API that a package can call:
@@ -255,7 +283,8 @@ Being explicit, so nobody discovers it in production:
 - **Only the POST "transaction processed" callback.** The GET "transaction response" callback is not parsed.
 - **No refunds or voids on Kashier either.** The v3 sessions API is read-only in Tahseel: create a session, verify the webhook, stop.
 - **No Fawry card or wallet payments.** Reference numbers only, for the reasons above.
-- **Three drivers.** PayTabs, Geidea, Meeza and the rest are not here yet.
+- **No Geidea refunds, voids or saved cards.** Create a session, send the payer, verify the callback, stop.
+- **Four drivers.** PayTabs, Meeza, PaySky and the rest are not here yet.
 - **Null handling in HMAC is a best guess.** Paymob does not document how it stringifies a `null` field. Tahseel treats `null` as an empty string, the PHP default. If a callback with a null signed field ever fails verification, capture the raw payload and check it against Paymob's HMAC troubleshooter.
 - **The intention API is not retried.** A network failure surfaces as a `GatewayException`; retry with the same idempotency key.
 
@@ -287,6 +316,12 @@ Built by [Ahmed Elbanby](https://github.com/AhmedElbanby). Paymob's field order,
 - [Create Intention](https://developers.paymob.com/paymob-docs/developers/intention-apis/create-intention)
 - [Unified Checkout (Redirection)](https://developers.paymob.com/paymob-docs/developers/checkout-experiences/unified-checkout-redirection)
 - [HMAC Transaction Callback](https://developers.paymob.com/paymob-docs/developers/webhook-callbacks-and-hmac/hmac/hmac-transaction-callback)
+
+Kashier, Fawry and Geidea follow their own documentation too:
+
+- [Kashier payment sessions](https://developers.kashier.io/docs/accept-payments/payment-sessions) and [Kashier webhooks](https://developers.kashier.io/docs/webhooks)
+- [Fawry charge API](https://developer.fawrystaging.com/docs/server-apis/create-payment-refno-apis) and [Notification V2](https://developer.fawrystaging.com/docs/sdks/payment-notifications/server-notification-v2)
+- [Geidea checkout v2](https://docs.geidea.net/docs/geidea-checkout-v2) and [callback notifications](https://docs.geidea.net/docs/sample-callback-responses)
 
 ## License
 

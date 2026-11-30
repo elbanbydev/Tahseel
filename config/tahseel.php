@@ -136,6 +136,39 @@ return [
             'idempotency_ttl' => (int) env('KASHIER_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'geidea' => [
+            // Egypt: https://api.merchant.geidea.net, KSA: https://api.ksamerchant.geidea.net,
+            // UAE: https://api.geidea.ae.
+            'base_url' => env('GEIDEA_BASE_URL', 'https://api.merchant.geidea.net'),
+
+            // Geidea's hosted checkout page. {sessionId} is replaced with the session id.
+            // Egypt: https://www.merchant.geidea.net/hpp/checkout/?{sessionId}
+            // KSA:   https://www.ksamerchant.geidea.net/hpp/checkout/?{sessionId}
+            // UAE:   https://payments.geidea.ae/hpp/checkout/?{sessionId}
+            'checkout_url' => env('GEIDEA_CHECKOUT_URL', 'https://www.merchant.geidea.net/hpp/checkout/?{sessionId}'),
+
+            // Dashboard -> Developers -> API keys. The merchant public key is the
+            // Basic auth username; the API password is the password and the signing key.
+            'public_key' => env('GEIDEA_PUBLIC_KEY'),
+            'api_password' => env('GEIDEA_API_PASSWORD'),
+
+            'currency' => env('GEIDEA_CURRENCY', 'EGP'),
+            'language' => env('GEIDEA_LANGUAGE', 'en'),
+
+            // Geidea only posts callbacks to an https URL, and requires one.
+            'callback_url' => env('GEIDEA_CALLBACK_URL'),
+            'return_url' => env('GEIDEA_RETURN_URL'),
+
+            // Customer phones are split into a country code and a local number.
+            'phone_country_code' => env('GEIDEA_PHONE_COUNTRY_CODE', '+20'),
+
+            // Optional fixed zone for the request timestamp; null uses the app timezone.
+            'timezone' => env('GEIDEA_TIMEZONE'),
+
+            'timeout' => (int) env('GEIDEA_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('GEIDEA_IDEMPOTENCY_TTL', 86400),
+        ],
+
     ],
 
 ];

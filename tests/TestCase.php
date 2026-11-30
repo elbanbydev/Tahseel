@@ -57,6 +57,19 @@ abstract class TestCase extends Orchestra
             'redirection_url' => 'https://example.test/checkout/done',
             'timeout' => 10,
         ]);
+
+        $app['config']->set('tahseel.drivers.geidea', [
+            'base_url' => 'https://api.merchant.geidea.net',
+            'checkout_url' => 'https://www.merchant.geidea.net/hpp/checkout/?{sessionId}',
+            'public_key' => 'pk_test_geidea_public',
+            'api_password' => 'geidea_api_password',
+            'currency' => 'EGP',
+            'language' => 'en',
+            'callback_url' => 'https://example.test/tahseel/webhooks/geidea',
+            'return_url' => 'https://example.test/checkout/done',
+            'phone_country_code' => '+20',
+            'timeout' => 10,
+        ]);
     }
 
     /**

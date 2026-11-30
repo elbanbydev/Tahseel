@@ -1,0 +1,51 @@
+{
+    "order": {
+        "orderId": "8473d501-35e0-46ca-f36f-08dbcbcad032",
+        "amount": 250,
+        "tipAmount": 0,
+        "convenienceFeeAmount": 0,
+        "totalAmount": 250,
+        "settleAmount": 250,
+        "currency": "EGP",
+        "settleCurrency": "EGP",
+        "language": "en",
+        "detailedStatus": "Paid",
+        "status": "Success",
+        "threeDSecureId": "25e7f463-f8e6-4b1e-2cac-08dbcbc853ca",
+        "merchantId": "1aa75eb2-d308-4140-068e-08da1ecb259c",
+        "merchantPublicKey": "pk_test_geidea_public",
+        "parentOrderId": null,
+        "merchantReferenceId": "ORDER-1042",
+        "callbackUrl": "https://example.test/tahseel/webhooks/geidea",
+        "returnUrl": "https://example.test/checkout/done",
+        "cardOnFile": false,
+        "initiatedBy": "Internet",
+        "paymentOperation": "Pay",
+        "responseCode": "000",
+        "detailedResponseCode": "000",
+        "responseMessage": "Success",
+        "detailedResponseMessage": "The operation was successful",
+        "timeStamp": "30/11/2026 02:25:00",
+        "createdDate": "2026-11-30T02:25:00.0000000",
+        "isTest": true,
+        "transactions": [
+            {
+                "transactionId": "25e7f463-f8e6-4b1e-2cac-08dbcbc853ca",
+                "type": "Authentication",
+                "status": "Success",
+                "amount": 250,
+                "currency": "EGP",
+                "source": "HPP"
+            },
+            {
+                "transactionId": "3f1c9a52-7d1e-4d9a-b0b4-08dbcbc853ca",
+                "type": "Pay",
+                "status": "Success",
+                "amount": 250,
+                "currency": "EGP",
+                "source": "HPP"
+            }
+        ]
+    },
+    "signature": "bUV5enPnPchB3az4msffBwATf1dJkz4VlAY5wlTKjo4="
+}
