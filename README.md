@@ -4,7 +4,7 @@ A small, honest Laravel package for Egyptian payment gateways.
 
 Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Four gateway drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers) and **Geidea** (checkout sessions on the hosted page). A fifth, **manual**, covers what no Egyptian wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel.
 
-> **Status: v0.1.0, EXPERIMENTAL pre-release. Do not take real money through it yet.**
+> **Status: v0.2.0, EXPERIMENTAL pre-release. Do not take real money through it yet.**
 >
 > What was run against a real provider test mode: **Kashier** (hosted checkout, redirect signature, and a refund) and **Paymob** (creating a payment session, and the HMAC of the real signed redirect). That is all. A successful Paymob payment, Paymob refund/void/capture, and any real webhook delivery were **not** reached (Paymob's fresh test merchant declined every test card).
 >
@@ -429,7 +429,7 @@ What the driver refuses on purpose:
 - **A public receipt.** Uploads land on the configured private disk (`local` by default) and are served only through the panel, only to someone who passes the ability.
 - **A fake webhook.** `verifyAndParseWebhook()` on this driver throws: there is no gateway here to trust, and pretending otherwise would be the hole.
 
-### Matching, limits and expiry (unreleased, unverified against real texts)
+### Matching, limits and expiry (v0.2.0, unverified against real texts)
 
 Everything below is off until you turn it on: nothing is on by default. None of it has been tried against a real Vodafone Cash or InstaPay text received on a phone. Tahseel ships no active SMS pattern; it offers optional presets (see below), each tied to a public source and marked with how far to trust it.
 
@@ -441,7 +441,7 @@ Everything below is off until you turn it on: nothing is on by default. None of 
 - **A match does not approve.** It moves the payment to awaiting review with the receipt attached. `incoming.auto_approve` makes it approve on its own; leave it off unless you accept that anyone who learns the secret, or controls the sending phone, can forge a "payment".
 - **`InstaPayLink::canonical($link)`** validates a `https://ipn.eg/S/{handle}` link strictly. That format comes from third-party descriptions, not from InstaPay, so compare it with a link your own app makes. An InstaPay link does not carry the amount.
 
-### Audit trail, review alerts, status endpoint and panel tools (unreleased)
+### Audit trail, review alerts, status endpoint and panel tools (v0.2.0)
 
 - **Audit trail** (`TAHSEEL_MANUAL_AUDIT=true`). Every manual payment keeps an append-only log in `tahseel_manual_events` (opened, proof submitted, matched, approved, rejected, expired) with who did it. No SMS text or secrets go in it. The panel serves it at `GET {panel}/{reference}/history`. Publish and run the new migration.
 - **Review alerts.** The `Tahseel\Events\ManualPaymentAwaitingReview` event fires when the customer sends proof or a forwarded text matches a payment (`->via` is `customer` or `sms`). Listen to it to send a mail, Slack message or notification. Tahseel sends nothing itself.
