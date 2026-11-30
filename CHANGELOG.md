@@ -2,6 +2,12 @@
 
 All notable changes to Tahseel are documented here. This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-11-30 (experimental pre-release)
+
+### Changed
+
+- Package description in `composer.json` now names every driver (it said Paymob only). No code changes.
+
 ## [0.1.0] - 2026-11-30 (experimental pre-release)
 
 Experimental. Verified against a real provider test mode: Kashier (checkout, redirect signature, refund) and Paymob (session creation, redirect HMAC). Geidea, Fawry and the manual driver are fixture/test-suite verified only. See `docs/sandboxes.md`.

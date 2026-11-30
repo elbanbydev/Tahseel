@@ -1,6 +1,6 @@
 {
     "name": "elbanbydev/tahseel",
-    "description": "Tahseel (تحصيل) - a clean, framework-native Laravel package for Egyptian payment gateways: Paymob intentions, signed webhooks, one honest gateway contract.",
+    "description": "Tahseel (تحصيل) - a clean, framework-native Laravel package for Egyptian payment gateways: Paymob, Kashier, Fawry, Geidea and manual transfers (Vodafone Cash, InstaPay) behind one gateway contract with signed webhook verification. Experimental.",
     "keywords": [
         "laravel",
         "payments",
