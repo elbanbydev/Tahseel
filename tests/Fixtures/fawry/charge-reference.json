@@ -1,0 +1,9 @@
+{
+    "type": "PayAtFawry",
+    "referenceNumber": "9001234567",
+    "expirationTime": 1764550800000,
+    "statusCode": 200,
+    "statusDescription": "Operation done successfully",
+    "orderRefNumber": "4728391",
+    "merchantRefNumber": "ORDER-1042"
+}

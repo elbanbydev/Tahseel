@@ -1,8 +1,8 @@
 # تحصيل (Tahseel)
 
-باكدج Laravel صغير وواضح لبوابات الدفع المصرية. فيه لحد دلوقتي درايفرين: **Paymob** (Intention API مع Unified Checkout) و**Kashier** (Payment Sessions v3).
+باكدج Laravel صغير وواضح لبوابات الدفع المصرية. فيه لحد دلوقتي تلات درايفرات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، و**فوري** (أرقام دفع من أي منفذ فوري).
 
-> **الحالة: 0.1.0، بداية.** دفع الكارت والمحفظة على Paymob وKashier شغال من الأول للآخر. الاسترداد والإلغاء والكابتشر والكروت المحفوظة **مش موجودة** على الاتنين، وفوري هي الخطوة الجاية. اقرأ قسم [اللي مش موجود](#اللي-مش-موجود-في-01) قبل ما تعتمد عليه.
+> **الحالة: 0.1.0، بداية.** دفع الكارت والمحفظة على Paymob وKashier شغال، وأرقام فوري شغالة. الاسترداد والإلغاء والكابتشر والكروت المحفوظة **مش موجودة** في أي درايفر. اقرأ قسم [اللي مش موجود](#اللي-مش-موجود-في-01) قبل ما تعتمد عليه.
 
 ## البوابات المدعومة
 
@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | **Paymob** | `Tahseel::gateway('paymob')` — Intention API وUnified Checkout | HMAC-SHA512 على الـ 20 حقل الموقّعين | كارت ومحفظة وأي وسيلة تفعّلها كـ integration ID |
 | **Kashier** | `Tahseel::gateway('kashier')` — Payment Sessions v3 | HMAC-SHA256 في هيدر `x-kashier-signature` | صفحة دفع مستضافة، كارت ومحفظة |
-| **فوري** | لسه | - | الدرايفر الجاي |
+| **فوري** | `Tahseel::gateway('fawry')` — charge API ورقم دفع من أي منفذ | SHA-256 على `messageSignature` (Notification V2) | أرقام دفع بس؛ الكارت والمحفظة مش مدعومين |
 | **إنستاباي** و**فودافون كاش** | عن طريق محفظة Paymob أو Kashier أو فوري | - | مفيش API تجار معلن للاتنين، شوف القسم تحت |
 
 ## الفكرة
@@ -159,6 +159,37 @@ $isGenuine = KashierSignature::verifyRedirect($query, $query['signature'] ?? nul
 
 هيدر `api-key` في Kashier هو **Payment API Key**، و`Authorization` بياخد **Secret Key** زي ما هو من غير `Bearer`. الاتنين مش بدل بعض، ولكل مود (Test/Live) مفاتيحه.
 
+
+## فوري
+
+فوري مختلف: العميل مش بيتحوّل لأي صفحة. أنت بتعمل charge، فوري بترجع رقم دفع، والعميل بيدفعه من أي منفذ فوري.
+
+```dotenv
+FAWRY_BASE_URL=https://www.atfawry.com            # للتجربة: https://atfawry.fawrystaging.com
+FAWRY_MERCHANT_CODE=1tSa6uxz2nTwlaAmt38enA==
+FAWRY_SECURE_KEY=...
+FAWRY_PAYMENT_METHOD=PayAtFawry
+FAWRY_LANGUAGE=en-gb
+FAWRY_NOTIFICATION_URL=https://your-app.test/tahseel/webhooks/fawry
+```
+
+```php
+$session = Tahseel::gateway('fawry')->createPayment($request);
+
+// اعرض دول للعميل. مفيش رابط دفع تحوّله عليه.
+$session->paymentReference;   // "9001234567"
+$session->expiresAt;          // تاريخ الانتهاء زي ما فوري رجعته
+$session->checkoutUrl;        // null
+```
+
+تلات تفاصيل مهمة في فوري:
+
+- **التوقيع SHA-256 عادي، مش HMAC.** الـ digest على `merchantCode + merchantRefNum + customerProfileId (فاضي لو مش موجود) + paymentMethod + المبلغ برقمين عشريين + secureKey`. المفتاح بيتلزق في آخر النص، مش بيتستخدم كمفتاح HMAC. لو استخدمت `hash_hmac` الناتج يختلف وفوري ترفض كل طلب.
+- **الإشعارات موقّعة بنفس الطريقة** وبتيجي في `messageSignature`، على `fawryRefNumber + merchantRefNumber + paymentAmount + orderAmount + orderStatus + paymentMethod + paymentRefrenceNumber + secureKey`. المبلغين بيتحسبوا برقمين عشريين، ورقم الدفع بيكون فاضي في إشعار إنشاء الأوردر. الباكدج بيتحقق قبل ما يقرأ، وبيترجم `orderStatus`: `PAID` نجاح، `REFUNDED` و`PARTIAL_REFUNDED` استرداد، `CANCELED` و`EXPIRED` و`FAILED` فشل، `NEW` منتظر.
+- **رابط الإشعار بيتسجل عند فوري، مش بيتبعت مع كل أوردر.** فريق فوري بيحطه وقت التفعيل؛ الباكدج بيبعته كمان في `orderWebHookUrl` لو حبيت تغيّره لكل أوردر.
+
+**الكارت والمحفظة مش مدعومين، وده مقصود.** واجهة الكارت في فوري بتاخد رقم الكارت نفسه، وده مالوش لازمة في باكدج سيرفر، وتوقيع صفحة الدفع المستضافة مش منشور. ومحفظة MWALLET محتاجة OTP من العميل في النص. لو طلبت أي منهم الباكدج بيرمي `UnsupportedOperationException` بوضوح.
+
 ## إنستاباي وفودافون كاش
 
 مفيش API تجار معلن للاتنين:
@@ -181,8 +212,8 @@ $isGenuine = KashierSignature::verifyRedirect($query, $query['signature'] ?? nul
 - **مفيش كروت محفوظة.** Card-token callback ليه قائمة حقول HMAC مختلفة ومش مدعوم.
 - **callback نوع POST بس.** رد GET (Transaction Response) مش بيتقرأ.
 - **مفيش استرداد ولا إلغاء على Kashier كمان.** الـ sessions API في الباكدج لإنشاء جلسة والتحقق من الـ webhook وبس.
-- **فوري لسه.** هي الدرايفر الجاي.
-- **درايفرين.** PayTabs وGeidea وميزة لسه.
+- **مفيش كارت ولا محفظة في فوري.** أرقام دفع بس، للأسباب اللي فوق.
+- **تلات درايفرات.** PayTabs وGeidea وميزة لسه.
 - **تعامل الـ null في الـ HMAC اجتهاد.** Paymob مش موضحة إزاي بتحوّل الـ `null` لنص. الباكدج بيعتبرها نص فاضي، وده سلوك PHP الافتراضي. لو callback فيه حقل null فشل في التحقق، سجّل الـ payload الخام وجرّبه على أداة HMAC بتاعتهم.
 - **مفيش إعادة محاولة لإنشاء الـ intention.** فشل الشبكة بيرجع `GatewayException`؛ أعد المحاولة بنفس مفتاح الـ idempotency.
 

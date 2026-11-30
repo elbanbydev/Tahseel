@@ -90,6 +90,28 @@ return [
             'idempotency_ttl' => (int) env('PAYMOB_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'fawry' => [
+            // Test: https://atfawry.fawrystaging.com, live: https://www.atfawry.com.
+            'base_url' => env('FAWRY_BASE_URL', 'https://www.atfawry.com'),
+
+            // From your FawryPay onboarding pack.
+            'merchant_code' => env('FAWRY_MERCHANT_CODE'),
+            'secure_key' => env('FAWRY_SECURE_KEY'),
+
+            // PayAtFawry is the reference-number flow this driver supports.
+            'payment_method' => env('FAWRY_PAYMENT_METHOD', 'PayAtFawry'),
+
+            'currency' => env('FAWRY_CURRENCY', 'EGP'),
+            'language' => env('FAWRY_LANGUAGE', 'en-gb'),
+
+            // Registered with Fawry's operations team at merchant setup, and
+            // sent per order as orderWebHookUrl.
+            'notification_url' => env('FAWRY_NOTIFICATION_URL'),
+
+            'timeout' => (int) env('FAWRY_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('FAWRY_IDEMPOTENCY_TTL', 86400),
+        ],
+
         'kashier' => [
             // Live: https://api.kashier.io, test: https://test-api.kashier.io.
             'base_url' => env('KASHIER_BASE_URL', 'https://api.kashier.io'),

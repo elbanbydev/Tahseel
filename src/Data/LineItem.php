@@ -16,6 +16,7 @@ final readonly class LineItem
         public Money $amount,
         public int $quantity = 1,
         public ?string $description = null,
+        public ?string $id = null,
     ) {
         if (trim($name) === '') {
             throw new InvalidPaymentRequestException('A line item needs a name.');

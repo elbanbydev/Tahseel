@@ -14,6 +14,9 @@ final readonly class PaymentRequest
     /**
      * @param  list<LineItem>  $items
      * @param  array<string, mixed>  $extras  Merchant data echoed back on the callback.
+     * @param  string|null  $method  Which payment method to use when the gateway offers several
+     *                               ("pay_at_fawry", "card", "wallet"). Gateways that take their
+     *                               methods from configuration ignore it.
      */
     public function __construct(
         public string $reference,
@@ -26,6 +29,7 @@ final readonly class PaymentRequest
         public ?string $redirectionUrl = null,
         public ?int $expirationSeconds = null,
         public ?string $idempotencyKey = null,
+        public ?string $method = null,
     ) {
         if (trim($reference) === '') {
             throw new InvalidPaymentRequestException('A payment needs a reference so callbacks can be matched to your order.');
@@ -49,6 +53,26 @@ final readonly class PaymentRequest
         return new self($reference, $amount, $customer);
     }
 
+    /**
+     * Ask for a specific payment method where the gateway offers several.
+     */
+    public function withMethod(?string $method): self
+    {
+        return new self(
+            $this->reference,
+            $this->amount,
+            $this->customer,
+            $this->items,
+            $this->extras,
+            $this->description,
+            $this->notificationUrl,
+            $this->redirectionUrl,
+            $this->expirationSeconds,
+            $this->idempotencyKey,
+            $method,
+        );
+    }
+
     public function withIdempotencyKey(?string $key): self
     {
         return new self(
@@ -62,6 +86,7 @@ final readonly class PaymentRequest
             $this->redirectionUrl,
             $this->expirationSeconds,
             $key,
+            $this->method,
         );
     }
 }

@@ -35,6 +35,17 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
+        $app['config']->set('tahseel.drivers.fawry', [
+            'base_url' => 'https://atfawry.fawrystaging.com',
+            'merchant_code' => '1tSa6uxz2nTwlaAmt38enA==',
+            'secure_key' => '259af31fc2f74453b3a55739b21ae9ef',
+            'payment_method' => 'PayAtFawry',
+            'currency' => 'EGP',
+            'language' => 'en-gb',
+            'notification_url' => 'https://example.test/tahseel/webhooks/fawry',
+            'timeout' => 10,
+        ]);
+
         $app['config']->set('tahseel.drivers.kashier', [
             'base_url' => 'https://api.kashier.io',
             'secret_key' => 'ksk_test_secret_123',

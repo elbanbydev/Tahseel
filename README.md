@@ -2,9 +2,9 @@
 
 A small, honest Laravel package for Egyptian payment gateways.
 
-Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Two drivers so far: **Paymob** (Intention API + Unified Checkout) and **Kashier** (v3 payment sessions).
+Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Three drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions) and **Fawry** (pay-at-outlet reference numbers).
 
-> **Status: v0.1.0, early.** Paymob and Kashier card and wallet payments work end to end. Refunds, voids, captures and saved cards are **not** implemented on either, and Fawry is next. See [What is not supported yet](#what-is-not-supported-yet) before you depend on it.
+> **Status: v0.1.0, early.** Paymob and Kashier card and wallet payments work end to end. Fawry reference numbers work end to end. Refunds, voids, captures and saved cards are **not** implemented anywhere. See [What is not supported yet](#what-is-not-supported-yet) before you depend on it.
 
 ## Supported gateways
 
@@ -12,7 +12,7 @@ Tahseel gives you one clean API for starting a payment, verifying the gateway's 
 | --- | --- | --- | --- |
 | **Paymob** | `Tahseel::gateway('paymob')` - Intention API, Unified Checkout | HMAC-SHA512 over Paymob's 20 signed fields | Card, wallet and any other method you enable as an integration ID |
 | **Kashier** | `Tahseel::gateway('kashier')` - v3 payment sessions | HMAC-SHA256 in `x-kashier-signature` | Hosted page; card and wallet |
-| **Fawry** | not yet | - | Next driver |
+| **Fawry** | `Tahseel::gateway('fawry')` - charge API, pay-at-outlet reference number | SHA-256 `messageSignature`, Notification V2 | Reference numbers only; card and wallet are not implemented |
 | **InstaPay**, **Vodafone Cash** | through Paymob, Kashier or Fawry wallet methods | - | Neither publishes a merchant API; see [InstaPay and Vodafone Cash](#instapay-and-vodafone-cash) |
 
 ## Why
@@ -195,6 +195,41 @@ $isGenuine = KashierSignature::verifyRedirect($query, $query['signature'] ?? nul
 
 Kashier's `api-key` header is the **Payment API Key**; `Authorization` takes the **Secret Key** raw, with no `Bearer` prefix. The two are not interchangeable, and each mode (test, live) has its own pair.
 
+
+## Fawry
+
+Fawry's documented flow is different: the customer is not redirected anywhere. You create a charge, Fawry returns a reference number, and the customer pays it at any Fawry outlet.
+
+```dotenv
+FAWRY_BASE_URL=https://www.atfawry.com            # test: https://atfawry.fawrystaging.com
+FAWRY_MERCHANT_CODE=1tSa6uxz2nTwlaAmt38enA==
+FAWRY_SECURE_KEY=...
+FAWRY_PAYMENT_METHOD=PayAtFawry
+FAWRY_LANGUAGE=en-gb
+FAWRY_NOTIFICATION_URL=https://your-app.test/tahseel/webhooks/fawry
+```
+
+```php
+$session = Tahseel::gateway('fawry')->createPayment($request);
+
+// Show these to the customer. There is no checkout URL to redirect to.
+$session->paymentReference;   // "9001234567"
+$session->expiresAt;          // Fawry's expiry, as it sent it
+$session->checkoutUrl;        // null
+```
+
+Three Fawry details worth knowing:
+
+- **Signing is plain SHA-256, not HMAC.** The digest is over `merchantCode + merchantRefNum + customerProfileId (empty when absent) + paymentMethod + amount with two decimals + secureKey`. The secure key is concatenated, not used as a key. Using `hash_hmac` here produces a different digest and Fawry rejects every request.
+- **Notifications are signed the same way** and arrive as `messageSignature`, over `fawryRefNumber + merchantRefNumber + paymentAmount + orderAmount + orderStatus + paymentMethod + paymentRefrenceNumber + secureKey`. Both amounts are hashed with two decimals, and the payment reference is empty on the order-creation notification. Tahseel verifies this before parsing and maps `orderStatus`: `PAID` succeeded, `REFUNDED` and `PARTIAL_REFUNDED` refunded, `CANCELED`, `EXPIRED` and `FAILED` failed, `NEW` pending.
+- **The callback URL is registered with Fawry, not sent per order.** Fawry's operations team sets it at merchant setup; Tahseel also sends it as `orderWebHookUrl` so a per-order override still works.
+
+**Card and wallet payments are not implemented, deliberately.** Fawry's card charge API takes raw card numbers, which does not belong in a server-side package, and its hosted checkout init signature is not published. The MWALLET flow needs the customer's OTP mid-flight. Asking for either raises `UnsupportedOperationException`:
+
+```php
+Tahseel::gateway('fawry')->createPayment($request->withMethod('card'));   // throws, loudly
+```
+
 ## InstaPay and Vodafone Cash
 
 Neither has a public merchant API that a package can call:
@@ -219,8 +254,8 @@ Being explicit, so nobody discovers it in production:
 - **No saved cards / card tokens.** The card-token callback uses a different HMAC field list and is not implemented.
 - **Only the POST "transaction processed" callback.** The GET "transaction response" callback is not parsed.
 - **No refunds or voids on Kashier either.** The v3 sessions API is read-only in Tahseel: create a session, verify the webhook, stop.
-- **Fawry is not implemented.** It is the next driver.
-- **Two drivers.** PayTabs, Geidea, Meeza and the rest are not here yet.
+- **No Fawry card or wallet payments.** Reference numbers only, for the reasons above.
+- **Three drivers.** PayTabs, Geidea, Meeza and the rest are not here yet.
 - **Null handling in HMAC is a best guess.** Paymob does not document how it stringifies a `null` field. Tahseel treats `null` as an empty string, the PHP default. If a callback with a null signed field ever fails verification, capture the raw payload and check it against Paymob's HMAC troubleshooter.
 - **The intention API is not retried.** A network failure surfaces as a `GatewayException`; retry with the same idempotency key.
 

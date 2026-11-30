@@ -10,6 +10,9 @@ All notable changes to Tahseel are documented here. This project follows [Semant
 - `Money::toDecimalString()` for gateways that take decimal amounts.
 - The `Gateway` contract takes request headers, because Kashier signs in a header while Paymob signs in the query string.
 - `PaymentSession::$clientSecret` is nullable, since a hosted session has no client secret.
+- Fawry driver for pay-at-outlet reference numbers: charge request with Fawry's plain SHA-256 signature, and Server To Server Notification V2 verification through `messageSignature`.
+- `PaymentSession::$paymentReference` and `$expiresAt` for gateways that hand the payer a number instead of a URL.
+- `PaymentRequest::$method` and `LineItem::$id`, plus `UnsupportedOperationException` for methods a driver deliberately does not implement.
 
 ### Changed
 

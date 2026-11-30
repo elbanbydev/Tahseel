@@ -1,0 +1,19 @@
+{
+    "requestId": "c72827d084ea4b88949d91dd2db4996e",
+    "fawryRefNumber": "9990076204",
+    "merchantRefNumber": "ORDER-1042",
+    "customerName": "Ahmed Elbanby",
+    "customerMobile": "01070645696",
+    "customerMail": "ahmed@example.com",
+    "customerMerchantId": "42",
+    "paymentAmount": 250.0,
+    "orderAmount": 250.0,
+    "fawryFees": 0.0,
+    "shippingFees": 0.0,
+    "orderStatus": "PAID",
+    "paymentMethod": "PayAtFawry",
+    "paymentTime": 1676356569911,
+    "paymentRefrenceNumber": "369552233",
+    "orderItems": "ORDER-1042",
+    "messageSignature": "35799c17b3a793f07272e6ac8e9663bbf55b991d8e52f482b80335d5502506fd"
+}
