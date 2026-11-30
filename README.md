@@ -22,7 +22,7 @@ Most Egyptian payment integrations are copy-pasted snippets: an intention call h
 
 - **One request object, one session object.** Amounts are integers in piastres, never floats.
 - **Signature verification is not optional.** A callback is parsed only after its HMAC matches, compared in constant time.
-- **Replays are dropped.** The same transaction is handled once.
+- **Replays are dropped, and so are late ones.** The same transaction is handled once, and a callback older than one already handled for the same order cannot move the order back.
 - **Idempotency is built in.** Retrying a create-payment call with the same key returns the same intention instead of charging twice.
 - **Recorded-fixture tests.** Every driver is tested against recorded gateway responses and callbacks, with no network access.
 
@@ -64,6 +64,7 @@ PAYMOB_SECRET_KEY=sk_test_...
 PAYMOB_PUBLIC_KEY=pk_test_...
 PAYMOB_HMAC_SECRET=...
 PAYMOB_INTEGRATION_IDS=5123456
+PAYMOB_API_KEY=                      # optional, only for refund, void and capture
 PAYMOB_NOTIFICATION_URL=https://your-app.test/tahseel/webhooks/paymob
 PAYMOB_REDIRECTION_URL=https://your-app.test/checkout/done
 ```
@@ -74,6 +75,7 @@ PAYMOB_REDIRECTION_URL=https://your-app.test/checkout/done
 | `public_key` | Safe for the browser. Used to build the checkout URL. |
 | `hmac_secret` | Verifies every callback. Without it Tahseel refuses to parse webhooks. |
 | `integration_ids` | One ID per payment method you enabled, comma separated. Test IDs must match a test secret key. |
+| `api_key` | Optional. Lets Tahseel mint the short-lived `auth_token` that the acceptance refund, void and capture calls also accept in the body. |
 | `base_url` | `accept.paymob.com` (Egypt), `uae.paymob.com`, `ksa.paymob.com`, `oman.paymob.com`. |
 | `checkout_url` | Regional Unified Checkout host, e.g. `https://eg.checkout.paymob.com/`. |
 
@@ -219,7 +221,7 @@ Add the middleware in `config/tahseel.php`:
 
 ## Refunds and voids
 
-Refunds and voids are their own contracts, `SupportsRefunds` and `SupportsVoids`, so a driver only claims what its gateway really documents.
+Refunds, voids and captures are their own contracts, `SupportsRefunds`, `SupportsVoids` and `SupportsCapture`, so a driver only claims what its gateway really documents.
 
 ```php
 use Tahseel\Data\Money;
@@ -253,7 +255,7 @@ The details that bite:
 - **Fawry and Geidea need the amount even for a full refund.** Neither API has a "refund whatever is left" call, so pass `Money` on the request.
 - **Fawry's void is its Cancel Unpaid Order API.** It only works while the order is unpaid, and it is signed in a different order from a refund: `orderRefNo + merchantAccount + lang + secureKey`.
 - **Kashier serves order operations from a different host.** `https://fep.kashier.io` (`https://test-fep.kashier.io` in test), not the payment sessions host. Set `KASHIER_OPERATION_BASE_URL` if Kashier moves it.
-- **Paymob's refund and void endpoints sit on the acceptance API.** Tahseel sends the secret key as `Authorization: Token ...` and, when `PAYMOB_API_KEY` is set, also mints the short-lived `auth_token` those endpoints accept in the body.
+- **Paymob's refund, void and capture endpoints sit on the acceptance API.** Tahseel sends the secret key as `Authorization: Token ...` and, when `PAYMOB_API_KEY` is set, also mints the short-lived `auth_token` those endpoints accept in the body.
 
 ### Capture
 
@@ -415,6 +417,8 @@ Tahseel::extend('fawry', fn ($app) => new FawryGateway($app['config']['tahseel.d
 
 A driver implements `Tahseel\Contracts\Gateway`: `name()`, `createPayment()` and `verifyAndParseWebhook()`.
 
+Refunds, voids and captures are separate optional contracts. Implement `SupportsRefunds`, `SupportsVoids` or `SupportsCapture` on your driver and `Tahseel::refund()`, `Tahseel::void()` and `Tahseel::capture()` reach it; a driver that does not implement one keeps raising `UnsupportedOperationException` for it.
+
 ## Testing
 
 ```bash
@@ -433,6 +437,7 @@ Built by [Ahmed Elbanby](https://github.com/AhmedElbanby). Paymob's field order,
 - [Create Intention](https://developers.paymob.com/paymob-docs/developers/intention-apis/create-intention)
 - [Unified Checkout (Redirection)](https://developers.paymob.com/paymob-docs/developers/checkout-experiences/unified-checkout-redirection)
 - [HMAC Transaction Callback](https://developers.paymob.com/paymob-docs/developers/webhook-callbacks-and-hmac/hmac/hmac-transaction-callback)
+- [Refund](https://developers.paymob.com/paymob-docs/developers/manage-payment-apis/refund) and [Capture](https://developers.paymob.com/paymob-docs/developers/manage-payment-apis/capture) on the acceptance API
 
 Kashier, Fawry and Geidea follow their own documentation too:
 

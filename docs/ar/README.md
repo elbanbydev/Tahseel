@@ -18,14 +18,14 @@
 
 - **طلب واحد، وجلسة واحدة.** المبالغ أعداد صحيحة بالقروش، مش أرقام عشرية.
 - **التحقق من التوقيع إجباري.** مفيش callback بيتقرأ قبل ما الـ HMAC يطابق، والمقارنة بتحصل في وقت ثابت.
-- **التكرار بيتفلتر.** نفس العملية بتتحسب مرة واحدة.
+- **التكرار بيتفلتر، والمتأخر كمان.** نفس العملية بتتحسب مرة واحدة، وأي callback أقدم من واحد اتعالج قبل كده لنفس الأوردر مش هيرجّع الأوردر لورا.
 - **Idempotency جوه الباكدج.** لو أعدت الطلب بنفس المفتاح هترجع نفس الجلسة بدل ما تتحسب مرتين.
 - **اختبارات على تسجيلات حقيقية.** الدرايفر متختبر على رد Intention مسجّل و callback مسجّل، من غير أي اتصال بالشبكة.
 
 ## المتطلبات
 
 - PHP 8.2 أو أحدث
-- Laravel 10 أو 11 أو 12
+- Laravel 12، متختبر على PHP 8.2 و8.3 و8.4 في CI. الباكدج بيسمح بـ `illuminate/*` إصدار `^11.0 || ^12.0`، فهو بيتثبت على Laravel 11 كمان، بس تحديثات الأمان لـ Laravel 11 خلصت وCI مش بيغطيه.
 
 ## التركيب
 
@@ -54,6 +54,7 @@ PAYMOB_SECRET_KEY=sk_test_...
 PAYMOB_PUBLIC_KEY=pk_test_...
 PAYMOB_HMAC_SECRET=...
 PAYMOB_INTEGRATION_IDS=5123456
+PAYMOB_API_KEY=                      # اختياري، للاسترداد والإلغاء والكابتشر بس
 PAYMOB_NOTIFICATION_URL=https://your-app.test/tahseel/webhooks/paymob
 PAYMOB_REDIRECTION_URL=https://your-app.test/checkout/done
 ```
@@ -64,6 +65,7 @@ PAYMOB_REDIRECTION_URL=https://your-app.test/checkout/done
 | `public_key` | آمن للمتصفح، وبيستخدم في بناء رابط الدفع. |
 | `hmac_secret` | بيوقّع كل callback. من غيره الباكدج بيرفض يقرأ أي webhook. |
 | `integration_ids` | رقم لكل وسيلة دفع مفعّلة، مفصولين بفاصلة. أرقام الـ Test لازم تكون مع مفتاح Test. |
+| `api_key` | اختياري. بيخلي الباكدج يجرّد `auth_token` قصير العمر اللي استرداد وإلغاء وكابتشر الـ acceptance بيقبلوه كمان في الـ body. |
 | `base_url` | `accept.paymob.com` لمصر، و`uae.paymob.com` و`ksa.paymob.com` و`oman.paymob.com`. |
 | `checkout_url` | هوست Unified Checkout حسب المنطقة، لمصر `https://eg.checkout.paymob.com/`. |
 
@@ -183,7 +185,7 @@ Event::listen(function (PaymentSucceeded $event) {
 
 ## الاسترداد والإلغاء
 
-الاسترداد والإلغاء ليهم كونتراكتات لوحدهم، `SupportsRefunds` و`SupportsVoids`، فأي درايفر بيدّعي بس اللي بوابته موثّقة فعلاً.
+الاسترداد والإلغاء والكابتشر ليهم كونتراكتات لوحدهم، `SupportsRefunds` و`SupportsVoids` و`SupportsCapture`، فأي درايفر بيدّعي بس اللي بوابته موثّقة فعلاً.
 
 ```php
 use Tahseel\Data\Money;
@@ -217,7 +219,7 @@ $result->succeeded();
 - **فوري وGeidea محتاجين المبلغ حتى في الاسترداد الكامل.** مفيش عندهم API بمعنى "استرد الباقي"، فابعت `Money` مع الطلب.
 - **إلغاء فوري هو Cancel Unpaid Order API.** بيشتغل بس والأوردر لسه مدفوعش، وتوقيعه بترتيب مختلف عن الاسترداد: `orderRefNo + merchantAccount + lang + secureKey`.
 - **Kashier بيخدم عمليات الأوردر من هوست مختلف.** `https://fep.kashier.io` (`https://test-fep.kashier.io` في التيست)، مش هوست الـ payment sessions. غيّرها بـ `KASHIER_OPERATION_BASE_URL`.
-- **استرداد وإلغاء Paymob على acceptance API.** الباكدج بيبعت الـ secret key في `Authorization: Token ...`، ولو `PAYMOB_API_KEY` متظبّط بيجرّد كمان `auth_token` قصير العمر اللي الإندبوينتس دي بتقبله في الـ body.
+- **استرداد وإلغاء وكابتشر Paymob على acceptance API.** الباكدج بيبعت الـ secret key في `Authorization: Token ...`، ولو `PAYMOB_API_KEY` متظبّط بيجرّد كمان `auth_token` قصير العمر اللي الإندبوينتس دي بتقبله في الـ body.
 
 ### الكابتشر (capture)
 
@@ -371,6 +373,8 @@ Tahseel::extend('fawry', fn ($app) => new FawryGateway($app['config']['tahseel.d
 
 أي درايفر بينفّذ `Tahseel\Contracts\Gateway`: `name()` و`createPayment()` و`verifyAndParseWebhook()`.
 
+الاسترداد والإلغاء والكابتشر كونتراكتات اختيارية منفصلة. نفّذ `SupportsRefunds` أو `SupportsVoids` أو `SupportsCapture` على الدرايفر بتاعك، و`Tahseel::refund()` و`Tahseel::void()` و`Tahseel::capture()` هيوصلوا له؛ والدرايفر اللي مش منفّذ واحد منهم هيفضل يرمي `UnsupportedOperationException` عليه.
+
 ## الاختبارات
 
 ```bash
@@ -380,7 +384,7 @@ composer format      # Pint
 composer check       # التلاتة مع بعض
 ```
 
-الاختبارات بتشتغل من غير إنترنت: الـ HTTP متزيّف والـ callbacks تسجيلات. اختبار الـ HMAC مثبّت النص المتجمّع والـ digest، فأي تغيير في ترتيب الحقول أو صياغة الـ boolean بيفشل فورًا.
+الاختبارات بتشتغل من غير إنترنت: الـ HTTP متزيّف والـ callbacks تسجيلات. اختبار الـ HMAC مثبّت النص المتجمّع والـ digest، فأي تغيير في ترتيب الحقول أو صياغة الـ boolean بيفشل فورًا. وGitHub Actions بيشغّل نفس التلات تشيكات على PHP 8.2 و8.3 و8.4.
 
 ## الترخيص
 
