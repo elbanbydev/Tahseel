@@ -127,9 +127,15 @@ final class KashierGateway implements Gateway, SupportsRefunds, SupportsVoids
 
         $redirect = $request->redirectionUrl ?? $this->string('redirection_url');
 
-        if ($redirect !== null) {
-            $payload['merchantRedirect'] = $redirect;
+        // Kashier's sandbox rejects a session without merchantRedirect
+        // ("merchantRedirect" is required), so fail here with a clear message.
+        if ($redirect === null) {
+            throw ConfigurationException::missing(self::NAME, [
+                'a redirection URL (PaymentRequest redirectionUrl or tahseel.drivers.kashier.redirection_url), which Kashier requires',
+            ]);
         }
+
+        $payload['merchantRedirect'] = $redirect;
 
         $webhook = $request->notificationUrl ?? $this->string('notification_url');
 

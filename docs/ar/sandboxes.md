@@ -107,3 +107,18 @@ GEIDEA_API_PASSWORD=...
 - Geidea pre-requisites: <https://docs.geidea.net/docs/pre-requisites>
 - كروت اختبار Geidea: <https://docs.geidea.net/docs/test-cards>
 - endpoints Geidea لكل بلد: <https://docs.geidea.net/docs/express-checkout-wallets>
+
+## تم التحقق على وضع التجربة الحقيقي لـ Kashier (2026-11-30)
+
+اتجرّب بحساب Kashier مجاني في Test Mode على `https://test-api.kashier.io` و`https://test-fep.kashier.io`. مفيش فلوس حقيقية ولا تفعيل للتاجر.
+
+| الخطوة | النتيجة |
+| --- | --- |
+| `tahseel:check` و`tahseel:smoke --gateway=kashier` | اتعملت session وفتحت صفحة الدفع بعلامة وضع التجربة |
+| دفع ببيانات التجربة بتاعة الصفحة نفسها ومحاكي 3-D Secure | الدفع نجح ورجع بـ `paymentStatus=SUCCESS` |
+| التحقق من توقيع الـ redirect بـ `KashierSignature::verifyRedirect()` | نجح بعد إصلاح: التوقيع الحقيقي على القيم الخام (النجوم في `maskedCard` مش بتتشفّر) |
+| استرداد كامل بـ `refund()` | `REFUNDED` والنتيجة `SUCCESS` |
+
+التجربة الحقيقية كشفت حاجتين واتصلحوا: sandbox بتاع Kashier بيرفض session من غير `merchantRedirect`، فالـ driver بقى يرفض بدري برسالة واضحة وأمر smoke بيبعت رابط رجوع مؤقت. والتانية وصفة توقيع الـ redirect فوق.
+
+ما اتجربش: الـ webhook (محتاج رابط عام يتنده)، والـ void والـ capture.

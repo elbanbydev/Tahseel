@@ -80,3 +80,17 @@ it('verifies the redirect signature over the received order, minus signature and
         ->and(KashierSignature::verifyRedirect($query, $signature, KASHIER_TEST_KEY))->toBeTrue()
         ->and(KashierSignature::verifyRedirect($query, str_repeat('a', 64), KASHIER_TEST_KEY))->toBeFalse();
 });
+
+it('signs the redirect over raw values, as the real sandbox did', function () {
+    // Captured from a real Kashier test-mode redirect. The masked card keeps
+    // its asterisks in the signed string; encoding them breaks the signature.
+    parse_str('paymentStatus=SUCCESS&cardDataToken=7c16cf76-b09e-42d7-8033-5130517cdd65&maskedCard=450875******1019&merchantOrderId=SMOKE-20261130-015006-xjvr&orderId=e8cebf96-c0ca-4e04-9e8b-1f6ec3b43eb1&cardBrand=Visa&orderReference=TEST-ORD-193555563&transactionId=TX-5520322604&amount=1&currency=EGP&mode=test&signature=x', $query);
+
+    $payload = KashierSignature::redirectPayload($query);
+
+    expect($payload)->toContain('maskedCard=450875******1019')
+        ->and($payload)->not->toContain('%2A')
+        ->and($payload)->not->toContain('mode=')
+        ->and($payload)->not->toContain('signature=')
+        ->and(KashierSignature::verifyRedirect($query, hash_hmac('sha256', $payload, KASHIER_TEST_KEY), KASHIER_TEST_KEY))->toBeTrue();
+});

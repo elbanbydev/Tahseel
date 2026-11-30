@@ -74,11 +74,22 @@ final class SmokeCommand extends Command
 
         $reference = 'SMOKE-'.now()->format('Ymd-His').'-'.Str::lower(Str::random(4));
         $method = $this->option('method');
-        $request = PaymentRequest::make($reference, $amount, new Customer(
-            firstName: 'Tahseel',
-            lastName: 'Smoke',
-            phone: '01000000000',
-            email: 'smoke@example.com',
+        // Some gateways (Kashier) refuse a session with no return URL. The
+        // smoke test only reserves a page, so a placeholder is enough when the
+        // driver has none configured.
+        $configured = $config['redirection_url'] ?? null;
+        $redirect = is_string($configured) && $configured !== '' ? $configured : 'https://example.com/tahseel/smoke-return';
+
+        $request = (new PaymentRequest(
+            reference: $reference,
+            amount: $amount,
+            customer: new Customer(
+                firstName: 'Tahseel',
+                lastName: 'Smoke',
+                phone: '01000000000',
+                email: 'smoke@example.com',
+            ),
+            redirectionUrl: $redirect,
         ))->withMethod(is_string($method) && $method !== '' ? $method : null);
 
         $this->newLine();

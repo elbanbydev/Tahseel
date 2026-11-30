@@ -141,3 +141,19 @@ it('accepts a kashier webhook through the endpoint', function () {
         'x-kashier-signature' => KASHIER_WEBHOOK_HMAC,
     ])->assertOk()->assertJson(['status' => 'ok']);
 });
+
+it('refuses to call kashier without a redirect URL, which its sandbox requires', function () {
+    Http::fake();
+    config()->set('tahseel.drivers.kashier.redirection_url', null);
+
+    $request = new PaymentRequest(
+        reference: 'ORDER-1',
+        amount: Money::of('10.00', 'EGP'),
+        customer: new Customer(firstName: 'A', lastName: 'B', phone: '01000000000', email: 'a@example.com'),
+    );
+
+    expect(fn () => Tahseel::gateway('kashier')->createPayment($request))
+        ->toThrow(ConfigurationException::class, 'redirection URL');
+
+    Http::assertNothingSent();
+});

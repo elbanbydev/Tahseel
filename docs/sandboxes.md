@@ -107,3 +107,18 @@ Cards: `5123450000000008` and `5555555555554444` (3-D Secure challenge), `512345
 - Geidea pre-requisites: <https://docs.geidea.net/docs/pre-requisites>
 - Geidea test cards: <https://docs.geidea.net/docs/test-cards>
 - Geidea regional endpoints: <https://docs.geidea.net/docs/express-checkout-wallets>
+
+## Verified against the real Kashier test mode (2026-11-30)
+
+Run with a free Kashier account in Test Mode, host `https://test-api.kashier.io` and `https://test-fep.kashier.io`. No live money, no merchant activation.
+
+| Step | Result |
+| --- | --- |
+| `tahseel:check` and `tahseel:smoke --gateway=kashier` | Session created, hosted page opened with the test-mode badge |
+| Pay with the page's own "use testing data" card and the 3-D Secure emulator | Paid, redirected back with `paymentStatus=SUCCESS` |
+| Verify the signed redirect with `KashierSignature::verifyRedirect()` | Passed after a fix: the real signature is over raw values (the `******` in `maskedCard` is not encoded) |
+| Full refund through `refund()` | `REFUNDED`, result `SUCCESS` |
+
+Two things the real run found and fixed: Kashier's sandbox rejects a session with no `merchantRedirect`, so the driver now refuses early with a clear message and the smoke command sends a placeholder return URL; and the redirect signature recipe above.
+
+Not run: the webhook (it needs a public URL to call), voids and captures.

@@ -70,7 +70,9 @@ final class KashierSignature
 
     /**
      * The redirect back to your site is signed too, over every query parameter
-     * except `signature` and `mode`, re-encoded in the order they arrived.
+     * except `signature` and `mode`, in the order they arrived. Unlike the
+     * webhook, the values are NOT URL-encoded: a real sandbox redirect signed
+     * `maskedCard=450875******1019` with the asterisks as they are.
      *
      * @param  array<string, mixed>  $query
      */
@@ -83,7 +85,7 @@ final class KashierSignature
                 continue;
             }
 
-            $parts[] = $key.'='.rawurlencode(self::stringify($value));
+            $parts[] = $key.'='.self::stringify($value);
         }
 
         return implode('&', $parts);
