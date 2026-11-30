@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace Tahseel\Gateways\Geidea;
 
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Tahseel\Exceptions\GatewayException;
+use Tahseel\Support\HandlesTransportFailures;
 
 /**
  * Thin HTTP layer over Geidea's create session API.
  */
 final readonly class GeideaClient
 {
+    use HandlesTransportFailures;
+
     public function __construct(
         private string $baseUrl,
         private string $publicKey,
@@ -53,13 +57,13 @@ final readonly class GeideaClient
      */
     private function send(string $path, string $operation, array $payload): array
     {
-        $response = Http::acceptJson()
+        $response = $this->transport('geidea', $operation, fn (): Response => Http::acceptJson()
             ->asJson()
             ->withHeaders([
                 'Authorization' => 'Basic '.base64_encode($this->publicKey.':'.$this->apiPassword),
             ])
             ->timeout($this->timeout)
-            ->post($this->url($path), $payload);
+            ->post($this->url($path), $payload));
 
         if ($response->failed()) {
             throw GatewayException::fromResponse('geidea', $operation, $response->status(), $response->json());

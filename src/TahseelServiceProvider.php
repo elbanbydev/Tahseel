@@ -7,6 +7,7 @@ namespace Tahseel;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Tahseel\Console\CheckCommand;
 use Tahseel\Http\Controllers\WebhookController;
 
 final class TahseelServiceProvider extends ServiceProvider
@@ -26,6 +27,10 @@ final class TahseelServiceProvider extends ServiceProvider
             $this->publishes([
                 __DIR__.'/../config/tahseel.php' => $this->app->configPath('tahseel.php'),
             ], 'tahseel-config');
+
+            $this->commands([
+                CheckCommand::class,
+            ]);
         }
 
         $this->registerWebhookRoute();

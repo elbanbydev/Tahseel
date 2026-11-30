@@ -69,6 +69,14 @@ PAYMOB_REDIRECTION_URL=https://your-app.test/checkout/done
 
 المفتاح السري ومفتاح الـ HMAC مكانهم السيرفر بس. المفتاح العام هو الوحيد اللي يجوز يظهر في الفرونت.
 
+### اتأكد من الإعداد قبل أول دفعة
+
+```bash
+php artisan tahseel:check
+```
+
+بيطبع صف لكل درايفر: `ok`، أو `missing` مع اسم المفتاح والمتغير اللي تظبطه، أو `not configured` للدرايفر اللي مليتهوش أصلاً. الدرايفر اللي مفيهوش ولا مفتاح مش بيفشّل الأمر؛ لكن البوابة الافتراضية لازم تكون كاملة. وبيقول كمان إذا كان راوت الـ webhook شغال وعلى أنهي مسار.
+
 ## بدء عملية دفع
 
 ```php
@@ -99,6 +107,17 @@ return redirect()->away($session->checkoutUrl);
 الـ `PaymentSession` فيه `intentionId` و`orderId` و`clientSecret` و`checkoutUrl` ورد البوابة الأصلي في `raw`. خزّن الـ reference ورقم الأوردر، دول اللي الـ callback بيرجعهم.
 
 لو أعدت الطلب بنفس `idempotencyKey` هترجع نفس الجلسة من غير ما Paymob تتنادى تاني. المفاتيح بتتحفظ لمدة `tahseel.idempotency.ttl` (يوم واحد افتراضيًا).
+
+### لما البوابة متجاوبش
+
+التايم أوت أو قطع الاتصال مش دفعة فاشلة، دي دفعة مجهولة. الباكدج بيحوّلها لـ `GatewayException` ورسالتها بتقول كده:
+
+```text
+paymob create intention did not get an answer from the gateway (cURL error 28: ...).
+The request may or may not have been processed: check the gateway dashboard before retrying.
+```
+
+إعادة المحاولة في إنشاء الدفع بنفس `idempotencyKey` آمنة: الجلسة المخزّنة بترجع والبوابة مش بتتنادى تاني. أما إعادة محاولة استرداد فمش آمنة، لأن المحاولة الأولى ممكن تكون حوّلت الفلوس فعلاً. والباكدج عمره ما بيعيد المحاولة لوحده.
 
 ## استقبال الـ callback
 
@@ -285,7 +304,7 @@ return redirect()->away($session->checkoutUrl);
 - **مفيش إلغاء ولا كروت محفوظة على Geidea.** الاسترداد مغلّف؛ Geidea بتذكر Void للمدفوعات المصرّح بها وغير المحصّلة بس، ومفيش وصف إندبوينت منشور، فمش بنخمّن.
 - **أربع درايفرات.** PayTabs وميزة وPaySky لسه.
 - **تعامل الـ null في الـ HMAC اجتهاد.** Paymob مش موضحة إزاي بتحوّل الـ `null` لنص. الباكدج بيعتبرها نص فاضي، وده سلوك PHP الافتراضي. لو callback فيه حقل null فشل في التحقق، سجّل الـ payload الخام وجرّبه على أداة HMAC بتاعتهم.
-- **مفيش إعادة محاولة لإنشاء الـ intention.** فشل الشبكة بيرجع `GatewayException`؛ أعد المحاولة بنفس مفتاح الـ idempotency.
+- **مفيش إعادة محاولة تلقائية.** التايم أوت بيرجع `GatewayException` بتقول إن النتيجة مجهولة. أعد محاولة إنشاء الدفع بنفس مفتاح الـ idempotency؛ وما تعيدش محاولة استرداد بشكل أعمى.
 
 ## بوابة جديدة
 

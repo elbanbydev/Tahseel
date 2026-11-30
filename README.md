@@ -79,6 +79,14 @@ PAYMOB_REDIRECTION_URL=https://your-app.test/checkout/done
 
 The secret key, public key and HMAC secret belong on the server. Only the public key is safe to expose.
 
+### Check the configuration before the first payment
+
+```bash
+php artisan tahseel:check
+```
+
+It prints one row per driver: `ok`, `missing` with the key and the env variable to set, or `not configured` for a driver you never filled in. A driver with no keys at all does not fail the command; the default gateway always has to be complete. It also prints whether the webhook route is enabled and at which path.
+
 ## Starting a payment
 
 The examples below use Paymob. Every driver takes the same `PaymentRequest`; only the gateway name changes.
@@ -112,6 +120,17 @@ return redirect()->away($session->checkoutUrl);
 `PaymentSession` carries `intentionId`, `orderId`, `clientSecret`, `checkoutUrl` and the untouched gateway `raw` response. Store the reference and the order ID; that is what the callback gives back.
 
 If you retry with the same `idempotencyKey`, you get the same session back and Paymob is not called again. Keys are kept for `tahseel.idempotency.ttl` seconds (one day by default).
+
+### When the gateway does not answer
+
+A timeout or a dropped connection is not a failed payment, it is an unknown one. Tahseel turns it into a `GatewayException` whose message says so:
+
+```text
+paymob create intention did not get an answer from the gateway (cURL error 28: ...).
+The request may or may not have been processed: check the gateway dashboard before retrying.
+```
+
+Retrying a create-payment call with the same `idempotencyKey` is safe: the stored session comes back and the gateway is not called again. Retrying a refund is not safe, because the first attempt may already have moved the money. Tahseel never retries by itself.
 
 ### Amounts
 
@@ -327,7 +346,7 @@ Being explicit, so nobody discovers it in production:
 - **No Geidea voids or saved cards.** Refund is wrapped; Geidea documents a void only for pre-authorised, uncaptured payments and publishes no endpoint recipe for it, so it is not guessed.
 - **Four drivers.** PayTabs, Meeza, PaySky and the rest are not here yet.
 - **Null handling in HMAC is a best guess.** Paymob does not document how it stringifies a `null` field. Tahseel treats `null` as an empty string, the PHP default. If a callback with a null signed field ever fails verification, capture the raw payload and check it against Paymob's HMAC troubleshooter.
-- **The intention API is not retried.** A network failure surfaces as a `GatewayException`; retry with the same idempotency key.
+- **No automatic retries.** A timeout surfaces as a `GatewayException` that says the outcome is unknown. Retry a create-payment call with the same idempotency key; do not blind-retry a refund.
 
 ## Custom gateways
 

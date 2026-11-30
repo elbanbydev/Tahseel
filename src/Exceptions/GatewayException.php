@@ -33,6 +33,23 @@ final class GatewayException extends TahseelException
         );
     }
 
+    /**
+     * The gateway never answered. The outcome is unknown, not failed.
+     */
+    public static function unreachable(string $gateway, string $operation, string $reason): self
+    {
+        return new self(
+            sprintf(
+                '%s %s did not get an answer from the gateway (%s). The request may or may not have been processed: check the gateway dashboard before retrying.',
+                $gateway,
+                $operation,
+                $reason,
+            ),
+            $gateway,
+            $operation,
+        );
+    }
+
     public static function invalidResponse(string $gateway, string $operation): self
     {
         return new self(

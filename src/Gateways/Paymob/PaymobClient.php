@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace Tahseel\Gateways\Paymob;
 
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Tahseel\Exceptions\GatewayException;
+use Tahseel\Support\HandlesTransportFailures;
 
 /**
  * Thin HTTP layer over the Paymob Intention API.
  */
 final readonly class PaymobClient
 {
+    use HandlesTransportFailures;
+
     public function __construct(
         private string $baseUrl,
         private string $secretKey,
@@ -28,11 +32,11 @@ final readonly class PaymobClient
      */
     public function createIntention(array $payload): array
     {
-        $response = Http::withToken($this->secretKey, 'Token')
+        $response = $this->transport('paymob', 'create intention', fn (): Response => Http::withToken($this->secretKey, 'Token')
             ->acceptJson()
             ->asJson()
             ->timeout($this->timeout)
-            ->post($this->url('v1/intention/'), $payload);
+            ->post($this->url('v1/intention/'), $payload));
 
         if ($response->failed()) {
             throw GatewayException::fromResponse('paymob', 'create intention', $response->status(), $response->json());
@@ -54,10 +58,10 @@ final readonly class PaymobClient
      */
     public function authToken(string $apiKey): string
     {
-        $response = Http::acceptJson()
+        $response = $this->transport('paymob', 'authenticate', fn (): Response => Http::acceptJson()
             ->asJson()
             ->timeout($this->timeout)
-            ->post($this->url('api/auth/tokens'), ['api_key' => $apiKey]);
+            ->post($this->url('api/auth/tokens'), ['api_key' => $apiKey]));
 
         if ($response->failed()) {
             throw GatewayException::fromResponse('paymob', 'authenticate', $response->status(), $response->json());
@@ -120,11 +124,11 @@ final readonly class PaymobClient
      */
     private function operation(string $path, string $name, array $payload): array
     {
-        $response = Http::withToken($this->secretKey, 'Token')
+        $response = $this->transport('paymob', $name, fn (): Response => Http::withToken($this->secretKey, 'Token')
             ->acceptJson()
             ->asJson()
             ->timeout($this->timeout)
-            ->post($this->url($path), $payload);
+            ->post($this->url($path), $payload));
 
         if ($response->failed()) {
             throw GatewayException::fromResponse('paymob', $name, $response->status(), $response->json());

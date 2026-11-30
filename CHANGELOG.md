@@ -21,6 +21,9 @@ All notable changes to Tahseel are documented here. This project follows [Semant
 - Geidea refund with Geidea's own refund signature order.
 - `RefundRequest`, `VoidRequest` and `OperationResult`.
 
+- `php artisan tahseel:check` prints one row per driver (ok, missing with the env variable, or not configured) plus the webhook route, and exits non-zero when the default gateway or a half-configured driver is incomplete.
+- A transport failure (timeout, dropped connection) now raises a `GatewayException` that says the outcome is unknown instead of leaking a cURL error, through a shared `HandlesTransportFailures` trait in every client.
+
 ### Changed
 
 - `PaymentSession` puts `checkoutUrl` before `clientSecret`.

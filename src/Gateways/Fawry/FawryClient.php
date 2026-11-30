@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace Tahseel\Gateways\Fawry;
 
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Tahseel\Exceptions\GatewayException;
+use Tahseel\Support\HandlesTransportFailures;
 
 /**
  * Thin HTTP layer over FawryPay's charge API.
  */
 final readonly class FawryClient
 {
+    use HandlesTransportFailures;
+
     public function __construct(
         private string $baseUrl,
         private int $timeout = 30,
@@ -27,10 +31,10 @@ final readonly class FawryClient
      */
     public function charge(array $payload): array
     {
-        $response = Http::acceptJson()
+        $response = $this->transport('fawry', 'charge', fn (): Response => Http::acceptJson()
             ->asJson()
             ->timeout($this->timeout)
-            ->post($this->url('ECommerceWeb/Fawry/payments/charge'), $payload);
+            ->post($this->url('ECommerceWeb/Fawry/payments/charge'), $payload));
 
         if ($response->failed()) {
             throw GatewayException::fromResponse('fawry', 'charge', $response->status(), $response->json());
@@ -79,10 +83,10 @@ final readonly class FawryClient
      */
     private function send(string $path, string $operation, array $payload): array
     {
-        $response = Http::acceptJson()
+        $response = $this->transport('fawry', $operation, fn (): Response => Http::acceptJson()
             ->asJson()
             ->timeout($this->timeout)
-            ->post($this->url($path), $payload);
+            ->post($this->url($path), $payload));
 
         if ($response->failed()) {
             throw GatewayException::fromResponse('fawry', $operation, $response->status(), $response->json());

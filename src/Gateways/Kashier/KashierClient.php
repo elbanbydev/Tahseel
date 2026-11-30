@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace Tahseel\Gateways\Kashier;
 
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Tahseel\Exceptions\GatewayException;
+use Tahseel\Support\HandlesTransportFailures;
 
 /**
  * Thin HTTP layer over Kashier's payment sessions API.
  */
 final readonly class KashierClient
 {
+    use HandlesTransportFailures;
+
     public function __construct(
         private string $baseUrl,
         private string $secretKey,
@@ -30,14 +34,14 @@ final readonly class KashierClient
      */
     public function createSession(array $payload): array
     {
-        $response = Http::withHeaders([
+        $response = $this->transport('kashier', 'create session', fn (): Response => Http::withHeaders([
             'Authorization' => $this->secretKey,
             'api-key' => $this->paymentApiKey,
         ])
             ->acceptJson()
             ->asJson()
             ->timeout($this->timeout)
-            ->post($this->url('v3/payment/sessions'), $payload);
+            ->post($this->url('v3/payment/sessions'), $payload));
 
         if ($response->failed()) {
             throw GatewayException::fromResponse('kashier', 'create session', $response->status(), $response->json());
@@ -65,11 +69,11 @@ final readonly class KashierClient
      */
     public function operate(string $orderId, array $payload): array
     {
-        $response = Http::withHeaders(['Authorization' => $this->secretKey])
+        $response = $this->transport('kashier', 'order operation', fn (): Response => Http::withHeaders(['Authorization' => $this->secretKey])
             ->acceptJson()
             ->asJson()
             ->timeout($this->timeout)
-            ->put($this->operationUrl($orderId), $payload);
+            ->put($this->operationUrl($orderId), $payload));
 
         if ($response->failed()) {
             throw GatewayException::fromResponse('kashier', 'order operation', $response->status(), $response->json());
