@@ -1,0 +1,194 @@
+# Tahseel (تحصيل)
+
+A small, honest Laravel package for Egyptian payment gateways.
+
+Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. v0.1 ships a single driver: **Paymob**, built on the Intention API and the Unified Checkout redirect.
+
+> **Status: v0.1.0, early.** Paymob card and wallet intentions work end to end. Refunds, voids, captures, saved cards, and other Egyptian gateways are **not** implemented yet. See [What v0.1 does not do](#what-v01-does-not-do) before you depend on it.
+
+## Why
+
+Most Egyptian payment integrations are copy-pasted snippets: an intention call here, an HMAC check there, and a callback handler that trusts whatever arrives. Tahseel keeps the pieces separate and testable:
+
+- **One request object, one session object.** Amounts are integers in piastres, never floats.
+- **Signature verification is not optional.** A callback is parsed only after its HMAC matches, compared in constant time.
+- **Replays are dropped.** The same transaction is handled once.
+- **Idempotency is built in.** Retrying a create-payment call with the same key returns the same intention instead of charging twice.
+- **Recorded-fixture tests.** The Paymob driver is tested against a recorded intention response and a recorded transaction callback, with no network access.
+
+## Requirements
+
+- PHP 8.2 or newer
+- Laravel 10, 11 or 12 (the package depends on `illuminate/*` only)
+
+## Installation
+
+Tahseel is not on Packagist yet. Add the repository, then require it:
+
+```json
+{
+    "repositories": [
+        { "type": "vcs", "url": "https://github.com/elbanbydev/Tahseel" }
+    ]
+}
+```
+
+```bash
+composer require elbanbydev/tahseel:dev-main
+```
+
+Publish the config file:
+
+```bash
+php artisan vendor:publish --tag=tahseel-config
+```
+
+## Configuration
+
+```dotenv
+TAHSEEL_GATEWAY=paymob
+
+PAYMOB_BASE_URL=https://accept.paymob.com
+PAYMOB_CHECKOUT_URL=https://eg.checkout.paymob.com/
+PAYMOB_SECRET_KEY=sk_test_...
+PAYMOB_PUBLIC_KEY=pk_test_...
+PAYMOB_HMAC_SECRET=...
+PAYMOB_INTEGRATION_IDS=5123456
+PAYMOB_NOTIFICATION_URL=https://your-app.test/tahseel/webhooks/paymob
+PAYMOB_REDIRECTION_URL=https://your-app.test/checkout/done
+```
+
+| Key | What it is |
+| --- | --- |
+| `secret_key` | Dashboard → Settings → API Keys. Sent server-side as `Authorization: Token sk_...`. |
+| `public_key` | Safe for the browser. Used to build the checkout URL. |
+| `hmac_secret` | Verifies every callback. Without it Tahseel refuses to parse webhooks. |
+| `integration_ids` | One ID per payment method you enabled, comma separated. Test IDs must match a test secret key. |
+| `base_url` | `accept.paymob.com` (Egypt), `uae.paymob.com`, `ksa.paymob.com`, `oman.paymob.com`. |
+| `checkout_url` | Regional Unified Checkout host, e.g. `https://eg.checkout.paymob.com/`. |
+
+The secret key, public key and HMAC secret belong on the server. Only the public key is safe to expose.
+
+## Starting a payment
+
+```php
+use Tahseel\Data\Customer;
+use Tahseel\Data\LineItem;
+use Tahseel\Data\Money;
+use Tahseel\Data\PaymentRequest;
+use Tahseel\Facades\Tahseel;
+
+$session = Tahseel::createPayment(new PaymentRequest(
+    reference: 'ORDER-1042',                       // comes back as merchant_order_id
+    amount: Money::of('250.00', 'EGP'),            // stored as 25000 piastres
+    customer: new Customer(
+        firstName: 'Ahmed',
+        lastName: 'Elbanby',
+        phone: '+201070645696',
+        email: 'ahmed@example.com',
+        city: 'Zagazig',
+    ),
+    items: [new LineItem('Pro plan', Money::of('250.00'))],
+    extras: ['customer_id' => '42'],
+    idempotencyKey: 'order-1042-attempt-1',
+));
+
+return redirect()->away($session->checkoutUrl);
+```
+
+`PaymentSession` carries `intentionId`, `orderId`, `clientSecret`, `checkoutUrl` and the untouched gateway `raw` response. Store the reference and the order ID; that is what the callback gives back.
+
+If you retry with the same `idempotencyKey`, you get the same session back and Paymob is not called again. Keys are kept for `tahseel.idempotency.ttl` seconds (one day by default).
+
+### Amounts
+
+`Money` holds the smallest currency unit. `Money::of('250.00')` and `Money::minor(25000)` are the same amount. Prices are parsed as strings, so `0.1 + 0.2` never turns into 29 piastres by accident.
+
+## Receiving the callback
+
+Tahseel registers `POST /tahseel/webhooks/{gateway}` (change it with `tahseel.webhooks.path`). Point Paymob's `notification_url` at `/tahseel/webhooks/paymob`.
+
+The controller:
+
+1. Recomputes the HMAC-SHA512 over the 20 signed fields, in Paymob's documented order, and compares it in constant time.
+2. Returns `401` if the signature is missing or wrong, `400` if the payload is not a `TRANSACTION` callback, `200` with `{"status":"duplicate"}` if the transaction was already handled.
+3. Dispatches `WebhookReceived` and then one of the payment events.
+
+```php
+use Illuminate\Support\Facades\Event;
+use Tahseel\Events\PaymentSucceeded;
+
+Event::listen(function (PaymentSucceeded $event) {
+    $event->event->reference;        // 'ORDER-1042'
+    $event->event->amount->minor;    // 25000
+    $event->event->transactionId;    // Paymob transaction id
+    $event->event->status;           // Tahseel\Enums\PaymentStatus
+});
+```
+
+| Event | When |
+| --- | --- |
+| `WebhookReceived` | Every verified callback, before the specific event. |
+| `PaymentSucceeded` | `success: true`, not pending, not refunded, not voided. |
+| `PaymentPending` | `pending: true`. |
+| `PaymentFailed` | `success: false`. |
+| `PaymentRefunded` | `is_refunded: true`. |
+| `PaymentVoided` | `is_voided: true`. |
+
+### Never trust the redirect
+
+`redirection_url` is a convenience for the shopper's browser. It is not signed and anyone can open it. Order state changes only from the verified webhook.
+
+### If your webhook route lives in the `api` group
+
+Add the middleware in `config/tahseel.php`:
+
+```php
+'webhooks' => [
+    'middleware' => ['api'],
+],
+```
+
+## What v0.1 does not do
+
+Being explicit, so nobody discovers it in production:
+
+- **No refunds, voids or captures.** Paymob's refund and void APIs are not wrapped.
+- **No saved cards / card tokens.** The card-token callback uses a different HMAC field list and is not implemented.
+- **Only the POST "transaction processed" callback.** The GET "transaction response" callback is not parsed.
+- **One driver.** Fawry, PayTabs, Meeza and the rest are not here yet.
+- **Null handling in HMAC is a best guess.** Paymob does not document how it stringifies a `null` field. Tahseel treats `null` as an empty string, the PHP default. If a callback with a null signed field ever fails verification, capture the raw payload and check it against Paymob's HMAC troubleshooter.
+- **The intention API is not retried.** A network failure surfaces as a `GatewayException`; retry with the same idempotency key.
+
+## Custom gateways
+
+```php
+use Tahseel\Facades\Tahseel;
+
+Tahseel::extend('fawry', fn ($app) => new FawryGateway($app['config']['tahseel.drivers.fawry']));
+```
+
+A driver implements `Tahseel\Contracts\Gateway`: `name()`, `createPayment()` and `verifyAndParseWebhook()`.
+
+## Testing
+
+```bash
+composer test        # Pest
+composer analyse     # Larastan, level 6, over src
+composer format      # Pint
+composer check       # all three
+```
+
+The suite runs offline: HTTP is faked and callbacks are recorded fixtures. The HMAC test pins both the concatenated string and the digest, so a change in field order or boolean formatting fails loudly.
+
+## Credits
+
+Built by [Ahmed Elbanby](https://github.com/AhmedElbanby). Paymob's field order, endpoint and checkout URLs follow Paymob's own documentation:
+
+- [Create Intention](https://developers.paymob.com/paymob-docs/developers/intention-apis/create-intention)
+- [Unified Checkout (Redirection)](https://developers.paymob.com/paymob-docs/developers/checkout-experiences/unified-checkout-redirection)
+- [HMAC Transaction Callback](https://developers.paymob.com/paymob-docs/developers/webhook-callbacks-and-hmac/hmac/hmac-transaction-callback)
+
+## License
+
+MIT. See [LICENSE.md](LICENSE.md).

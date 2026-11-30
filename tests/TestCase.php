@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tahseel\Tests;
+
+use Orchestra\Testbench\TestCase as Orchestra;
+use Tahseel\Facades\Tahseel;
+use Tahseel\TahseelServiceProvider;
+
+abstract class TestCase extends Orchestra
+{
+    protected function getPackageProviders($app): array
+    {
+        return [TahseelServiceProvider::class];
+    }
+
+    protected function getPackageAliases($app): array
+    {
+        return ['Tahseel' => Tahseel::class];
+    }
+
+    protected function defineEnvironment($app): void
+    {
+        $app['config']->set('tahseel.drivers.paymob', [
+            'base_url' => 'https://accept.paymob.com',
+            'checkout_url' => 'https://eg.checkout.paymob.com/',
+            'secret_key' => 'sk_test_abc123',
+            'public_key' => 'pk_test_abc123',
+            'hmac_secret' => 'test-hmac-secret',
+            'integration_ids' => [5123456],
+            'currency' => 'EGP',
+            'notification_url' => 'https://example.test/tahseel/webhooks/paymob',
+            'redirection_url' => 'https://example.test/checkout/done',
+            'timeout' => 10,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function fixture(string $name): array
+    {
+        $path = __DIR__.'/Fixtures/'.$name;
+
+        $contents = file_get_contents($path);
+
+        if ($contents === false) {
+            throw new \RuntimeException('Missing fixture '.$path);
+        }
+
+        $decoded = json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
+
+        if (! is_array($decoded)) {
+            throw new \RuntimeException('Fixture '.$path.' is not a JSON object.');
+        }
+
+        return $decoded;
+    }
+}

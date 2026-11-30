@@ -1,0 +1,31 @@
+{
+    "id": 3456789,
+    "intention_order_id": 987654321,
+    "client_secret": "csk_test_7f1c2b9a4d6e8f0a1b2c3d4e5f60718293",
+    "special_reference": "ORDER-1042",
+    "payment_methods": [
+        {
+            "integration_id": 5123456,
+            "name": "Card",
+            "currency": "EGP",
+            "live": false
+        }
+    ],
+    "extras": {
+        "customer_id": "42"
+    },
+    "confirmed": false,
+    "status": "intended",
+    "created": "2026-11-30T00:05:12.114882Z",
+    "intention_detail": {
+        "amount": 25000,
+        "currency": "EGP",
+        "items": [
+            {
+                "name": "Pro plan",
+                "amount": 25000,
+                "quantity": 1
+            }
+        ]
+    }
+}

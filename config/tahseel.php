@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Default gateway
+    |--------------------------------------------------------------------------
+    |
+    | The driver used when you call Tahseel::createPayment() or resolve a
+    | gateway without naming one.
+    |
+    */
+
+    'default' => env('TAHSEEL_GATEWAY', 'paymob'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Idempotency
+    |--------------------------------------------------------------------------
+    |
+    | When a payment request carries an idempotency key, the returned session
+    | is remembered so a retried request does not create a second intention.
+    | Set `store` to any configured cache store, or null for the default one.
+    |
+    */
+
+    'idempotency' => [
+        'enabled' => env('TAHSEEL_IDEMPOTENCY', true),
+        'store' => env('TAHSEEL_IDEMPOTENCY_STORE'),
+        'ttl' => (int) env('TAHSEEL_IDEMPOTENCY_TTL', 86400),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Webhooks
+    |--------------------------------------------------------------------------
+    |
+    | Tahseel registers POST {path} (default: tahseel/webhooks/{gateway}).
+    | Point Paymob's notification_url at it, e.g.
+    | https://your-app.com/tahseel/webhooks/paymob
+    |
+    | The route is registered on the application's route stack; if you keep
+    | webhook routes inside the `api` middleware group, add that group here.
+    |
+    */
+
+    'webhooks' => [
+        'enabled' => env('TAHSEEL_WEBHOOKS', true),
+        'path' => env('TAHSEEL_WEBHOOKS_PATH', 'tahseel/webhooks/{gateway}'),
+        'middleware' => [],
+        'deduplicate' => env('TAHSEEL_WEBHOOKS_DEDUPLICATE', true),
+        'store' => env('TAHSEEL_WEBHOOKS_STORE'),
+        'dedupe_ttl' => (int) env('TAHSEEL_WEBHOOKS_DEDUPE_TTL', 172800),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Drivers
+    |--------------------------------------------------------------------------
+    */
+
+    'drivers' => [
+
+        'paymob' => [
+            // Intention API origin. Regional hosts: accept.paymob.com (Egypt),
+            // uae.paymob.com, ksa.paymob.com, oman.paymob.com.
+            'base_url' => env('PAYMOB_BASE_URL', 'https://accept.paymob.com'),
+
+            // Unified Checkout redirect host for your region. Egypt is the default.
+            'checkout_url' => env('PAYMOB_CHECKOUT_URL', 'https://eg.checkout.paymob.com/'),
+
+            // Dashboard -> Settings -> API Keys.
+            'secret_key' => env('PAYMOB_SECRET_KEY'),
+            'public_key' => env('PAYMOB_PUBLIC_KEY'),
+            'hmac_secret' => env('PAYMOB_HMAC_SECRET'),
+
+            // One integration ID per payment method you enabled, e.g. "5123456,5123457".
+            'integration_ids' => env('PAYMOB_INTEGRATION_IDS', ''),
+
+            'currency' => env('PAYMOB_CURRENCY', 'EGP'),
+
+            // Used when a payment request does not set its own URLs.
+            'notification_url' => env('PAYMOB_NOTIFICATION_URL'),
+            'redirection_url' => env('PAYMOB_REDIRECTION_URL'),
+
+            'timeout' => (int) env('PAYMOB_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('PAYMOB_IDEMPOTENCY_TTL', 86400),
+        ],
+
+    ],
+
+];
