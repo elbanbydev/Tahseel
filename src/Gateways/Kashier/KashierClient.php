@@ -17,6 +17,7 @@ final readonly class KashierClient
         private string $secretKey,
         private string $paymentApiKey,
         private int $timeout = 30,
+        private ?string $operationBaseUrl = null,
     ) {}
 
     /**
@@ -49,6 +50,45 @@ final readonly class KashierClient
         }
 
         return $data;
+    }
+
+    /**
+     * PUT /v3/orders/{orderId} - refund, void or capture an order.
+     *
+     * Kashier serves order operations from its FEP host, not the payment
+     * sessions host, so the operation base URL is separate.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     *
+     * @throws GatewayException
+     */
+    public function operate(string $orderId, array $payload): array
+    {
+        $response = Http::withHeaders(['Authorization' => $this->secretKey])
+            ->acceptJson()
+            ->asJson()
+            ->timeout($this->timeout)
+            ->put($this->operationUrl($orderId), $payload);
+
+        if ($response->failed()) {
+            throw GatewayException::fromResponse('kashier', 'order operation', $response->status(), $response->json());
+        }
+
+        $data = $response->json();
+
+        if (! is_array($data)) {
+            throw GatewayException::invalidResponse('kashier', 'order operation');
+        }
+
+        return $data;
+    }
+
+    public function operationUrl(string $orderId): string
+    {
+        $base = $this->operationBaseUrl ?? $this->baseUrl;
+
+        return rtrim($base, '/').'/v3/orders/'.rawurlencode($orderId);
     }
 
     public function url(string $path): string

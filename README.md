@@ -4,17 +4,17 @@ A small, honest Laravel package for Egyptian payment gateways.
 
 Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Four drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers) and **Geidea** (checkout sessions on the hosted page).
 
-> **Status: v0.1.0, early.** Paymob and Kashier card and wallet payments work end to end. Fawry reference numbers work end to end. Geidea's hosted checkout works end to end. Refunds, voids, captures and saved cards are **not** implemented anywhere. See [What is not supported yet](#what-is-not-supported-yet) before you depend on it.
+> **Status: v0.1.0, early.** Paymob and Kashier card and wallet payments work end to end. Fawry reference numbers work end to end. Geidea's hosted checkout works end to end. Refunds and voids work wherever the gateway documents them (see [Refunds and voids](#refunds-and-voids)). Captures and saved cards are **not** implemented anywhere. See [What is not supported yet](#what-is-not-supported-yet) before you depend on it.
 
 ## Supported gateways
 
-| Gateway | Start a payment | Webhook verification | Notes |
-| --- | --- | --- | --- |
-| **Paymob** | `Tahseel::gateway('paymob')` - Intention API, Unified Checkout | HMAC-SHA512 over Paymob's 20 signed fields | Card, wallet and any other method you enable as an integration ID |
-| **Kashier** | `Tahseel::gateway('kashier')` - v3 payment sessions | HMAC-SHA256 in `x-kashier-signature` | Hosted page; card and wallet |
-| **Fawry** | `Tahseel::gateway('fawry')` - charge API, pay-at-outlet reference number | SHA-256 `messageSignature`, Notification V2 | Reference numbers only; card and wallet are not implemented |
-| **Geidea** | `Tahseel::gateway('geidea')` - create session + hosted checkout | HMAC-SHA256 over the returned `order` | Hosted page; the methods your Geidea account enables |
-| **Wallets, BNPL, Meeza, InstaPay** | through Paymob, Kashier or Geidea methods | - | None publishes a merchant API of its own; see [Wallets, BNPL, Meeza and InstaPay](#wallets-bnpl-meeza-and-instapay) |
+| Gateway | Start a payment | Webhook verification | Refund / void | Notes |
+| --- | --- | --- | --- | --- |
+| **Paymob** | `Tahseel::gateway('paymob')` - Intention API, Unified Checkout | HMAC-SHA512 over Paymob's 20 signed fields | refund and void | Card, wallet and any other method you enable as an integration ID |
+| **Kashier** | `Tahseel::gateway('kashier')` - v3 payment sessions | HMAC-SHA256 in `x-kashier-signature` | refund and void | Hosted page; card and wallet |
+| **Fawry** | `Tahseel::gateway('fawry')` - charge API, pay-at-outlet reference number | SHA-256 `messageSignature`, Notification V2 | refund; void cancels an unpaid order | Reference numbers only; card and wallet are not implemented |
+| **Geidea** | `Tahseel::gateway('geidea')` - create session + hosted checkout | HMAC-SHA256 over the returned `order` | refund only | Hosted page; the methods your Geidea account enables |
+| **Wallets, BNPL, Meeza, InstaPay** | through Paymob, Kashier or Geidea methods | - | - | None publishes a merchant API of its own; see [Wallets, BNPL, Meeza and InstaPay](#wallets-bnpl-meeza-and-instapay) |
 
 ## Why
 
@@ -163,6 +163,44 @@ Add the middleware in `config/tahseel.php`:
 ```
 
 
+## Refunds and voids
+
+Refunds and voids are their own contracts, `SupportsRefunds` and `SupportsVoids`, so a driver only claims what its gateway really documents.
+
+```php
+use Tahseel\Data\Money;
+use Tahseel\Data\RefundRequest;
+use Tahseel\Data\VoidRequest;
+use Tahseel\Facades\Tahseel;
+
+// Full refund of a Paymob transaction. The id comes from the callback.
+$result = Tahseel::refund(RefundRequest::forTransaction('555123456'), 'paymob');
+
+// Partial refund of a Kashier order.
+$result = Tahseel::refund(RefundRequest::forOrder($orderId, Money::of('100.00'), 'customer asked'), 'kashier');
+
+// Void a payment before it settles.
+$result = Tahseel::void(VoidRequest::forTransaction('555123456'), 'paymob');
+
+$result->status;        // Tahseel\Enums\PaymentStatus
+$result->succeeded();   // true, false, or false while pending
+```
+
+| Gateway | Refund | Void | Addressed by |
+| --- | --- | --- | --- |
+| Paymob | full or partial | yes | the numeric transaction id |
+| Kashier | full or partial | yes, inside the same-day window | the Kashier order id, optionally a target transaction |
+| Fawry | full or partial, amount required | cancels an **unpaid** order | the Fawry reference number |
+| Geidea | full or partial, amount required | not implemented | the Geidea order id |
+
+The details that bite:
+
+- **A driver that cannot do it says so.** `Tahseel::refund()` and `Tahseel::void()` raise `UnsupportedOperationException` for a gateway that does not implement the contract, rather than sending something plausible.
+- **Fawry and Geidea need the amount even for a full refund.** Neither API has a "refund whatever is left" call, so pass `Money` on the request.
+- **Fawry's void is its Cancel Unpaid Order API.** It only works while the order is unpaid, and it is signed in a different order from a refund: `orderRefNo + merchantAccount + lang + secureKey`.
+- **Kashier serves order operations from a different host.** `https://fep.kashier.io` (`https://test-fep.kashier.io` in test), not the payment sessions host. Set `KASHIER_OPERATION_BASE_URL` if Kashier moves it.
+- **Paymob's refund and void endpoints sit on the acceptance API.** Tahseel sends the secret key as `Authorization: Token ...` and, when `PAYMOB_API_KEY` is set, also mints the short-lived `auth_token` those endpoints accept in the body.
+
 ## Kashier
 
 ```dotenv
@@ -281,12 +319,12 @@ So Tahseel ships no driver for any of them and will not pretend to. If one of th
 
 Being explicit, so nobody discovers it in production:
 
-- **No refunds, voids or captures.** Paymob's refund and void APIs are not wrapped.
+- **No captures.** Paymob's capture API and Geidea's capture flow are not wrapped; a payment that needs an explicit capture is out of scope for now.
 - **No saved cards / card tokens.** The card-token callback uses a different HMAC field list and is not implemented.
 - **Only the POST "transaction processed" callback.** The GET "transaction response" callback is not parsed.
-- **No refunds or voids on Kashier either.** The v3 sessions API is read-only in Tahseel: create a session, verify the webhook, stop.
+- **No capture on Kashier.** Refund and void are wrapped; capture is not.
 - **No Fawry card or wallet payments.** Reference numbers only, for the reasons above.
-- **No Geidea refunds, voids or saved cards.** Create a session, send the payer, verify the callback, stop.
+- **No Geidea voids or saved cards.** Refund is wrapped; Geidea documents a void only for pre-authorised, uncaptured payments and publishes no endpoint recipe for it, so it is not guessed.
 - **Four drivers.** PayTabs, Meeza, PaySky and the rest are not here yet.
 - **Null handling in HMAC is a best guess.** Paymob does not document how it stringifies a `null` field. Tahseel treats `null` as an empty string, the PHP default. If a callback with a null signed field ever fails verification, capture the raw payload and check it against Paymob's HMAC troubleshooter.
 - **The intention API is not retried.** A network failure surfaces as a `GatewayException`; retry with the same idempotency key.

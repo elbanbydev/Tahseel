@@ -39,6 +39,21 @@ final class GeideaSignature
     }
 
     /**
+     * The signature of a refund request. Geidea orders this one differently
+     * from a create session: timestamp first, then the public key, the refund
+     * amount and the order id.
+     */
+    public static function refund(
+        string $timestamp,
+        string $publicKey,
+        string $refundAmount,
+        string $orderId,
+        string $apiPassword,
+    ): string {
+        return self::hmac($timestamp.$publicKey.$refundAmount.$orderId, $apiPassword);
+    }
+
+    /**
      * The signature of a callback, computed over the `order` object it carries.
      *
      * @param  array<string, mixed>  $order

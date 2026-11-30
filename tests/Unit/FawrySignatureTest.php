@@ -83,3 +83,18 @@ it('formats amounts the way Fawry hashes them', function (mixed $input, string $
 it('refuses to hash an amount that is not a number', function () {
     FawrySignature::amount('250 EGP');
 })->throws(InvalidSignatureException::class);
+
+it('computes the documented refund signature', function () {
+    expect(FawrySignature::refund(
+        '1tSa6uxz2nTwlaAmt38enA==',
+        '773421563',
+        '362.50',
+        'Item not as described',
+        '259af31fc2f74453b3a55739b21ae9ef',
+    ))->toBe('eb4bfdd01dabcfd67dd49469fb678bb0a184ab65c5bf4d21a7384f5faf54dab4');
+});
+
+it('computes the documented cancel signature with its own field order', function () {
+    expect(FawrySignature::cancel('773421563', '1tSa6uxz2nTwlaAmt38enA==', 'en-gb', '259af31fc2f74453b3a55739b21ae9ef'))
+        ->toBe('93888887db4d9b8b0aa331cf1a600a81cc542fd554ab4651c013e68b459845f4');
+});

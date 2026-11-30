@@ -77,6 +77,11 @@ return [
             'public_key' => env('PAYMOB_PUBLIC_KEY'),
             'hmac_secret' => env('PAYMOB_HMAC_SECRET'),
 
+            // Optional. Paymob's refund and void endpoints also accept a
+            // short-lived auth token in the body; set the API key and Tahseel
+            // mints one per call. The secret key header is always sent.
+            'api_key' => env('PAYMOB_API_KEY'),
+
             // One integration ID per payment method you enabled, e.g. "5123456,5123457".
             'integration_ids' => env('PAYMOB_INTEGRATION_IDS', ''),
 
@@ -128,6 +133,10 @@ return [
             // Which methods the hosted page offers: "card", "wallet", or "card,wallet".
             'allowed_methods' => env('KASHIER_ALLOWED_METHODS', 'card,wallet'),
 
+            // Order operations (refund, void) live on Kashier's FEP host, not
+            // on the payment sessions host. Test: https://test-fep.kashier.io.
+            'operation_base_url' => env('KASHIER_OPERATION_BASE_URL', 'https://fep.kashier.io'),
+
             'currency' => env('KASHIER_CURRENCY', 'EGP'),
             'notification_url' => env('KASHIER_WEBHOOK_URL'),
             'redirection_url' => env('KASHIER_REDIRECT_URL'),
@@ -157,6 +166,9 @@ return [
 
             // Geidea only posts callbacks to an https URL, and requires one.
             'callback_url' => env('GEIDEA_CALLBACK_URL'),
+
+            // Where Geidea reports a refund. Defaults to callback_url.
+            'refund_callback_url' => env('GEIDEA_REFUND_CALLBACK_URL'),
             'return_url' => env('GEIDEA_RETURN_URL'),
 
             // Customer phones are split into a country code and a local number.

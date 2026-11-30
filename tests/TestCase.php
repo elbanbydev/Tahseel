@@ -28,6 +28,7 @@ abstract class TestCase extends Orchestra
             'secret_key' => 'sk_test_abc123',
             'public_key' => 'pk_test_abc123',
             'hmac_secret' => 'test-hmac-secret',
+            'api_key' => null,
             'integration_ids' => [5123456],
             'currency' => 'EGP',
             'notification_url' => 'https://example.test/tahseel/webhooks/paymob',
@@ -52,6 +53,7 @@ abstract class TestCase extends Orchestra
             'api_key' => 'pk_test_kashier_api_key',
             'merchant_id' => 'MID-TEST-001',
             'allowed_methods' => 'card,wallet',
+            'operation_base_url' => 'https://fep.kashier.io',
             'currency' => 'EGP',
             'notification_url' => 'https://example.test/tahseel/webhooks/kashier',
             'redirection_url' => 'https://example.test/checkout/done',
@@ -68,6 +70,7 @@ abstract class TestCase extends Orchestra
             'callback_url' => 'https://example.test/tahseel/webhooks/geidea',
             'return_url' => 'https://example.test/checkout/done',
             'phone_country_code' => '+20',
+            'refund_callback_url' => null,
             'timeout' => 10,
         ]);
     }

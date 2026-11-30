@@ -6,14 +6,18 @@ namespace Tahseel\Gateways\Geidea;
 
 use Tahseel\Contracts\Gateway;
 use Tahseel\Contracts\IdempotencyStore;
+use Tahseel\Contracts\SupportsRefunds;
 use Tahseel\Data\LineItem;
 use Tahseel\Data\Money;
+use Tahseel\Data\OperationResult;
 use Tahseel\Data\PaymentRequest;
 use Tahseel\Data\PaymentSession;
+use Tahseel\Data\RefundRequest;
 use Tahseel\Data\WebhookEvent;
 use Tahseel\Enums\PaymentStatus;
 use Tahseel\Exceptions\ConfigurationException;
 use Tahseel\Exceptions\GatewayException;
+use Tahseel\Exceptions\InvalidPaymentRequestException;
 use Tahseel\Exceptions\InvalidSignatureException;
 use Tahseel\Exceptions\InvalidWebhookException;
 
@@ -30,7 +34,7 @@ use Tahseel\Exceptions\InvalidWebhookException;
  *
  * @see https://docs.geidea.net/docs/geidea-checkout-v2
  */
-final class GeideaGateway implements Gateway
+final class GeideaGateway implements Gateway, SupportsRefunds
 {
     public const NAME = 'geidea';
 
@@ -75,6 +79,50 @@ final class GeideaGateway implements Gateway
         }
 
         return $session;
+    }
+
+    /**
+     * Geidea refunds by order id, and requires the amount: its API has no
+     * "refund the rest" call.
+     */
+    public function refund(RefundRequest $request): OperationResult
+    {
+        $this->assertConfigured(['public_key', 'api_password']);
+
+        $orderId = $this->orderId($request->orderId);
+        $amount = $request->amount;
+
+        if ($amount === null) {
+            throw new InvalidPaymentRequestException('Geidea needs the amount to refund; pass it on the RefundRequest.');
+        }
+
+        $publicKey = (string) $this->string('public_key');
+        $timestamp = now()->format('n/j/Y g:i:s A');
+        $refundAmount = $amount->toDecimalString();
+
+        $payload = [
+            'orderId' => $orderId,
+            'refundAmount' => $amount->toMajor(),
+            'timestamp' => $timestamp,
+            'signature' => GeideaSignature::refund($timestamp, $publicKey, $refundAmount, $orderId, (string) $this->string('api_password')),
+        ];
+
+        $callback = $this->string('refund_callback_url') ?? $this->string('callback_url');
+
+        if ($callback !== null) {
+            $payload['callbackUrl'] = $callback;
+        }
+
+        $data = $this->client()->refund($payload);
+
+        return new OperationResult(
+            gateway: self::NAME,
+            operation: 'refund',
+            status: $this->operationStatus($data),
+            orderId: $orderId,
+            amount: $amount,
+            raw: $data,
+        );
     }
 
     public function verifyAndParseWebhook(array $payload, array $query = [], array $headers = []): WebhookEvent
@@ -304,6 +352,30 @@ final class GeideaGateway implements Gateway
         }
 
         return isset($order['orderId']) && is_scalar($order['orderId']) ? (string) $order['orderId'] : '';
+    }
+
+    private function orderId(?string $id): string
+    {
+        if ($id === null || trim($id) === '') {
+            throw new InvalidPaymentRequestException('Geidea refunds are addressed by the Geidea order id from the callback.');
+        }
+
+        return trim($id);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function operationStatus(array $data): PaymentStatus
+    {
+        $order = is_array($data['order'] ?? null) ? $data['order'] : $data;
+        $status = strtoupper((string) ($order['status'] ?? ''));
+
+        return match ($status) {
+            'SUCCESS' => PaymentStatus::Succeeded,
+            'FAILED', 'FAILURE', 'DECLINED', 'CANCELLED', 'CANCELED', 'REJECTED' => PaymentStatus::Failed,
+            default => PaymentStatus::Pending,
+        };
     }
 
     private function checkoutUrl(string $sessionId): string

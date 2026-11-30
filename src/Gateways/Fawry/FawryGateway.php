@@ -6,14 +6,20 @@ namespace Tahseel\Gateways\Fawry;
 
 use Tahseel\Contracts\Gateway;
 use Tahseel\Contracts\IdempotencyStore;
+use Tahseel\Contracts\SupportsRefunds;
+use Tahseel\Contracts\SupportsVoids;
 use Tahseel\Data\LineItem;
 use Tahseel\Data\Money;
+use Tahseel\Data\OperationResult;
 use Tahseel\Data\PaymentRequest;
 use Tahseel\Data\PaymentSession;
+use Tahseel\Data\RefundRequest;
+use Tahseel\Data\VoidRequest;
 use Tahseel\Data\WebhookEvent;
 use Tahseel\Enums\PaymentStatus;
 use Tahseel\Exceptions\ConfigurationException;
 use Tahseel\Exceptions\GatewayException;
+use Tahseel\Exceptions\InvalidPaymentRequestException;
 use Tahseel\Exceptions\InvalidSignatureException;
 use Tahseel\Exceptions\InvalidWebhookException;
 use Tahseel\Exceptions\UnsupportedOperationException;
@@ -29,7 +35,7 @@ use Tahseel\Exceptions\UnsupportedOperationException;
  *
  * @see https://developer.fawrystaging.com/docs/server-apis/create-payment-refno-apis
  */
-final class FawryGateway implements Gateway
+final class FawryGateway implements Gateway, SupportsRefunds, SupportsVoids
 {
     public const NAME = 'fawry';
 
@@ -72,6 +78,73 @@ final class FawryGateway implements Gateway
         }
 
         return $session;
+    }
+
+    public function refund(RefundRequest $request): OperationResult
+    {
+        $this->assertConfigured(['merchant_code', 'secure_key']);
+
+        $reference = $this->reference($request->orderId);
+        $amount = $request->amount;
+
+        if ($amount === null) {
+            throw new InvalidPaymentRequestException('Fawry needs the amount to refund; pass it on the RefundRequest.');
+        }
+
+        $merchantCode = (string) $this->string('merchant_code');
+        $secureKey = (string) $this->string('secure_key');
+        $refundAmount = $amount->toDecimalString();
+
+        $payload = [
+            'merchantCode' => $merchantCode,
+            'referenceNumber' => $reference,
+            'refundAmount' => $refundAmount,
+            'signature' => FawrySignature::refund($merchantCode, $reference, $refundAmount, $request->reason, $secureKey),
+        ];
+
+        if ($request->reason !== null) {
+            $payload['reason'] = $request->reason;
+        }
+
+        $data = $this->client()->refund($payload);
+
+        return new OperationResult(
+            gateway: self::NAME,
+            operation: 'refund',
+            status: $this->operationStatus($data),
+            orderId: $reference,
+            amount: $amount,
+            raw: $data,
+        );
+    }
+
+    /**
+     * Fawry has no void on a paid order: its equivalent is cancelling an order
+     * that is still unpaid, which is what this sends.
+     */
+    public function void(VoidRequest $request): OperationResult
+    {
+        $this->assertConfigured(['merchant_code', 'secure_key']);
+
+        $reference = $this->reference($request->orderId);
+        $merchantCode = (string) $this->string('merchant_code');
+        $lang = $this->string('language') ?? 'en-gb';
+
+        $data = $this->client()->cancel([
+            'merchantAccount' => $merchantCode,
+            'orderRefNo' => $reference,
+            'lang' => $lang,
+            'signature' => FawrySignature::cancel($reference, $merchantCode, $lang, (string) $this->string('secure_key')),
+        ]);
+
+        return new OperationResult(
+            gateway: self::NAME,
+            operation: 'void',
+            status: $this->operationStatus($data),
+            orderId: $reference,
+            amount: $request->amount,
+            raw: $data,
+        );
     }
 
     public function verifyAndParseWebhook(array $payload, array $query = [], array $headers = []): WebhookEvent
@@ -218,6 +291,25 @@ final class FawryGateway implements Gateway
             createdAt: isset($payload['paymentTime']) && is_scalar($payload['paymentTime']) ? (string) $payload['paymentTime'] : null,
             raw: $payload,
         );
+    }
+
+    private function reference(?string $id): string
+    {
+        if ($id === null || trim($id) === '') {
+            throw new InvalidPaymentRequestException('Fawry refunds and cancels are addressed by the Fawry reference number from the charge.');
+        }
+
+        return trim($id);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function operationStatus(array $data): PaymentStatus
+    {
+        $code = $data['statusCode'] ?? $data['code'] ?? null;
+
+        return is_numeric($code) && (int) $code === 200 ? PaymentStatus::Succeeded : PaymentStatus::Failed;
     }
 
     private function client(): FawryClient

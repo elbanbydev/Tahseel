@@ -1,0 +1,10 @@
+{
+    "orderId": "9ad06b17-755b-4e21-9774-aff3e2726ac9",
+    "status": "SUCCESS",
+    "apiOperation": "REFUND",
+    "transaction": {
+        "transactionId": "TX-REFUND-88001",
+        "amount": 100.0,
+        "currency": "EGP"
+    }
+}

@@ -63,6 +63,29 @@ final class FawrySignature
     }
 
     /**
+     * The signature of a refund request: merchantCode + referenceNumber +
+     * refundAmount (two decimals) + reason + secureKey.
+     */
+    public static function refund(
+        string $merchantCode,
+        string $referenceNumber,
+        string $refundAmount,
+        ?string $reason,
+        string $secureKey,
+    ): string {
+        return self::sha256($merchantCode, $referenceNumber, $refundAmount, $reason ?? '', $secureKey);
+    }
+
+    /**
+     * The signature of a cancel-unpaid-order request. Fawry orders this one
+     * differently: orderRefNo first, then merchantAccount, then the language.
+     */
+    public static function cancel(string $orderRefNo, string $merchantAccount, string $lang, string $secureKey): string
+    {
+        return self::sha256($orderRefNo, $merchantAccount, $lang, $secureKey);
+    }
+
+    /**
      * @param  array<string, mixed>  $payload
      */
     public static function verifyNotification(array $payload, string $secureKey): bool

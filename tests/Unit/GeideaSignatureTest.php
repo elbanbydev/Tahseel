@@ -77,3 +77,13 @@ it('formats every amount to two decimals before hashing', function () {
 it('refuses to hash a non-numeric amount', function () {
     GeideaSignature::amount('250 EGP');
 })->throws(InvalidSignatureException::class);
+
+it('computes the documented refund signature, timestamp first', function () {
+    expect(GeideaSignature::refund(
+        '11/30/2026 2:25:00 AM',
+        GEIDEA_TEST_PUBLIC_KEY,
+        '250.00',
+        '8473d501-35e0-46ca-f36f-08dbcbcad032',
+        GEIDEA_TEST_PASSWORD,
+    ))->toBe('Fl9X+Syqvz+RQQ/MRtxXknkeXXJ8+RF4iM2N5nXAH7k=');
+});

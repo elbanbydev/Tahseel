@@ -47,6 +47,98 @@ final readonly class PaymobClient
         return $data;
     }
 
+    /**
+     * POST /api/auth/tokens - exchange the API key for a short-lived token.
+     *
+     * @throws GatewayException
+     */
+    public function authToken(string $apiKey): string
+    {
+        $response = Http::acceptJson()
+            ->asJson()
+            ->timeout($this->timeout)
+            ->post($this->url('api/auth/tokens'), ['api_key' => $apiKey]);
+
+        if ($response->failed()) {
+            throw GatewayException::fromResponse('paymob', 'authenticate', $response->status(), $response->json());
+        }
+
+        $token = $response->json('token');
+
+        if (! is_string($token) || $token === '') {
+            throw GatewayException::invalidResponse('paymob', 'authenticate');
+        }
+
+        return $token;
+    }
+
+    /**
+     * POST /api/acceptance/void_refund/refund - refund a transaction, fully or in part.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws GatewayException
+     */
+    public function refund(int $transactionId, ?int $amountCents = null, ?string $authToken = null): array
+    {
+        $payload = ['transaction_id' => $transactionId];
+
+        if ($amountCents !== null) {
+            $payload['amount_cents'] = $amountCents;
+        }
+
+        if ($authToken !== null) {
+            $payload['auth_token'] = $authToken;
+        }
+
+        return $this->operation('api/acceptance/void_refund/refund', 'refund', $payload);
+    }
+
+    /**
+     * POST /api/acceptance/void_refund/void - void a transaction before it settles.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws GatewayException
+     */
+    public function void(int $transactionId, ?string $authToken = null): array
+    {
+        $payload = ['transaction_id' => $transactionId];
+
+        if ($authToken !== null) {
+            $payload['auth_token'] = $authToken;
+        }
+
+        return $this->operation('api/acceptance/void_refund/void', 'void', $payload);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     *
+     * @throws GatewayException
+     */
+    private function operation(string $path, string $name, array $payload): array
+    {
+        $response = Http::withToken($this->secretKey, 'Token')
+            ->acceptJson()
+            ->asJson()
+            ->timeout($this->timeout)
+            ->post($this->url($path), $payload);
+
+        if ($response->failed()) {
+            throw GatewayException::fromResponse('paymob', $name, $response->status(), $response->json());
+        }
+
+        $data = $response->json();
+
+        if (! is_array($data)) {
+            throw GatewayException::invalidResponse('paymob', $name);
+        }
+
+        return $data;
+    }
+
     public function url(string $path): string
     {
         return rtrim($this->baseUrl, '/').'/'.ltrim($path, '/');

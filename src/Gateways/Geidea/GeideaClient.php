@@ -29,22 +29,46 @@ final readonly class GeideaClient
      */
     public function createSession(array $payload): array
     {
+        return $this->send('payment-intent/api/v2/direct/session', 'create session', $payload);
+    }
+
+    /**
+     * POST /pgw/api/v2/direct/refund - refund an order, fully or in part.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     *
+     * @throws GatewayException
+     */
+    public function refund(array $payload): array
+    {
+        return $this->send('pgw/api/v2/direct/refund', 'refund', $payload);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     *
+     * @throws GatewayException
+     */
+    private function send(string $path, string $operation, array $payload): array
+    {
         $response = Http::acceptJson()
             ->asJson()
             ->withHeaders([
                 'Authorization' => 'Basic '.base64_encode($this->publicKey.':'.$this->apiPassword),
             ])
             ->timeout($this->timeout)
-            ->post($this->url('payment-intent/api/v2/direct/session'), $payload);
+            ->post($this->url($path), $payload);
 
         if ($response->failed()) {
-            throw GatewayException::fromResponse('geidea', 'create session', $response->status(), $response->json());
+            throw GatewayException::fromResponse('geidea', $operation, $response->status(), $response->json());
         }
 
         $data = $response->json();
 
         if (! is_array($data)) {
-            throw GatewayException::invalidResponse('geidea', 'create session');
+            throw GatewayException::invalidResponse('geidea', $operation);
         }
 
         return $data;

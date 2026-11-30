@@ -2,17 +2,17 @@
 
 باكدج Laravel صغير وواضح لبوابات الدفع المصرية. فيه لحد دلوقتي أربع درايفرات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، و**Geidea** (جلسات دفع على صفحتهم المستضافة).
 
-> **الحالة: 0.1.0، بداية.** دفع الكارت والمحفظة على Paymob وKashier شغال، وأرقام فوري شغالة، وصفحة دفع Geidea شغالة من الأول للآخر. الاسترداد والإلغاء والكابتشر والكروت المحفوظة **مش موجودة** في أي درايفر. اقرأ قسم [اللي مش موجود](#اللي-مش-موجود-في-01) قبل ما تعتمد عليه.
+> **الحالة: 0.1.0، بداية.** دفع الكارت والمحفظة على Paymob وKashier شغال، وأرقام فوري شغالة، وصفحة دفع Geidea شغالة من الأول للآخر. الاسترداد والإلغاء شغالين على البوابات اللي موثّقة لهم (شوف [الاسترداد والإلغاء](#الاسترداد-والإلغاء)). الكابتشر والكروت المحفوظة **مش موجودين** في أي درايفر. اقرأ قسم [اللي مش موجود](#اللي-مش-موجود-في-01) قبل ما تعتمد عليه.
 
 ## البوابات المدعومة
 
-| البوابة | بدء الدفع | التحقق من الـ webhook | ملاحظات |
-| --- | --- | --- | --- |
-| **Paymob** | `Tahseel::gateway('paymob')` — Intention API وUnified Checkout | HMAC-SHA512 على الـ 20 حقل الموقّعين | كارت ومحفظة وأي وسيلة تفعّلها كـ integration ID |
-| **Kashier** | `Tahseel::gateway('kashier')` — Payment Sessions v3 | HMAC-SHA256 في هيدر `x-kashier-signature` | صفحة دفع مستضافة، كارت ومحفظة |
-| **فوري** | `Tahseel::gateway('fawry')` — charge API ورقم دفع من أي منفذ | SHA-256 على `messageSignature` (Notification V2) | أرقام دفع بس؛ الكارت والمحفظة مش مدعومين |
-| **Geidea** | `Tahseel::gateway('geidea')` — إنشاء جلسة وصفحة دفع مستضافة | HMAC-SHA256 على كائن الـ `order` الراجع | صفحة مستضافة؛ الوسائل اللي حسابك عند Geidea مفعّلها |
-| **محافظ وتقسيط وميزة وإنستاباي** | عن طريق وسائل Paymob أو Kashier أو Geidea | - | مفيش API تجار معلن لأي منهم، شوف القسم تحت |
+| البوابة | بدء الدفع | التحقق من الـ webhook | استرداد / إلغاء | ملاحظات |
+| --- | --- | --- | --- | --- |
+| **Paymob** | `Tahseel::gateway('paymob')` — Intention API وUnified Checkout | HMAC-SHA512 على الـ 20 حقل الموقّعين | استرداد وإلغاء | كارت ومحفظة وأي وسيلة تفعّلها كـ integration ID |
+| **Kashier** | `Tahseel::gateway('kashier')` — Payment Sessions v3 | HMAC-SHA256 في هيدر `x-kashier-signature` | استرداد وإلغاء | صفحة دفع مستضافة، كارت ومحفظة |
+| **فوري** | `Tahseel::gateway('fawry')` — charge API ورقم دفع من أي منفذ | SHA-256 على `messageSignature` (Notification V2) | استرداد؛ والإلغاء بيلغي أوردر لسه مدفوعش | أرقام دفع بس؛ الكارت والمحفظة مش مدعومين |
+| **Geidea** | `Tahseel::gateway('geidea')` — إنشاء جلسة وصفحة دفع مستضافة | HMAC-SHA256 على كائن الـ `order` الراجع | استرداد بس | صفحة مستضافة؛ الوسائل اللي حسابك عند Geidea مفعّلها |
+| **محافظ وتقسيط وميزة وإنستاباي** | عن طريق وسائل Paymob أو Kashier أو Geidea | - | - | مفيش API تجار معلن لأي منهم، شوف القسم تحت |
 
 ## الفكرة
 
@@ -127,6 +127,44 @@ Event::listen(function (PaymentSucceeded $event) {
 
 `redirection_url` مجرد راحة للمشتري في المتصفح، مش موقّعة، وأي حد يقدر يفتحها. حالة الأوردر بتتغير من الـ webhook الموقّع بس.
 
+## الاسترداد والإلغاء
+
+الاسترداد والإلغاء ليهم كونتراكتات لوحدهم، `SupportsRefunds` و`SupportsVoids`، فأي درايفر بيدّعي بس اللي بوابته موثّقة فعلاً.
+
+```php
+use Tahseel\Data\Money;
+use Tahseel\Data\RefundRequest;
+use Tahseel\Data\VoidRequest;
+use Tahseel\Facades\Tahseel;
+
+// استرداد كامل لمعاملة Paymob. الـ id جاي من الـ callback.
+$result = Tahseel::refund(RefundRequest::forTransaction('555123456'), 'paymob');
+
+// استرداد جزئي لأوردر Kashier.
+$result = Tahseel::refund(RefundRequest::forOrder($orderId, Money::of('100.00'), 'customer asked'), 'kashier');
+
+// إلغاء دفعة قبل ما تتسوّى.
+$result = Tahseel::void(VoidRequest::forTransaction('555123456'), 'paymob');
+
+$result->status;        // Tahseel\Enums\PaymentStatus
+$result->succeeded();
+```
+
+| البوابة | استرداد | إلغاء | بيتعنون إزاي |
+| --- | --- | --- | --- |
+| Paymob | كامل أو جزئي | أيوه | transaction id الرقمي |
+| Kashier | كامل أو جزئي | أيوه، في نفس اليوم | Kashier order id، واختياري transaction معيّنة |
+| فوري | كامل أو جزئي، المبلغ مطلوب | بيلغي أوردر **لسه مدفوعش** | رقم مرجع فوري |
+| Geidea | كامل أو جزئي، المبلغ مطلوب | مش مدعوم | Geidea order id |
+
+التفاصيل اللي بتوجع:
+
+- **الدرايفر اللي مش قادر بيقول كده.** `Tahseel::refund()` و`Tahseel::void()` بيرموا `UnsupportedOperationException` لو البوابة مش منفّذة الكونتراكت، بدل ما يبعتوا حاجة شكلها معقول.
+- **فوري وGeidea محتاجين المبلغ حتى في الاسترداد الكامل.** مفيش عندهم API بمعنى "استرد الباقي"، فابعت `Money` مع الطلب.
+- **إلغاء فوري هو Cancel Unpaid Order API.** بيشتغل بس والأوردر لسه مدفوعش، وتوقيعه بترتيب مختلف عن الاسترداد: `orderRefNo + merchantAccount + lang + secureKey`.
+- **Kashier بيخدم عمليات الأوردر من هوست مختلف.** `https://fep.kashier.io` (`https://test-fep.kashier.io` في التيست)، مش هوست الـ payment sessions. غيّرها بـ `KASHIER_OPERATION_BASE_URL`.
+- **استرداد وإلغاء Paymob على acceptance API.** الباكدج بيبعت الـ secret key في `Authorization: Token ...`، ولو `PAYMOB_API_KEY` متظبّط بيجرّد كمان `auth_token` قصير العمر اللي الإندبوينتس دي بتقبله في الـ body.
+
 ## Kashier
 
 ```dotenv
@@ -239,12 +277,12 @@ return redirect()->away($session->checkoutUrl);
 
 ## اللي مش موجود في 0.1
 
-- **مفيش استرداد ولا إلغاء ولا capture.** واجهات Paymob دي مش مغلّفة.
+- **مفيش capture.** واجهة capture في Paymob وتدفّقها في Geidea مش مغلّفين؛ الدفعة اللي محتاجة capture صريح برّه النطاق دلوقتي.
 - **مفيش كروت محفوظة.** Card-token callback ليه قائمة حقول HMAC مختلفة ومش مدعوم.
 - **callback نوع POST بس.** رد GET (Transaction Response) مش بيتقرأ.
-- **مفيش استرداد ولا إلغاء على Kashier كمان.** الـ sessions API في الباكدج لإنشاء جلسة والتحقق من الـ webhook وبس.
+- **مفيش capture على Kashier.** الاسترداد والإلغاء مغلّفين؛ الكابتشر لأ.
 - **مفيش كارت ولا محفظة في فوري.** أرقام دفع بس، للأسباب اللي فوق.
-- **مفيش استرداد ولا إلغاء ولا كروت محفوظة على Geidea.** جلسة، تحويل العميل، تحقق من الـ callback، وخلاص.
+- **مفيش إلغاء ولا كروت محفوظة على Geidea.** الاسترداد مغلّف؛ Geidea بتذكر Void للمدفوعات المصرّح بها وغير المحصّلة بس، ومفيش وصف إندبوينت منشور، فمش بنخمّن.
 - **أربع درايفرات.** PayTabs وميزة وPaySky لسه.
 - **تعامل الـ null في الـ HMAC اجتهاد.** Paymob مش موضحة إزاي بتحوّل الـ `null` لنص. الباكدج بيعتبرها نص فاضي، وده سلوك PHP الافتراضي. لو callback فيه حقل null فشل في التحقق، سجّل الـ payload الخام وجرّبه على أداة HMAC بتاعتهم.
 - **مفيش إعادة محاولة لإنشاء الـ intention.** فشل الشبكة بيرجع `GatewayException`؛ أعد المحاولة بنفس مفتاح الـ idempotency.

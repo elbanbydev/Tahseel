@@ -1,0 +1,28 @@
+{
+    "order": {
+        "orderId": "8473d501-35e0-46ca-f36f-08dbcbcad032",
+        "amount": 250,
+        "totalAmount": 250,
+        "currency": "EGP",
+        "status": "Success",
+        "detailedStatus": "Refunded",
+        "merchantPublicKey": "pk_test_geidea_public",
+        "merchantReferenceId": "ORDER-1042",
+        "transactions": [
+            {
+                "transactionId": "25e7f463-f8e6-4b1e-2cac-08dbcbc853ca",
+                "type": "Pay",
+                "status": "Success",
+                "amount": 250,
+                "currency": "EGP"
+            },
+            {
+                "transactionId": "7c2d0e11-9a44-4b17-9a02-08dbcbc853ca",
+                "type": "Refund",
+                "status": "Success",
+                "amount": 250,
+                "currency": "EGP"
+            }
+        ]
+    }
+}

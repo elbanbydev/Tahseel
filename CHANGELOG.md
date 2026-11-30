@@ -14,6 +14,12 @@ All notable changes to Tahseel are documented here. This project follows [Semant
 - `PaymentSession::$paymentReference` and `$expiresAt` for gateways that hand the payer a number instead of a URL.
 - `PaymentRequest::$method` and `LineItem::$id`, plus `UnsupportedOperationException` for methods a driver deliberately does not implement.
 - Geidea driver: create-session call with Geidea's HMAC-SHA256 request signature, hosted checkout URL, and callback verification over the returned `order` object.
+- Refunds and voids behind two optional contracts, `SupportsRefunds` and `SupportsVoids`, with `Tahseel::refund()` and `Tahseel::void()` raising `UnsupportedOperationException` for a driver that does not implement them.
+- Paymob refund and void on the acceptance API, with the optional API-key `auth_token`.
+- Kashier refund and void through `PUT /v3/orders/{orderId}` on the FEP host, with `KASHIER_OPERATION_BASE_URL`.
+- Fawry refund, and its Cancel Unpaid Order API behind `void()`.
+- Geidea refund with Geidea's own refund signature order.
+- `RefundRequest`, `VoidRequest` and `OperationResult`.
 
 ### Changed
 

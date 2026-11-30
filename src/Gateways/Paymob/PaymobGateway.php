@@ -6,14 +6,20 @@ namespace Tahseel\Gateways\Paymob;
 
 use Tahseel\Contracts\Gateway;
 use Tahseel\Contracts\IdempotencyStore;
+use Tahseel\Contracts\SupportsRefunds;
+use Tahseel\Contracts\SupportsVoids;
 use Tahseel\Data\LineItem;
 use Tahseel\Data\Money;
+use Tahseel\Data\OperationResult;
 use Tahseel\Data\PaymentRequest;
 use Tahseel\Data\PaymentSession;
+use Tahseel\Data\RefundRequest;
+use Tahseel\Data\VoidRequest;
 use Tahseel\Data\WebhookEvent;
 use Tahseel\Enums\PaymentStatus;
 use Tahseel\Exceptions\ConfigurationException;
 use Tahseel\Exceptions\GatewayException;
+use Tahseel\Exceptions\InvalidPaymentRequestException;
 use Tahseel\Exceptions\InvalidSignatureException;
 use Tahseel\Exceptions\InvalidWebhookException;
 
@@ -22,7 +28,7 @@ use Tahseel\Exceptions\InvalidWebhookException;
  *
  * @see https://developers.paymob.com/paymob-docs/developers/intention-apis/create-intention
  */
-final class PaymobGateway implements Gateway
+final class PaymobGateway implements Gateway, SupportsRefunds, SupportsVoids
 {
     public const NAME = 'paymob';
 
@@ -61,6 +67,24 @@ final class PaymobGateway implements Gateway
         }
 
         return $session;
+    }
+
+    public function refund(RefundRequest $request): OperationResult
+    {
+        $this->assertConfigured(['secret_key']);
+
+        $data = $this->client()->refund($this->transactionId($request->transactionId), $request->amount?->toMinor(), $this->authToken());
+
+        return $this->toOperationResult('refund', $data, $request->amount);
+    }
+
+    public function void(VoidRequest $request): OperationResult
+    {
+        $this->assertConfigured(['secret_key']);
+
+        $data = $this->client()->void($this->transactionId($request->transactionId), $this->authToken());
+
+        return $this->toOperationResult('void', $data, $request->amount);
     }
 
     public function verifyAndParseWebhook(array $payload, array $query = [], array $headers = []): WebhookEvent
@@ -243,6 +267,57 @@ final class PaymobGateway implements Gateway
         }
 
         return null;
+    }
+
+    /**
+     * Paymob's acceptance endpoints also accept a short-lived token in the body,
+     * so one is minted when an API key is configured. The secret key header is
+     * sent either way.
+     */
+    private function authToken(): ?string
+    {
+        $apiKey = $this->string('api_key');
+
+        return $apiKey === null ? null : $this->client()->authToken($apiKey);
+    }
+
+    private function transactionId(?string $id): int
+    {
+        if ($id === null || preg_match('/^\d+$/', trim($id)) !== 1) {
+            throw new InvalidPaymentRequestException('Paymob refunds and voids are addressed by the numeric transaction id from the callback.');
+        }
+
+        return (int) trim($id);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function toOperationResult(string $operation, array $data, ?Money $amount): OperationResult
+    {
+        $pending = ($data['pending'] ?? false) === true;
+        $success = ($data['success'] ?? false) === true;
+
+        $status = match (true) {
+            $success && ! $pending => PaymentStatus::Succeeded,
+            $pending => PaymentStatus::Pending,
+            default => PaymentStatus::Failed,
+        };
+
+        $minor = $data['amount_cents'] ?? null;
+        $currency = is_string($data['currency'] ?? null)
+            ? $data['currency']
+            : ($amount instanceof Money ? $amount->currency : 'EGP');
+
+        return new OperationResult(
+            gateway: self::NAME,
+            operation: $operation,
+            status: $status,
+            transactionId: isset($data['id']) && is_scalar($data['id']) ? (string) $data['id'] : null,
+            orderId: isset($data['order']['id']) && is_scalar($data['order']['id']) ? (string) $data['order']['id'] : null,
+            amount: is_numeric($minor) ? new Money((int) $minor, $currency) : $amount,
+            raw: $data,
+        );
     }
 
     private function client(): PaymobClient

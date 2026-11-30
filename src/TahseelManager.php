@@ -7,9 +7,15 @@ namespace Tahseel;
 use Illuminate\Support\Manager;
 use Tahseel\Contracts\Gateway;
 use Tahseel\Contracts\IdempotencyStore;
+use Tahseel\Contracts\SupportsRefunds;
+use Tahseel\Contracts\SupportsVoids;
+use Tahseel\Data\OperationResult;
 use Tahseel\Data\PaymentRequest;
 use Tahseel\Data\PaymentSession;
+use Tahseel\Data\RefundRequest;
+use Tahseel\Data\VoidRequest;
 use Tahseel\Data\WebhookEvent;
+use Tahseel\Exceptions\UnsupportedOperationException;
 use Tahseel\Gateways\Fawry\FawryGateway;
 use Tahseel\Gateways\Geidea\GeideaGateway;
 use Tahseel\Gateways\Kashier\KashierGateway;
@@ -46,6 +52,34 @@ class TahseelManager extends Manager
     public function verifyAndParseWebhook(array $payload, array $query = [], array $headers = [], ?string $name = null): WebhookEvent
     {
         return $this->gateway($name)->verifyAndParseWebhook($payload, $query, $headers);
+    }
+
+    /**
+     * Refund a payment through the gateway that took it.
+     */
+    public function refund(RefundRequest $request, ?string $name = null): OperationResult
+    {
+        $gateway = $this->gateway($name);
+
+        if (! $gateway instanceof SupportsRefunds) {
+            throw UnsupportedOperationException::forGateway($gateway->name(), 'refunds');
+        }
+
+        return $gateway->refund($request);
+    }
+
+    /**
+     * Void a payment through the gateway that took it.
+     */
+    public function void(VoidRequest $request, ?string $name = null): OperationResult
+    {
+        $gateway = $this->gateway($name);
+
+        if (! $gateway instanceof SupportsVoids) {
+            throw UnsupportedOperationException::forGateway($gateway->name(), 'voids');
+        }
+
+        return $gateway->void($request);
     }
 
     /**
