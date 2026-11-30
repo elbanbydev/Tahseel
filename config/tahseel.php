@@ -209,15 +209,10 @@ return [
                     // 'accounts' => ['01000000001', '01000000002'],
                     // Optional per-payment limits, in minor units (piasters).
                     // 'min_minor' => 1000, 'max_minor' => 3000000,
-                    // Opt-in: add 1 to 99 piasters to the amount so an incoming
-                    // transfer can be matched by amount alone. Off by default
-                    // because the customer pays a little more than the order.
-                    'unique_amount' => ['enabled' => false, 'max_offset_minor' => 99],
                 ],
                 'instapay' => [
                     'label' => 'InstaPay',
                     'account' => env('TAHSEEL_INSTAPAY_HANDLE'),
-                    'unique_amount' => ['enabled' => false, 'max_offset_minor' => 99],
                 ],
             ],
 
@@ -226,31 +221,6 @@ return [
             // How long a reference stays valid. An expired payment cannot be
             // approved, whatever the panel shows.
             'expires_after_minutes' => (int) env('TAHSEEL_MANUAL_EXPIRES', 1440),
-
-            // Transfer texts forwarded from your own phone. Off until you set a
-            // secret. Tahseel ships NO patterns for any wallet or bank: add one
-            // written from a real text you received (see the README), and a
-            // text no pattern reads is never turned into a payment.
-            'incoming' => [
-                'enabled' => env('TAHSEEL_MANUAL_INCOMING', false),
-                'secret' => env('TAHSEEL_MANUAL_INCOMING_SECRET'),
-                'path' => env('TAHSEEL_MANUAL_INCOMING_PATH', 'tahseel/manual/incoming'),
-                'middleware' => ['api', 'throttle:60,1'],
-                'tolerance_seconds' => 300,
-                // A matched text only moves the payment to "awaiting review".
-                // Set true to approve on a match: anyone who learns the secret
-                // could then approve payments with a forged text.
-                'auto_approve' => env('TAHSEEL_MANUAL_AUTO_APPROVE', false),
-                // [['regex' => '/received (?<amount>[\d,.]+) EGP.*ref (?<receipt>\d+)/u', 'method' => 'vodafone_cash']]
-                'patterns' => [],
-                // Optional ready-made patterns, each tied to a public source and
-                // marked with how far to trust it: see `php artisan tahseel:manual:patterns`.
-                // Names: vodafone_cash_ar, vodafone_cash_en, e_and_money_ar,
-                // orange_cash_ar, instapay_nbe_ar, instapay_nbe_en. None is on by default.
-                'presets' => [],
-                // Texts to drop before any pattern runs: one-time codes, withdrawals.
-                'ignore' => [],
-            ],
 
             // Everything below is off until you turn it on.
             'status' => ['enabled' => env('TAHSEEL_MANUAL_STATUS', false)],
@@ -277,7 +247,6 @@ return [
                 // Extras, each off until you turn it on.
                 'search' => env('TAHSEEL_MANUAL_PANEL_SEARCH', false),
                 'export' => env('TAHSEEL_MANUAL_PANEL_EXPORT', false),
-                'bulk_approve' => env('TAHSEEL_MANUAL_PANEL_BULK_APPROVE', false),
             ],
         ],
 

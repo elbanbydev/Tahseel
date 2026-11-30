@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Gate;
 use Tahseel\Data\Customer;
 use Tahseel\Data\Money;
 use Tahseel\Data\PaymentRequest;
-use Tahseel\Enums\ManualPaymentStatus;
 use Tahseel\Events\ManualPaymentAwaitingReview;
 use Tahseel\Facades\Tahseel;
 use Tahseel\Gateways\Manual\ManualPayments;
@@ -96,22 +95,6 @@ it('treats a wildcard in the search box as plain text', function () {
     $this->actingAs(adminUser())->get('/tahseel/manual/panel?q=%25')->assertOk()->assertDontSee('ORDER-AAA');
 });
 
-it('approves in bulk only the payments a forwarded text matched', function () {
-    Event::fake([ManualPaymentAwaitingReview::class]);
-
-    $matched = toolsPayment('ORDER-1');
-    $manual = toolsPayment('ORDER-2', '300.00');
-    $matched->forceFill(['status' => 'awaiting_review', 'matched_at' => now(), 'matched_via' => 'sms'])->save();
-    $manual->forceFill(['status' => 'awaiting_review'])->save();
-
-    $this->actingAs(adminUser())->post('/tahseel/manual/panel/approve-matched')->assertRedirect();
-
-    expect($matched->refresh()->status)->toBe(ManualPaymentStatus::Approved)
-        ->and($manual->refresh()->status)->toBe(ManualPaymentStatus::AwaitingReview);
-
-    $this->actingAs(otherUser())->post('/tahseel/manual/panel/approve-matched')->assertForbidden();
-});
-
 it('serves a payment history only to the panel', function () {
     $payment = toolsPayment('ORDER-1');
 
@@ -121,7 +104,7 @@ it('serves a payment history only to the panel', function () {
         ->assertOk()->assertJsonPath('events.0.event', 'opened');
 });
 
-it('has no search, export, bulk approve, status or audit unless they are turned on', function () {
+it('has no search, export, status or audit unless they are turned on', function () {
     // The routes are registered at boot from config, so check the defaults the package ships.
     $defaults = require __DIR__.'/../../config/tahseel.php';
     $manual = $defaults['drivers']['manual'];
@@ -130,11 +113,5 @@ it('has no search, export, bulk approve, status or audit unless they are turned 
         ->and($manual['audit']['enabled'])->toBeFalse()
         ->and($manual['panel']['search'])->toBeFalse()
         ->and($manual['panel']['export'])->toBeFalse()
-        ->and($manual['panel']['bulk_approve'])->toBeFalse()
-        ->and($manual['incoming']['enabled'])->toBeFalse()
-        ->and($manual['incoming']['auto_approve'])->toBeFalse()
-        ->and($manual['incoming']['presets'])->toBe([])
-        ->and($manual['incoming']['patterns'])->toBe([])
-        ->and($manual['unique_amount'] ?? $manual['methods']['vodafone_cash']['unique_amount']['enabled'])->toBeFalse()
-        ->and($manual['methods']['instapay']['unique_amount']['enabled'])->toBeFalse();
+        ->and($manual)->not->toHaveKey('incoming');
 });

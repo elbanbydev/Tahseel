@@ -9,15 +9,9 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Tahseel\Console\CheckCommand;
 use Tahseel\Console\ManualExpireCommand;
-use Tahseel\Console\ManualPatternsCommand;
 use Tahseel\Console\SmokeCommand;
 use Tahseel\Contracts\IdempotencyStore;
-use Tahseel\Gateways\Manual\KnownPatterns;
 use Tahseel\Gateways\Manual\ManualPayments;
-use Tahseel\Gateways\Manual\PatternTransferParser;
-use Tahseel\Gateways\Manual\TransferMatcher;
-use Tahseel\Gateways\Manual\TransferParser;
-use Tahseel\Http\Controllers\Manual\ManualIncomingController;
 use Tahseel\Http\Controllers\Manual\ManualPanelController;
 use Tahseel\Http\Controllers\Manual\ManualProofController;
 use Tahseel\Http\Controllers\Manual\ManualStatusController;
@@ -30,8 +24,6 @@ final class TahseelServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->registerMatcher();
-
         $this->mergeConfigFrom(__DIR__.'/../config/tahseel.php', 'tahseel');
 
         $this->app->singleton(TahseelManager::class, static fn (Application $app): TahseelManager => new TahseelManager($app));
@@ -55,34 +47,6 @@ final class TahseelServiceProvider extends ServiceProvider
         ));
     }
 
-    private function registerMatcher(): void
-    {
-        $this->app->singleton(TransferParser::class, static function (Application $app): TransferParser {
-            $incoming = (array) $app['config']->get('tahseel.drivers.manual.incoming', []);
-
-            /** @var list<array{regex: string, method?: string|null}> $patterns */
-            $patterns = array_values((array) ($incoming['patterns'] ?? []));
-            /** @var list<string> $ignore */
-            $ignore = array_values((array) ($incoming['ignore'] ?? []));
-
-            /** @var list<string> $presets */
-            $presets = array_values(array_map(strval(...), (array) ($incoming['presets'] ?? [])));
-
-            if ($presets !== []) {
-                $patterns = [...$patterns, ...KnownPatterns::select($presets)];
-                $ignore = [...$ignore, ...KnownPatterns::ignore()];
-            }
-
-            return new PatternTransferParser($patterns, $ignore);
-        });
-
-        $this->app->singleton(TransferMatcher::class, static fn (Application $app): TransferMatcher => new TransferMatcher(
-            $app->make(TransferParser::class),
-            $app->make(ManualPayments::class),
-            (bool) $app['config']->get('tahseel.drivers.manual.incoming.auto_approve', false),
-        ));
-    }
-
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
@@ -102,7 +66,6 @@ final class TahseelServiceProvider extends ServiceProvider
                 CheckCommand::class,
                 SmokeCommand::class,
                 ManualExpireCommand::class,
-                ManualPatternsCommand::class,
             ]);
         }
 
@@ -142,16 +105,6 @@ final class TahseelServiceProvider extends ServiceProvider
                 ->name('tahseel.manual.status');
         }
 
-        $incoming = is_array($config['incoming'] ?? null) ? $config['incoming'] : [];
-
-        if ((bool) ($incoming['enabled'] ?? false) && trim((string) ($incoming['secret'] ?? '')) !== '') {
-            $incomingMiddleware = $incoming['middleware'] ?? ['api', 'throttle:60,1'];
-
-            Route::post(trim((string) ($incoming['path'] ?? 'tahseel/manual/incoming'), '/'), ManualIncomingController::class)
-                ->middleware(is_array($incomingMiddleware) ? $incomingMiddleware : [])
-                ->name('tahseel.manual.incoming');
-        }
-
         $panel = is_array($config['panel'] ?? null) ? $config['panel'] : [];
         $ability = $panel['ability'] ?? null;
 
@@ -166,12 +119,17 @@ final class TahseelServiceProvider extends ServiceProvider
         Route::prefix($panelPath)
             ->name('tahseel.manual.panel.')
             ->middleware($middleware)
-            ->group(function (): void {
+            ->group(function () use ($panel, $config): void {
                 Route::get('/', [ManualPanelController::class, 'index'])->name('index');
-                Route::get('export', [ManualPanelController::class, 'export'])->name('export');
-                Route::post('approve-matched', [ManualPanelController::class, 'approveMatched'])->name('approve-matched');
-                Route::get('{reference}/history', [ManualPanelController::class, 'history'])
-                    ->where('reference', '[A-Za-z0-9\-]+')->name('history');
+                if ((bool) ($panel['export'] ?? false)) {
+                    Route::get('export', [ManualPanelController::class, 'export'])->name('export');
+                }
+
+                if ((bool) ($config['audit']['enabled'] ?? false)) {
+                    Route::get('{reference}/history', [ManualPanelController::class, 'history'])
+                        ->where('reference', '[A-Za-z0-9\-]+')->name('history');
+                }
+
                 Route::post('{reference}/approve', [ManualPanelController::class, 'approve'])
                     ->where('reference', '[A-Za-z0-9\-]+')->name('approve');
                 Route::post('{reference}/reject', [ManualPanelController::class, 'reject'])

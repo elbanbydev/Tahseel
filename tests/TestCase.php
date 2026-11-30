@@ -75,7 +75,6 @@ abstract class TestCase extends Orchestra
             'currency' => 'EGP',
             'expires_after_minutes' => 60,
             'proof' => ['disk' => 'local', 'max_kb' => 1024, 'mimes' => ['jpg', 'jpeg', 'png', 'webp', 'pdf']],
-            'incoming' => ['enabled' => true, 'secret' => 'forwarder-secret', 'path' => 'tahseel/manual/incoming', 'middleware' => []],
             'proof_path' => 'tahseel/manual',
             'proof_middleware' => ['web'],
             'panel' => [
@@ -85,7 +84,6 @@ abstract class TestCase extends Orchestra
                 'ability' => 'manage-payments',
                 'search' => true,
                 'export' => true,
-                'bulk_approve' => true,
             ],
             'status' => ['enabled' => true],
             'audit' => ['enabled' => true],

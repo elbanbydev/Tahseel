@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
+use Tahseel\Data\Customer;
+use Tahseel\Data\Money;
+use Tahseel\Data\PaymentRequest;
+use Tahseel\Enums\ManualPaymentStatus;
+use Tahseel\Events\PaymentFailed;
+use Tahseel\Events\PaymentSucceeded;
+use Tahseel\Exceptions\DuplicateTransferReferenceException;
+use Tahseel\Exceptions\InvalidPaymentRequestException;
+use Tahseel\Facades\Tahseel;
+use Tahseel\Gateways\Manual\ManualPayments;
+use Tahseel\Models\ManualPayment;
+use Tahseel\Support\InstaPayLink;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    Event::fake([PaymentSucceeded::class, PaymentFailed::class]);
+});
+
+function ruleRequest(string $reference, string $amount, ?string $method = null): ManualPayment
+{
+    $request = PaymentRequest::make($reference, Money::of($amount, 'EGP'), new Customer(firstName: 'A', lastName: 'B', phone: '01000000001', email: 'a@example.com'));
+    $session = Tahseel::createPayment($method === null ? $request : $request->withMethod($method), 'manual');
+
+    return ManualPayment::query()->where('reference', $session->paymentReference)->sole();
+}
+
+it('lets one transfer reference settle one payment only', function () {
+    $first = ruleRequest('ORDER-1', '250.00', 'vodafone_cash');
+    $second = ruleRequest('ORDER-2', '300.00', 'vodafone_cash');
+
+    app(ManualPayments::class)->submitProof($first->reference, '777');
+
+    expect(fn () => app(ManualPayments::class)->submitProof($second->reference, '777'))
+        ->toThrow(DuplicateTransferReferenceException::class);
+
+    expect($first->refresh()->transfer_reference)->toBe('777')
+        ->and($second->refresh()->transfer_reference)->toBeNull();
+});
+
+it('lets the same customer correct their own reference', function () {
+    $payment = ruleRequest('ORDER-1', '250.00', 'vodafone_cash');
+
+    app(ManualPayments::class)->submitProof($payment->reference, '111');
+    app(ManualPayments::class)->submitProof($payment->reference, '111');
+
+    expect($payment->refresh()->transfer_reference)->toBe('111');
+});
+
+it('answers 409 over HTTP when a reference is reused', function () {
+    $first = ruleRequest('ORDER-1', '250.00', 'vodafone_cash');
+    $second = ruleRequest('ORDER-2', '300.00', 'vodafone_cash');
+
+    $this->postJson('/tahseel/manual/'.$first->reference.'/proof', ['transfer_reference' => '555'])->assertOk();
+    $this->postJson('/tahseel/manual/'.$second->reference.'/proof', ['transfer_reference' => '555'])->assertStatus(409);
+});
+
+it('enforces per-method amount limits', function () {
+    config()->set('tahseel.drivers.manual.methods.vodafone_cash.min_minor', 1000);
+    config()->set('tahseel.drivers.manual.methods.vodafone_cash.max_minor', 50000);
+
+    expect(fn () => ruleRequest('ORDER-1', '5.00', 'vodafone_cash'))->toThrow(InvalidPaymentRequestException::class)
+        ->and(fn () => ruleRequest('ORDER-2', '600.00', 'vodafone_cash'))->toThrow(InvalidPaymentRequestException::class);
+
+    expect(ruleRequest('ORDER-3', '100.00', 'vodafone_cash')->amount_minor)->toBe(10000);
+});
+
+it('expires overdue payments through the command and tells the app they failed', function () {
+    $old = ruleRequest('ORDER-1', '250.00', 'vodafone_cash');
+    $fresh = ruleRequest('ORDER-2', '300.00', 'vodafone_cash');
+    $old->forceFill(['expires_at' => now()->subMinute()])->save();
+
+    $this->artisan('tahseel:manual:expire')->expectsOutput('Expired 1 manual payment.')->assertExitCode(0);
+
+    expect($old->refresh()->status)->toBe(ManualPaymentStatus::Expired)
+        ->and($fresh->refresh()->status)->toBe(ManualPaymentStatus::Pending);
+
+    Event::assertDispatchedTimes(PaymentFailed::class, 1);
+
+    $this->artisan('tahseel:manual:expire')->expectsOutput('Expired 0 manual payments.');
+});
+
+it('accepts only a strict InstaPay link', function (string $link, ?string $canonical) {
+    expect(InstaPayLink::canonical($link))->toBe($canonical);
+})->with([
+    'plain' => ['https://ipn.eg/S/ahmed.elbanby', 'https://ipn.eg/S/ahmed.elbanby'],
+    'trailing slash and spaces' => ['  https://ipn.eg/S/abc/ ', 'https://ipn.eg/S/abc'],
+    'http' => ['http://ipn.eg/S/abc', null],
+    'lookalike host' => ['https://ipn.eg.evil.example/S/abc', null],
+    'user info trick' => ['https://ipn.eg@evil.example/S/abc', null],
+    'port' => ['https://ipn.eg:8443/S/abc', null],
+    'other path' => ['https://ipn.eg/X/abc', null],
+    'query smuggling in handle' => ['https://ipn.eg/S/abc?next=http://evil', 'https://ipn.eg/S/abc'],
+    'not a url' => ['ipn.eg/S/abc', null],
+]);

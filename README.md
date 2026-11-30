@@ -4,7 +4,7 @@ A small, honest Laravel package for Egyptian payment gateways.
 
 Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Four gateway drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers) and **Geidea** (checkout sessions on the hosted page). A fifth, **manual**, covers what no Egyptian wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel.
 
-> **Status: v0.2.0, EXPERIMENTAL pre-release. Do not take real money through it yet.**
+> **Status: v0.2.1, EXPERIMENTAL pre-release. Do not take real money through it yet.**
 >
 > What was run against a real provider test mode: **Kashier** (hosted checkout, redirect signature, and a refund) and **Paymob** (creating a payment session, and the HMAC of the real signed redirect). That is all. A successful Paymob payment, Paymob refund/void/capture, and any real webhook delivery were **not** reached (Paymob's fresh test merchant declined every test card).
 >
@@ -429,25 +429,21 @@ What the driver refuses on purpose:
 - **A public receipt.** Uploads land on the configured private disk (`local` by default) and are served only through the panel, only to someone who passes the ability.
 - **A fake webhook.** `verifyAndParseWebhook()` on this driver throws: there is no gateway here to trust, and pretending otherwise would be the hole.
 
-### Matching, limits and expiry (v0.2.0, unverified against real texts)
+### Limits, expiry and review tools (v0.2.1)
 
-Everything below is off until you turn it on: nothing is on by default. None of it has been tried against a real Vodafone Cash or InstaPay text received on a phone. Tahseel ships no active SMS pattern; it offers optional presets (see below), each tied to a public source and marked with how far to trust it.
+Everything below is off until you turn it on: nothing is on by default.
 
 - **Limits.** `methods.{method}.min_minor` and `max_minor` refuse a payment outside the range when it is created.
-- **Unique amounts (opt in).** `methods.{method}.unique_amount.enabled` adds 1 to 99 piasters to what the customer is asked to send, so an incoming transfer can be matched by amount alone. The customer pays slightly more than the order; the `PaymentSucceeded` event still carries the order amount.
 - **Expiry.** Schedule `php artisan tahseel:manual:expire` (for example every five minutes). Overdue payments become `expired` and raise `PaymentFailed`.
-- **One receipt, one payment.** A receipt number already attached to a payment is refused on any other (the proof endpoint answers 409).
-- **Forwarded transfer texts.** Forward the "you received money" text from your own phone to `POST /tahseel/manual/incoming` with `X-Tahseel-Timestamp` (unix seconds, within 5 minutes) and `X-Tahseel-Signature`, the hex HMAC-SHA256 of `timestamp.rawBody` with your secret. The body is JSON: `text`, optionally `method` and `id`. Set `TAHSEEL_MANUAL_INCOMING=true` and `TAHSEEL_MANUAL_INCOMING_SECRET`, and either write a regex for your own texts in `incoming.patterns` (named groups `amount`, `receipt`, `sender`) or name presets in `incoming.presets`. Run `php artisan tahseel:manual:patterns` to see each preset, its source and its confidence: `vodafone_cash_ar` and `e_and_money_ar`/`orange_cash_ar` are medium (a sample published in an open-source project, field list agreeing with Vodafone's own notice); `vodafone_cash_en`, `instapay_nbe_ar` and `instapay_nbe_en` are low (written as examples in code comments). Banks word InstaPay credits differently, so check any preset against a text from your own bank first. A text is matched only when exactly one open payment waits for that amount; zero or several are logged (`tahseel_manual_incoming`, fingerprint only, never the text) and left to you.
-- **A match does not approve.** It moves the payment to awaiting review with the receipt attached. `incoming.auto_approve` makes it approve on its own; leave it off unless you accept that anyone who learns the secret, or controls the sending phone, can forge a "payment".
+- **One transfer reference, one payment.** A reference already attached to a payment is refused on any other (the proof endpoint answers 409). Run the new migration; it adds a unique index on `transfer_reference`, so clean up duplicate references first if you have them.
+- **Several accounts.** Give a method `accounts` (a list of numbers) instead of `account`; each new payment goes to the one with the fewest open payments.
+- **Audit trail** (`TAHSEEL_MANUAL_AUDIT=true`). An append-only log in `tahseel_manual_events` (opened, proof submitted, approved, rejected, expired) with who did it. The panel serves it at `GET {panel}/{reference}/history`.
+- **Review alerts.** The `Tahseel\Events\ManualPaymentAwaitingReview` event fires when the customer sends proof. Listen to it to send a mail, Slack message or notification. Tahseel sends nothing itself.
+- **Customer status** (`TAHSEEL_MANUAL_STATUS=true`). `GET /tahseel/manual/{reference}/status` returns `status`, `reference`, `amount` and `expires_at`, so your page can poll. Nothing else: no account, name or phone.
+- **Panel extras**, each its own switch: `panel.search` (reference, order, transfer reference, phone, name) and `panel.export` (CSV; cells that start with `=`, `+`, `-` or `@` are neutralised so a customer name cannot run as a formula). The expired filter is always there.
 - **`InstaPayLink::canonical($link)`** validates a `https://ipn.eg/S/{handle}` link strictly. That format comes from third-party descriptions, not from InstaPay, so compare it with a link your own app makes. An InstaPay link does not carry the amount.
 
-### Audit trail, review alerts, status endpoint and panel tools (v0.2.0)
-
-- **Audit trail** (`TAHSEEL_MANUAL_AUDIT=true`). Every manual payment keeps an append-only log in `tahseel_manual_events` (opened, proof submitted, matched, approved, rejected, expired) with who did it. No SMS text or secrets go in it. The panel serves it at `GET {panel}/{reference}/history`. Publish and run the new migration.
-- **Review alerts.** The `Tahseel\Events\ManualPaymentAwaitingReview` event fires when the customer sends proof or a forwarded text matches a payment (`->via` is `customer` or `sms`). Listen to it to send a mail, Slack message or notification. Tahseel sends nothing itself.
-- **Customer status** (`TAHSEEL_MANUAL_STATUS=true`). `GET /tahseel/manual/{reference}/status` returns `status`, `reference`, `amount` and `expires_at`, so your page can poll. Nothing else: no account, name or phone.
-- **Panel extras**, each its own switch: `panel.search` (reference, order, receipt, phone, name), `panel.export` (CSV; cells that start with `=`, `+`, `-` or `@` are neutralised so a customer name cannot run as a formula), and `panel.bulk_approve` ("Approve all matched" for payments a forwarded text matched. Remember a forwarded text can be forged: look at the list before you press it). Filters for matched and expired are always there.
-- **Several accounts.** Give a method `accounts` (a list of numbers) instead of `account`; each new payment goes to the one with the fewest open payments. Forwarded texts cannot tell accounts apart, so matching is by amount across all of them.
+**Not in this release: automatic confirmation from SMS.** Matching a forwarded "you received money" text to a payment (a signed endpoint, a matcher, optional patterns for Vodafone Cash and InstaPay bank texts, unique-amount tagging) was built, then moved out of the release because it has not been checked against a text received on a real phone. It is kept on the branch `feature/sms-ingest` and will come back after it has been tried on real messages.
 
 ## Wallets, BNPL, Meeza and InstaPay
 

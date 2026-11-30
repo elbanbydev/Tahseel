@@ -43,7 +43,6 @@ final readonly class ManualPanelController
             'tools' => [
                 'search' => (bool) config('tahseel.drivers.manual.panel.search', false),
                 'export' => (bool) config('tahseel.drivers.manual.panel.export', false),
-                'bulk' => (bool) config('tahseel.drivers.manual.panel.bulk_approve', false),
             ],
         ]);
     }
@@ -63,47 +62,19 @@ final readonly class ManualPanelController
                 return;
             }
 
-            fputcsv($out, ['reference', 'order', 'method', 'account', 'status', 'order_amount', 'payable_amount', 'currency', 'customer', 'phone', 'receipt_number', 'matched_via', 'created_at', 'decided_at', 'decided_by'], ',', '"', '');
+            fputcsv($out, ['reference', 'order', 'method', 'account', 'status', 'amount', 'currency', 'customer', 'phone', 'transfer_reference', 'created_at', 'decided_at', 'decided_by'], ',', '"', '');
 
             $query->lazyById(500)->each(function (ManualPayment $p) use ($out): void {
                 fputcsv($out, array_map(self::safeCell(...), [
                     $p->reference, $p->merchant_reference, $p->method, $p->account, $p->status->value,
-                    number_format($p->amount_minor / 100, 2, '.', ''), number_format($p->payableMinor() / 100, 2, '.', ''),
-                    $p->currency, $p->customer_name, $p->customer_phone, $p->receipt_number ?? $p->transfer_reference,
-                    $p->matched_via, $p->created_at?->toIso8601String(), $p->decided_at?->toIso8601String(), $p->decided_by,
+                    number_format($p->amount_minor / 100, 2, '.', ''),
+                    $p->currency, $p->customer_name, $p->customer_phone, $p->transfer_reference,
+                    $p->created_at?->toIso8601String(), $p->decided_at?->toIso8601String(), $p->decided_by,
                 ]), ',', '"', '');
             });
 
             fclose($out);
         }, 'manual-payments.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'no-store']);
-    }
-
-    /**
-     * Approve, in one click, every payment a forwarded transfer text matched
-     * to exactly one open payment. Each is decided the normal way.
-     */
-    public function approveMatched(Request $request): RedirectResponse
-    {
-        $by = 'user:'.(string) ($request->user()?->getAuthIdentifier() ?? 'unknown');
-        $approved = 0;
-
-        ManualPayment::query()
-            ->where('status', ManualPaymentStatus::AwaitingReview->value)
-            ->whereNotNull('matched_at')
-            ->where('expires_at', '>', now())
-            ->orderBy('id')
-            ->pluck('reference')
-            ->each(function (string $reference) use ($by, &$approved): void {
-                try {
-                    if ($this->payments->approve($reference, $by, 'Approved in bulk: matched by a forwarded transfer text.')['changed']) {
-                        $approved++;
-                    }
-                } catch (ManualPaymentClosedException) {
-                    // Closed meanwhile: skip it.
-                }
-            });
-
-        return back()->with('tahseel', sprintf('Approved %d matched payment%s.', $approved, $approved === 1 ? '' : 's'));
     }
 
     public function history(string $reference): JsonResponse
@@ -136,7 +107,6 @@ final readonly class ManualPanelController
             'approved' => $query->where('status', ManualPaymentStatus::Approved->value),
             'rejected' => $query->where('status', ManualPaymentStatus::Rejected->value),
             'expired' => $query->where('status', ManualPaymentStatus::Expired->value),
-            'matched' => $query->where('status', ManualPaymentStatus::AwaitingReview->value)->whereNotNull('matched_at'),
             'all' => $query,
             default => $query->whereIn('status', $open),
         };
@@ -147,7 +117,7 @@ final readonly class ManualPanelController
             $like = '%'.addcslashes($term, '\\%_').'%';
 
             $query->where(static function (Builder $q) use ($like): void {
-                foreach (['reference', 'merchant_reference', 'receipt_number', 'transfer_reference', 'customer_phone', 'customer_name'] as $column) {
+                foreach (['reference', 'merchant_reference', 'transfer_reference', 'customer_phone', 'customer_name'] as $column) {
                     $q->orWhere($column, 'like', $like);
                 }
             });
@@ -160,7 +130,7 @@ final readonly class ManualPanelController
     {
         $filter = (string) $request->query('status', 'open');
 
-        return in_array($filter, ['open', 'matched', 'approved', 'rejected', 'expired', 'all'], true) ? $filter : 'open';
+        return in_array($filter, ['open', 'approved', 'rejected', 'expired', 'all'], true) ? $filter : 'open';
     }
 
     private function search(Request $request): string

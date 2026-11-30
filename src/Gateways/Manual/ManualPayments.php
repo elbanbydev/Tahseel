@@ -57,7 +57,6 @@ final readonly class ManualPayments
         $ttl = max(1, (int) ($this->config['expires_after_minutes'] ?? 1440));
 
         $payment = $this->insert([
-            'payable_minor' => $this->payableMinor($definition, $account, $request->amount->minor, $request->amount->currency),
             'reference' => $this->newReference(),
             'method' => $method,
             'method_label' => (string) ($definition['label'] ?? $method),
@@ -77,7 +76,7 @@ final readonly class ManualPayments
     }
 
     /**
-     * Append one line to the payment's trail. Never holds secrets or SMS text.
+     * Append one line to the payment's trail. Never holds secrets.
      *
      * @param  array<string, mixed>|null  $detail
      */
@@ -101,8 +100,8 @@ final readonly class ManualPayments
      */
     public function announceReview(ManualPayment $payment, string $via): void
     {
-        $this->audit($payment->reference, $via === 'sms' ? 'matched' : 'proof_submitted', $via === 'sms' ? 'sms-matcher' : 'customer', [
-            'receipt_number' => $payment->receipt_number,
+        $this->audit($payment->reference, 'proof_submitted', 'customer', [
+            'transfer_reference' => $payment->transfer_reference,
             'has_proof' => $payment->proof_path !== null,
         ]);
 
@@ -141,7 +140,7 @@ final readonly class ManualPayments
         $transferReference = $transferReference !== null ? trim($transferReference) : '';
 
         if ($transferReference !== '' && ManualPayment::query()
-            ->where('receipt_number', $transferReference)
+            ->where('transfer_reference', $transferReference)
             ->where('id', '!=', $payment->id)
             ->exists()) {
             throw DuplicateTransferReferenceException::forReceipt();
@@ -399,50 +398,6 @@ final readonly class ManualPayments
         if ($max !== null && $minor > $max) {
             throw new InvalidPaymentRequestException(sprintf('The [%s] method accepts at most %d minor units per payment.', $method, $max));
         }
-    }
-
-    /**
-     * With unique-amount tagging on, a few piasters are added to the order
-     * amount so an incoming transfer can be matched by its amount alone. An
-     * offset already in use by another open payment on the same account is
-     * skipped. Off by default: it changes what the customer pays.
-     *
-     * Two payments opened in the same instant can still pick the same offset;
-     * the matcher treats that as ambiguous and leaves it to a human.
-     *
-     * @param  array<string, mixed>  $definition
-     */
-    private function payableMinor(array $definition, string $account, int $minor, string $currency): ?int
-    {
-        $tag = is_array($definition['unique_amount'] ?? null) ? $definition['unique_amount'] : [];
-
-        if (! (bool) ($tag['enabled'] ?? false)) {
-            return null;
-        }
-
-        $maxOffset = max(1, min(99, (int) ($tag['max_offset_minor'] ?? 99)));
-
-        $taken = ManualPayment::query()
-            ->where('account', $account)
-            ->where('currency', $currency)
-            ->whereIn('status', [ManualPaymentStatus::Pending->value, ManualPaymentStatus::AwaitingReview->value])
-            ->where('expires_at', '>', CarbonImmutable::now())
-            ->pluck('payable_minor', 'id')
-            ->all();
-
-        $free = [];
-
-        for ($offset = 1; $offset <= $maxOffset; $offset++) {
-            if (! in_array($minor + $offset, array_map(intval(...), $taken), true)) {
-                $free[] = $offset;
-            }
-        }
-
-        if ($free === []) {
-            throw new InvalidPaymentRequestException('Every unique amount for this account is in use by an open payment. Try again after one is settled or expires.');
-        }
-
-        return $minor + $free[array_rand($free)];
     }
 
     /**

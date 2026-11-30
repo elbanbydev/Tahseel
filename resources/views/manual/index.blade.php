@@ -26,7 +26,6 @@
 <nav>
     <a href="?status=open">Open</a>
     <a href="?status=approved">Approved</a>
-    <a href="?status=matched">Matched by SMS</a>
     <a href="?status=rejected">Rejected</a>
     <a href="?status=expired">Expired</a>
     <a href="?status=all">All</a>
@@ -45,12 +44,6 @@
 </form>
 @endif
 
-@if ($tools['bulk'] && $filter === 'matched' && $payments->isNotEmpty())
-    <form method="POST" action="{{ route('tahseel.manual.panel.approve-matched') }}" onsubmit="return confirm('Approve every payment shown here? Each was matched by a forwarded text, which can be forged.');">
-        @csrf
-        <button type="submit">Approve all matched</button>
-    </form>
-@endif
 
 @if (session('tahseel'))
     <p class="alert">{{ session('tahseel') }}</p>
@@ -84,7 +77,7 @@
         @foreach ($payments as $payment)
             <tr>
                 <td>{{ $payment->reference }}</td>
-                <td>{{ $payment->payableLabel() }}@if ($payment->payableMinor() !== $payment->amount_minor) <small>(order {{ $payment->amountLabel() }})</small>@endif @if ($payment->matched_via) <small>matched by {{ $payment->matched_via }}</small>@endif</td>
+                <td>{{ $payment->amountLabel() }}</td>
                 <td>{{ $payment->method_label }}<br><span class="muted">{{ $payment->account }}</span></td>
                 <td>
                     {{ $payment->customer_name }}

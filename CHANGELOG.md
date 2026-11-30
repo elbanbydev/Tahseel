@@ -2,6 +2,23 @@
 
 All notable changes to Tahseel are documented here. This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-11-30 (experimental pre-release)
+
+Automatic confirmation from SMS was moved out of the release (it is kept on the branch `feature/sms-ingest`) until it has been checked against texts received on a real phone. Everything that stays is optional and off by default.
+
+### Removed from the release
+
+- The signed `POST /tahseel/manual/incoming` endpoint, the matcher, the pattern parser, the optional Vodafone Cash / e& / Orange / InstaPay presets and unique-amount tagging. The columns and table they used (`payable_minor`, `matched_at`, `matched_via`, `receipt_number`, `tahseel_manual_incoming`) are gone with them, and so is the panel's "Approve all matched".
+
+### Fixed
+
+- v0.2.0 registered the panel CSV export and the audit history routes even when their switches were off (still behind the panel's Gate ability). They are now registered only when switched on.
+- "One receipt per payment" now rests on the customer's transfer reference (a unique index on `transfer_reference`). The v0.2.0 migration `2026_12_01_000000` is replaced by one with the same timestamp and a new name; if you already ran the v0.2.0 one, roll it back first.
+
+### Kept
+
+- Manual driver: per-method `min_minor`/`max_minor`, `expired` status and `tahseel:manual:expire`, 409 on a reused transfer reference, several receiving accounts, append-only audit trail (`tahseel_manual_events`), `ManualPaymentAwaitingReview` event, customer status endpoint, panel search and formula-safe CSV export, `InstaPayLink` strict validator (format unverified).
+
 ## [0.2.0] - 2026-11-30 (experimental pre-release)
 
 Manual driver (Vodafone Cash, InstaPay) upgrades. Everything new is optional and off by default. None of the transfer-text handling has been checked against a text received on a real phone.
@@ -9,7 +26,7 @@ Manual driver (Vodafone Cash, InstaPay) upgrades. Everything new is optional and
 ### Added
 
 - Manual driver: per-method `min_minor`/`max_minor`, opt-in unique-amount tagging, `expired` status and `tahseel:manual:expire`, one receipt number per payment (409 on reuse).
-- Signed `POST /tahseel/manual/incoming` for transfer texts forwarded from the merchant's phone, with a pattern parser and a matcher that only matches an exact single open amount, logs fingerprints only, and moves to review (auto-approve is off by default).
+- (Moved to `feature/sms-ingest` in 0.2.1.) Signed `POST /tahseel/manual/incoming` for transfer texts forwarded from the merchant's phone, with a pattern parser and a matcher that only matches an exact single open amount, logs fingerprints only, and moves to review (auto-approve is off by default).
 - Everything in this section is off by default and switched on by config. Optional transfer-text presets (`incoming.presets`, `tahseel:manual:patterns`) each carry a public source and a confidence level; none is verified on a real phone.
 - Manual driver: append-only audit trail (`tahseel_manual_events`), `ManualPaymentAwaitingReview` event, customer status endpoint, panel search/filters/CSV export (formula-safe)/bulk approve of matched payments, and several receiving accounts per method.
 - `InstaPayLink` strict validator (format unverified).

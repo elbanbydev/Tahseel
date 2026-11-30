@@ -31,7 +31,7 @@ final readonly class ManualStatusController
         return response()->json([
             'status' => $status,
             'reference' => $payment->reference,
-            'amount' => $payment->payableLabel(),
+            'amount' => $payment->amountLabel(),
             'expires_at' => $payment->expires_at?->toIso8601String(),
         ])->header('Cache-Control', 'no-store');
     }

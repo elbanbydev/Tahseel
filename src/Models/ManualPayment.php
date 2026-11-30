@@ -29,10 +29,6 @@ use Tahseel\Enums\ManualPaymentStatus;
  * @property string|null $customer_email
  * @property string|null $transfer_reference
  * @property string|null $proof_path
- * @property int|null $payable_minor
- * @property Carbon|null $matched_at
- * @property string|null $matched_via
- * @property string|null $receipt_number
  * @property Carbon|null $submitted_at
  * @property Carbon|null $expires_at
  * @property Carbon|null $decided_at
@@ -62,8 +58,6 @@ final class ManualPayment extends Model
         return [
             'status' => ManualPaymentStatus::class,
             'amount_minor' => 'integer',
-            'payable_minor' => 'integer',
-            'matched_at' => 'immutable_datetime',
             'submitted_at' => 'immutable_datetime',
             'expires_at' => 'immutable_datetime',
             'decided_at' => 'immutable_datetime',
@@ -103,21 +97,5 @@ final class ManualPayment extends Model
     public function amountLabel(): string
     {
         return sprintf('%d.%02d %s', intdiv($this->amount_minor, 100), $this->amount_minor % 100, $this->currency);
-    }
-
-    /**
-     * What the customer is asked to transfer: the order amount, or the order
-     * amount plus a unique tag when unique-amount tagging is on.
-     */
-    public function payableMinor(): int
-    {
-        return $this->payable_minor ?? $this->amount_minor;
-    }
-
-    public function payableLabel(): string
-    {
-        $minor = $this->payableMinor();
-
-        return sprintf('%d.%02d %s', intdiv($minor, 100), $minor % 100, $this->currency);
     }
 }
