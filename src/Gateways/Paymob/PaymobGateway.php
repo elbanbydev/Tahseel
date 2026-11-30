@@ -24,6 +24,7 @@ use Tahseel\Exceptions\GatewayException;
 use Tahseel\Exceptions\InvalidPaymentRequestException;
 use Tahseel\Exceptions\InvalidSignatureException;
 use Tahseel\Exceptions\InvalidWebhookException;
+use Tahseel\Idempotency\IdempotentCreation;
 
 /**
  * Paymob driver, built on the Intention API and the Unified Checkout redirect.
@@ -52,23 +53,12 @@ final class PaymobGateway implements Gateway, SupportsCapture, SupportsRefunds, 
     {
         $this->assertConfigured(['secret_key', 'public_key', 'integration_ids']);
 
-        $key = $request->idempotencyKey;
-
-        if ($key !== null && $this->idempotency !== null) {
-            $cached = $this->idempotency->get($key);
-
-            if ($cached instanceof PaymentSession) {
-                return $cached;
-            }
-        }
-
-        $session = $this->toSession($this->client()->createIntention($this->toPayload($request)), $request);
-
-        if ($key !== null && $this->idempotency !== null) {
-            $this->idempotency->put($key, $session, $this->idempotencyTtl());
-        }
-
-        return $session;
+        return IdempotentCreation::run(
+            $this->idempotency,
+            $request->idempotencyKey,
+            $this->idempotencyTtl(),
+            fn (): PaymentSession => $this->toSession($this->client()->createIntention($this->toPayload($request)), $request),
+        );
     }
 
     public function refund(RefundRequest $request): OperationResult

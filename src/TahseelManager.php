@@ -24,8 +24,6 @@ use Tahseel\Gateways\Kashier\KashierGateway;
 use Tahseel\Gateways\Manual\ManualGateway;
 use Tahseel\Gateways\Manual\ManualPayments;
 use Tahseel\Gateways\Paymob\PaymobGateway;
-use Tahseel\Idempotency\CacheIdempotencyStore;
-use Tahseel\Idempotency\NullIdempotencyStore;
 
 /**
  * Resolves configured gateways. Laravel's Manager gives us `extend()` so an
@@ -137,16 +135,6 @@ class TahseelManager extends Manager
 
     private function idempotencyStore(): IdempotencyStore
     {
-        if (! (bool) $this->config->get('tahseel.idempotency.enabled', true)) {
-            return new NullIdempotencyStore;
-        }
-
-        $store = $this->config->get('tahseel.idempotency.store');
-
-        $cache = is_string($store) && $store !== ''
-            ? $this->container->make('cache')->store($store)
-            : $this->container->make('cache')->store();
-
-        return new CacheIdempotencyStore($cache);
+        return $this->container->make(IdempotencyStore::class);
     }
 }

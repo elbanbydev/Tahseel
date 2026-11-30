@@ -42,6 +42,13 @@ final readonly class Money implements JsonSerializable
             throw new InvalidPaymentRequestException(sprintf('Cannot read [%s] as a major-unit amount.', $value));
         }
 
+        // Twelve digits of major units is 999,999,999,999.99, far past any
+        // real Egyptian payment and still inside a 64-bit integer in minor
+        // units. Anything longer is rejected instead of silently overflowing.
+        if (strlen($matches[1]) > 12) {
+            throw new InvalidPaymentRequestException(sprintf('Cannot read [%s] as a major-unit amount: it is too large.', $value));
+        }
+
         $minor = ((int) $matches[1]) * 100 + (int) str_pad($matches[2] ?? '', 2, '0');
 
         return new self($minor, $currency);

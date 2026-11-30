@@ -23,6 +23,7 @@ use Tahseel\Exceptions\GatewayException;
 use Tahseel\Exceptions\InvalidPaymentRequestException;
 use Tahseel\Exceptions\InvalidSignatureException;
 use Tahseel\Exceptions\InvalidWebhookException;
+use Tahseel\Idempotency\IdempotentCreation;
 
 /**
  * Kashier driver, built on the v3 payment sessions API and its signed webhooks.
@@ -54,23 +55,12 @@ final class KashierGateway implements Gateway, SupportsRefunds, SupportsVoids
     {
         $this->assertConfigured(['merchant_id', 'secret_key', 'api_key']);
 
-        $key = $request->idempotencyKey;
-
-        if ($key !== null && $this->idempotency !== null) {
-            $cached = $this->idempotency->get($key);
-
-            if ($cached instanceof PaymentSession) {
-                return $cached;
-            }
-        }
-
-        $session = $this->toSession($this->client()->createSession($this->toPayload($request)), $request);
-
-        if ($key !== null && $this->idempotency !== null) {
-            $this->idempotency->put($key, $session, $this->integer('idempotency_ttl', 86400));
-        }
-
-        return $session;
+        return IdempotentCreation::run(
+            $this->idempotency,
+            $request->idempotencyKey,
+            $this->integer('idempotency_ttl', 86400),
+            fn (): PaymentSession => $this->toSession($this->client()->createSession($this->toPayload($request)), $request),
+        );
     }
 
     public function refund(RefundRequest $request): OperationResult

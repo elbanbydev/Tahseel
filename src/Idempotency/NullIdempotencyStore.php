@@ -18,4 +18,15 @@ final class NullIdempotencyStore implements IdempotencyStore
     {
         // Deliberately does nothing.
     }
+
+    public function claim(string $key, int $ttlSeconds): bool
+    {
+        // Nothing is shared here, so nothing can collide.
+        return true;
+    }
+
+    public function forget(string $key): void
+    {
+        // Deliberately does nothing.
+    }
 }

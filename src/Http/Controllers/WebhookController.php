@@ -7,6 +7,7 @@ namespace Tahseel\Http\Controllers;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use InvalidArgumentException;
 use Tahseel\Data\WebhookEvent;
 use Tahseel\Enums\PaymentStatus;
 use Tahseel\Events\PaymentFailed;
@@ -39,7 +40,13 @@ final readonly class WebhookController
         $name = is_string($name) && $name !== '' ? $name : $this->tahseel->getDefaultDriver();
 
         try {
-            $event = $this->tahseel->gateway($name)->verifyAndParseWebhook($request->all(), $request->query(), $request->headers->all());
+            $gateway = $this->tahseel->gateway($name);
+        } catch (InvalidArgumentException) {
+            return response()->json(['status' => 'invalid', 'message' => 'Unknown gateway ['.mb_substr($name, 0, 40).'].'], 404);
+        }
+
+        try {
+            $event = $gateway->verifyAndParseWebhook($request->all(), $request->query(), $request->headers->all());
         } catch (InvalidSignatureException $exception) {
             return response()->json(['status' => 'rejected', 'message' => $exception->getMessage()], 401);
         } catch (InvalidWebhookException|GatewayException $exception) {

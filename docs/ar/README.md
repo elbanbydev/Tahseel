@@ -439,6 +439,8 @@ composer check       # التلاتة مع بعض
 
 و[sandboxes.md](sandboxes.md) بتسجّل اللي كل بوابة بتنشره عن حسابات الاختبار وهوستات التست وبيانات الكروت، وبتقول بصراحة إيه اللي لسه مش متأكد منه.
 
+و`tests/Feature/SecurityAttackTest.php` هو الهجوم نفسه: callbacks مزوّرة ومكررة، مبالغ متلاعب فيها، payloads من بوابة على راوت بوابة تانية، روابط عدائية، سباقات idempotency، صلاحيات اللوحة، والملفات المرفوعة. موديل التهديد اللي شغّال عليه في [threat-model.md](threat-model.md)، واللي لقاه واللي صمد والمخاطر الباقية في [security-audit.md](security-audit.md). شغّله بـ `vendor/bin/pest --filter=SecurityAttackTest`.
+
 ## الترخيص
 
 MIT. شوف [LICENSE.md](../../LICENSE.md).

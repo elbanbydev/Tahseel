@@ -46,6 +46,36 @@ final readonly class PaymentRequest
         if ($expirationSeconds !== null && $expirationSeconds < 1) {
             throw new InvalidPaymentRequestException('An intention expiration must be at least one second.');
         }
+
+        if (preg_match('/[\x00-\x1F\x7F]/', $reference) === 1) {
+            throw new InvalidPaymentRequestException('A payment reference cannot contain control characters.');
+        }
+
+        self::assertUrl($notificationUrl, 'notification URL');
+        self::assertUrl($redirectionUrl, 'redirection URL');
+    }
+
+    /**
+     * A callback or redirect URL is handed to the gateway and then to the
+     * customer's browser, so only absolute http and https URLs are accepted.
+     * A javascript: or file: URL here is a way to send a customer somewhere
+     * hostile with the gateway's own name on the redirect.
+     */
+    private static function assertUrl(?string $url, string $label): void
+    {
+        if ($url === null) {
+            return;
+        }
+
+        $scheme = parse_url(trim($url), PHP_URL_SCHEME);
+
+        if (! is_string($scheme) || ! in_array(strtolower($scheme), ['http', 'https'], true)) {
+            throw new InvalidPaymentRequestException(sprintf(
+                'A %s must be an absolute http or https URL; [%s] is not.',
+                $label,
+                mb_substr($url, 0, 200),
+            ));
+        }
     }
 
     public static function make(string $reference, Money $amount, Customer $customer): self

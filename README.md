@@ -483,6 +483,8 @@ The suite runs offline: HTTP is faked and callbacks are recorded fixtures. The H
 
 [docs/sandboxes.md](docs/sandboxes.md) records what each provider publishes about test accounts, test hosts and test card data, and says plainly which parts are still unverified.
 
+`tests/Feature/SecurityAttackTest.php` is the attack pass: forged and replayed callbacks, tampered amounts, cross-gateway payloads, hostile URLs, idempotency races, panel authorization and uploads. The threat model it works from is [docs/threat-model.md](docs/threat-model.md), and what it found, what held and what risk remains is [docs/security-audit.md](docs/security-audit.md). Run it with `vendor/bin/pest --filter=SecurityAttackTest`.
+
 ## Credits
 
 Built by [Ahmed Elbanby](https://github.com/AhmedElbanby). Paymob's field order, endpoint and checkout URLs follow Paymob's own documentation:

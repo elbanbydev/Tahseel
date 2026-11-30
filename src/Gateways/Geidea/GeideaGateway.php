@@ -20,6 +20,7 @@ use Tahseel\Exceptions\GatewayException;
 use Tahseel\Exceptions\InvalidPaymentRequestException;
 use Tahseel\Exceptions\InvalidSignatureException;
 use Tahseel\Exceptions\InvalidWebhookException;
+use Tahseel\Idempotency\IdempotentCreation;
 
 /**
  * Geidea driver: create a checkout session, send the payer to Geidea's hosted
@@ -62,23 +63,12 @@ final class GeideaGateway implements Gateway, SupportsRefunds
             throw ConfigurationException::missing(self::NAME, ['tahseel.drivers.geidea.callback_url']);
         }
 
-        $key = $request->idempotencyKey;
-
-        if ($key !== null && $this->idempotency !== null) {
-            $cached = $this->idempotency->get($key);
-
-            if ($cached instanceof PaymentSession) {
-                return $cached;
-            }
-        }
-
-        $session = $this->toSession($this->client()->createSession($this->toPayload($request)), $request);
-
-        if ($key !== null && $this->idempotency !== null) {
-            $this->idempotency->put($key, $session, $this->integer('idempotency_ttl', 86400));
-        }
-
-        return $session;
+        return IdempotentCreation::run(
+            $this->idempotency,
+            $request->idempotencyKey,
+            $this->integer('idempotency_ttl', 86400),
+            fn (): PaymentSession => $this->toSession($this->client()->createSession($this->toPayload($request)), $request),
+        );
     }
 
     /**

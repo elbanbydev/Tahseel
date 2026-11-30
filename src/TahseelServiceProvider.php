@@ -9,11 +9,14 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Tahseel\Console\CheckCommand;
 use Tahseel\Console\SmokeCommand;
+use Tahseel\Contracts\IdempotencyStore;
 use Tahseel\Gateways\Manual\ManualPayments;
 use Tahseel\Http\Controllers\Manual\ManualPanelController;
 use Tahseel\Http\Controllers\Manual\ManualProofController;
 use Tahseel\Http\Controllers\WebhookController;
 use Tahseel\Http\Middleware\AuthorizeManualPanel;
+use Tahseel\Idempotency\CacheIdempotencyStore;
+use Tahseel\Idempotency\NullIdempotencyStore;
 
 final class TahseelServiceProvider extends ServiceProvider
 {
@@ -24,6 +27,17 @@ final class TahseelServiceProvider extends ServiceProvider
         $this->app->singleton(TahseelManager::class, static fn (Application $app): TahseelManager => new TahseelManager($app));
 
         $this->app->alias(TahseelManager::class, 'tahseel');
+
+        $this->app->singleton(IdempotencyStore::class, static function (Application $app): IdempotencyStore {
+            if (! (bool) $app['config']->get('tahseel.idempotency.enabled', true)) {
+                return new NullIdempotencyStore;
+            }
+
+            $store = $app['config']->get('tahseel.idempotency.store');
+            $cache = is_string($store) && $store !== '' ? $app['cache']->store($store) : $app['cache']->store();
+
+            return new CacheIdempotencyStore($cache);
+        });
 
         $this->app->singleton(ManualPayments::class, static fn (Application $app): ManualPayments => new ManualPayments(
             $app['events'],

@@ -36,6 +36,18 @@ final readonly class WebhookEvent
     }
 
     /**
+     * Does the callback's amount match what this order was for?
+     *
+     * The package cannot answer that on its own: it does not store orders. The
+     * application does, so this exists to make the check one line and hard to
+     * forget. Compare before fulfilling anything.
+     */
+    public function matchesAmount(Money $expected): bool
+    {
+        return $this->amount->equals($expected);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function toArray(): array

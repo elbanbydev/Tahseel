@@ -23,6 +23,7 @@ use Tahseel\Exceptions\InvalidPaymentRequestException;
 use Tahseel\Exceptions\InvalidSignatureException;
 use Tahseel\Exceptions\InvalidWebhookException;
 use Tahseel\Exceptions\UnsupportedOperationException;
+use Tahseel\Idempotency\IdempotentCreation;
 
 /**
  * Fawry driver, pay-at-outlet reference numbers only.
@@ -61,23 +62,12 @@ final class FawryGateway implements Gateway, SupportsRefunds, SupportsVoids
             throw UnsupportedOperationException::forGateway(self::NAME, 'the ['.$request->method.'] payment method');
         }
 
-        $key = $request->idempotencyKey;
-
-        if ($key !== null && $this->idempotency !== null) {
-            $cached = $this->idempotency->get($key);
-
-            if ($cached instanceof PaymentSession) {
-                return $cached;
-            }
-        }
-
-        $session = $this->toSession($this->client()->charge($this->toPayload($request)), $request);
-
-        if ($key !== null && $this->idempotency !== null) {
-            $this->idempotency->put($key, $session, $this->integer('idempotency_ttl', 86400));
-        }
-
-        return $session;
+        return IdempotentCreation::run(
+            $this->idempotency,
+            $request->idempotencyKey,
+            $this->integer('idempotency_ttl', 86400),
+            fn (): PaymentSession => $this->toSession($this->client()->charge($this->toPayload($request)), $request),
+        );
     }
 
     public function refund(RefundRequest $request): OperationResult
