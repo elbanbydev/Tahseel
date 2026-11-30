@@ -2,6 +2,8 @@
 
 A small, honest Laravel package for Egyptian payment gateways.
 
+بالعربي: [docs/ar/README.md](docs/ar/README.md) · [البداية السريعة](docs/ar/quickstart.md)
+
 Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Four gateway drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers) and **Geidea** (checkout sessions on the hosted page). A fifth, **manual**, covers what no Egyptian wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel.
 
 > **Status: v0.2.1, EXPERIMENTAL pre-release. Do not take real money through it yet.**
@@ -425,7 +427,7 @@ Gate::define('manage-payments', fn (User $user) => $user->is_admin);
 What the driver refuses on purpose:
 
 - **An amount from the request.** Approval ignores `amount`, `amount_minor`, `currency` and `status`; the stored row is the only source.
-- **A second decision.** Approving twice raises one event. Approving a rejected payment, or one whose window has passed, is refused with a message.
+- **A second decision.** Approving twice raises one event. Approving a rejected payment is refused with a message. So is approving an expired payment that never got a receipt; a payment whose receipt already arrived can still be decided after the window, because a human has the proof in hand.
 - **A public receipt.** Uploads land on the configured private disk (`local` by default) and are served only through the panel, only to someone who passes the ability.
 - **A fake webhook.** `verifyAndParseWebhook()` on this driver throws: there is no gateway here to trust, and pretending otherwise would be the hole.
 
@@ -434,7 +436,7 @@ What the driver refuses on purpose:
 Everything below is off until you turn it on: nothing is on by default.
 
 - **Limits.** `methods.{method}.min_minor` and `max_minor` refuse a payment outside the range when it is created.
-- **Expiry.** Schedule `php artisan tahseel:manual:expire` (for example every five minutes). Overdue payments become `expired` and raise `PaymentFailed`.
+- **Expiry.** Schedule `php artisan tahseel:manual:expire` (for example every five minutes). Overdue payments become `expired` and raise `PaymentFailed`. A payment already waiting on a human (`awaiting_review`) is left alone unless you turn on `expire_awaiting_review`.
 - **One transfer reference, one payment.** A reference already attached to a payment is refused on any other (the proof endpoint answers 409). Run the new migration; it adds a unique index on `transfer_reference`, so clean up duplicate references first if you have them.
 - **Several accounts.** Give a method `accounts` (a list of numbers) instead of `account`; each new payment goes to the one with the fewest open payments.
 - **Audit trail** (`TAHSEEL_MANUAL_AUDIT=true`). An append-only log in `tahseel_manual_events` (opened, proof submitted, approved, rejected, expired) with who did it. The panel serves it at `GET {panel}/{reference}/history`.

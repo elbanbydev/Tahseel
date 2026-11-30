@@ -25,6 +25,7 @@ use Tahseel\Exceptions\InvalidPaymentRequestException;
 use Tahseel\Exceptions\ManualPaymentClosedException;
 use Tahseel\Exceptions\ManualPaymentNotFoundException;
 use Tahseel\Models\ManualPayment;
+use Throwable;
 
 /**
  * The state machine behind the manual driver: opening a payment, taking the
@@ -86,13 +87,18 @@ final readonly class ManualPayments
             return;
         }
 
-        DB::table('tahseel_manual_events')->insert([
-            'payment_reference' => $reference,
-            'event' => $event,
-            'actor' => mb_substr($actor, 0, 120),
-            'detail' => $detail === null ? null : json_encode($detail, JSON_THROW_ON_ERROR),
-            'created_at' => CarbonImmutable::now(),
-        ]);
+        try {
+            DB::table('tahseel_manual_events')->insert([
+                'payment_reference' => $reference,
+                'event' => $event,
+                'actor' => mb_substr($actor, 0, 120),
+                'detail' => $detail === null ? null : json_encode($detail, JSON_THROW_ON_ERROR),
+                'created_at' => CarbonImmutable::now(),
+            ]);
+        } catch (Throwable $exception) {
+            // The trail is a record, not a gate: report it and carry on.
+            report($exception);
+        }
     }
 
     /**
@@ -121,6 +127,17 @@ final readonly class ManualPayments
                 : ManualPaymentClosedException::forStatus($reference, $payment->status);
         }
 
+        // One transfer reference settles one payment. Compared in a normal form
+        // (no padding, one space, upper case) so "ab 12" and "AB12 " are not two receipts.
+        $transferReference = $transferReference !== null ? mb_strtoupper(trim((string) preg_replace('/\s+/u', ' ', $transferReference))) : '';
+
+        if ($transferReference !== '' && ManualPayment::query()
+            ->where('transfer_reference', $transferReference)
+            ->where('id', '!=', $payment->id)
+            ->exists()) {
+            throw DuplicateTransferReferenceException::forReceipt();
+        }
+
         $path = $payment->proof_path;
 
         if ($proof instanceof UploadedFile) {
@@ -137,21 +154,21 @@ final readonly class ManualPayments
             $path = $stored;
         }
 
-        $transferReference = $transferReference !== null ? trim($transferReference) : '';
+        try {
+            $payment->forceFill([
+                'status' => ManualPaymentStatus::AwaitingReview->value,
+                'transfer_reference' => $transferReference === '' ? $payment->transfer_reference : $transferReference,
+                'proof_path' => $path,
+                'submitted_at' => CarbonImmutable::now(),
+            ])->save();
+        } catch (QueryException $exception) {
+            // Two customers sent the same reference at the same moment: the unique index decides.
+            if ($transferReference !== '' && ManualPayment::query()->where('transfer_reference', $transferReference)->where('id', '!=', $payment->id)->exists()) {
+                throw DuplicateTransferReferenceException::forReceipt();
+            }
 
-        if ($transferReference !== '' && ManualPayment::query()
-            ->where('transfer_reference', $transferReference)
-            ->where('id', '!=', $payment->id)
-            ->exists()) {
-            throw DuplicateTransferReferenceException::forReceipt();
+            throw $exception;
         }
-
-        $payment->forceFill([
-            'status' => ManualPaymentStatus::AwaitingReview->value,
-            'transfer_reference' => $transferReference === '' ? $payment->transfer_reference : $transferReference,
-            'proof_path' => $path,
-            'submitted_at' => CarbonImmutable::now(),
-        ])->save();
 
         $payment->refresh();
         $this->announceReview($payment, 'customer');
@@ -195,10 +212,18 @@ final readonly class ManualPayments
      */
     public function expireOverdue(): int
     {
+        // A payment whose customer already sent proof is waiting for a human, not
+        // abandoned: it is left alone unless `expire_awaiting_review` is on.
+        $statuses = [ManualPaymentStatus::Pending->value];
+
+        if ((bool) ($this->config['expire_awaiting_review'] ?? false)) {
+            $statuses[] = ManualPaymentStatus::AwaitingReview->value;
+        }
+
         $count = 0;
 
         ManualPayment::query()
-            ->whereIn('status', [ManualPaymentStatus::Pending->value, ManualPaymentStatus::AwaitingReview->value])
+            ->whereIn('status', $statuses)
             ->where('expires_at', '<', CarbonImmutable::now())
             ->orderBy('id')
             ->pluck('reference')
@@ -250,7 +275,9 @@ final readonly class ManualPayments
                 throw ManualPaymentClosedException::forStatus($reference, $payment->status);
             }
 
-            if ($decision !== ManualPaymentStatus::Expired && $payment->hasExpired()) {
+            // A payment the customer has already answered (proof sent) is a human's to
+            // decide, however late. Only one nobody has answered is refused after its window.
+            if ($decision !== ManualPaymentStatus::Expired && $payment->status === ManualPaymentStatus::Pending && $payment->hasExpired()) {
                 throw ManualPaymentClosedException::expired($reference);
             }
 
@@ -265,8 +292,10 @@ final readonly class ManualPayments
         });
 
         if ($result['changed']) {
-            $this->audit($reference, $decision->value, $by, $note === null ? null : ['note' => mb_substr($note, 0, 500)]);
+            // The application hears about the decision first: a failing audit
+            // write must never swallow a payment event.
             $this->announce($result['payment']);
+            $this->audit($reference, $decision->value, $by, $note === null ? null : ['note' => mb_substr($note, 0, 500)]);
         }
 
         return $result;

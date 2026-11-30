@@ -2,6 +2,22 @@
 
 All notable changes to Tahseel are documented here. This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] - local review pass (not pushed)
+
+Hardening from an offline security review of the v0.2.1 additions. Not a release yet.
+
+### Fixed
+
+- Manual driver: a transfer reference is now normalised (trimmed, inner whitespace collapsed, uppercased) before the duplicate check and storage, so `TRX 12`, `trx12` and ` TRX12 ` count as the same reference.
+- Manual driver: the duplicate-reference check now runs before the proof upload is stored, so a refused proof leaves no orphan file on the disk.
+- Manual driver: a duplicate hit through the database unique index (two requests racing past the check) raises `DuplicateTransferReferenceException` like a normal duplicate, instead of a raw database error.
+- Manual driver: `ManualPaymentAwaitingReview` now fires before the audit row is written, and an audit write that fails is reported and swallowed instead of breaking the payment flow.
+- Panel search: `_` and `%` typed into the search box are now literal characters, not LIKE wildcards (the query uses an explicit `ESCAPE '!'`).
+
+### Changed
+
+- Manual driver: `tahseel:manual:expire` now expires only payments nobody answered (`pending`). A payment whose receipt already arrived (`awaiting_review`) is left for a human, and the panel can still approve or reject it after the window. This reverses the v0.1 note that an expired payment cannot be approved at all; the new `expire_awaiting_review` config (off by default) restores the old sweep if you want it.
+
 ## [0.2.1] - 2026-11-30 (experimental pre-release)
 
 Automatic confirmation from SMS was moved out of the release (it is kept on the branch `feature/sms-ingest`) until it has been checked against texts received on a real phone. Everything that stays is optional and off by default.

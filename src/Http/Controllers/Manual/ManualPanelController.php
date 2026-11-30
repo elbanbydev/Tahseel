@@ -114,11 +114,12 @@ final readonly class ManualPanelController
         $term = $this->search($request);
 
         if ($term !== '') {
-            $like = '%'.addcslashes($term, '\\%_').'%';
+            // `!` is the escape character: it works the same on MySQL, PostgreSQL and SQLite.
+            $like = '%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
 
             $query->where(static function (Builder $q) use ($like): void {
                 foreach (['reference', 'merchant_reference', 'transfer_reference', 'customer_phone', 'customer_name'] as $column) {
-                    $q->orWhere($column, 'like', $like);
+                    $q->orWhereRaw($column." like ? escape '!'", [$like]);
                 }
             });
         }

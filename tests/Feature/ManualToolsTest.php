@@ -115,3 +115,10 @@ it('has no search, export, status or audit unless they are turned on', function 
         ->and($manual['panel']['export'])->toBeFalse()
         ->and($manual)->not->toHaveKey('incoming');
 });
+
+it('searches an underscore or percent sign as plain text', function () {
+    toolsPayment('ORDER_A1');
+    toolsPayment('ORDERXA2');
+
+    $this->actingAs(adminUser())->get('/tahseel/manual/panel?q=ORDER_A')->assertOk()->assertSee('ORDER_A1')->assertDontSee('ORDERXA2');
+});

@@ -3,7 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Tahseel\Data\Customer;
 use Tahseel\Data\Money;
 use Tahseel\Data\PaymentRequest;
@@ -12,6 +15,7 @@ use Tahseel\Events\PaymentFailed;
 use Tahseel\Events\PaymentSucceeded;
 use Tahseel\Exceptions\DuplicateTransferReferenceException;
 use Tahseel\Exceptions\InvalidPaymentRequestException;
+use Tahseel\Exceptions\ManualPaymentClosedException;
 use Tahseel\Facades\Tahseel;
 use Tahseel\Gateways\Manual\ManualPayments;
 use Tahseel\Models\ManualPayment;
@@ -99,3 +103,63 @@ it('accepts only a strict InstaPay link', function (string $link, ?string $canon
     'query smuggling in handle' => ['https://ipn.eg/S/abc?next=http://evil', 'https://ipn.eg/S/abc'],
     'not a url' => ['ipn.eg/S/abc', null],
 ]);
+
+it('does not expire a payment whose customer already sent proof, unless told to', function () {
+    $waiting = ruleRequest('ORDER-1', '250.00', 'vodafone_cash');
+    app(ManualPayments::class)->submitProof($waiting->reference, 'R-1');
+    $waiting->forceFill(['expires_at' => now()->subMinute()])->save();
+
+    $this->artisan('tahseel:manual:expire')->expectsOutput('Expired 0 manual payments.');
+    expect($waiting->refresh()->status)->toBe(ManualPaymentStatus::AwaitingReview);
+
+    config()->set('tahseel.drivers.manual.expire_awaiting_review', true);
+    app()->forgetInstance(ManualPayments::class);
+
+    $this->artisan('tahseel:manual:expire')->expectsOutput('Expired 1 manual payment.');
+});
+
+it('lets a human approve a payment with proof after its window, but not an unanswered one', function () {
+    $waiting = ruleRequest('ORDER-1', '250.00', 'vodafone_cash');
+    $silent = ruleRequest('ORDER-2', '300.00', 'vodafone_cash');
+    app(ManualPayments::class)->submitProof($waiting->reference, 'R-1');
+    $waiting->forceFill(['expires_at' => now()->subMinute()])->save();
+    $silent->forceFill(['expires_at' => now()->subMinute()])->save();
+
+    expect(app(ManualPayments::class)->approve($waiting->reference, 'user:1')['changed'])->toBeTrue();
+
+    expect(fn () => app(ManualPayments::class)->approve($silent->reference, 'user:1'))
+        ->toThrow(ManualPaymentClosedException::class);
+});
+
+it('treats references that differ only in case or spacing as the same receipt', function () {
+    $first = ruleRequest('ORDER-1', '250.00', 'vodafone_cash');
+    $second = ruleRequest('ORDER-2', '300.00', 'vodafone_cash');
+
+    app(ManualPayments::class)->submitProof($first->reference, ' ab  12 ');
+
+    expect(fn () => app(ManualPayments::class)->submitProof($second->reference, 'AB 12'))
+        ->toThrow(DuplicateTransferReferenceException::class)
+        ->and($first->refresh()->transfer_reference)->toBe('AB 12');
+});
+
+it('stores no upload for a submission it refuses as a duplicate', function () {
+    Storage::fake('local');
+
+    $first = ruleRequest('ORDER-1', '250.00', 'vodafone_cash');
+    $second = ruleRequest('ORDER-2', '300.00', 'vodafone_cash');
+    app(ManualPayments::class)->submitProof($first->reference, '999');
+
+    expect(fn () => app(ManualPayments::class)->submitProof($second->reference, '999', UploadedFile::fake()->image('p.png')))
+        ->toThrow(DuplicateTransferReferenceException::class);
+
+    expect(Storage::disk('local')->allFiles('tahseel/proofs/'.$second->reference))->toBe([]);
+});
+
+it('still raises the payment event when the audit write fails', function () {
+    $payment = ruleRequest('ORDER-1', '250.00', 'vodafone_cash');
+    Schema::drop('tahseel_manual_events');
+
+    expect(app(ManualPayments::class)->approve($payment->reference, 'user:1')['changed'])->toBeTrue();
+
+    Event::assertDispatched(PaymentSucceeded::class);
+});

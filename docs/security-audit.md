@@ -59,6 +59,28 @@ Stated plainly, because a clean audit report is a lie.
 8. **No live gateway was ever contacted.** Every driver's shape is verified against its own documentation and against a local mock, not against the provider's servers. See [sandboxes.md](sandboxes.md) for what is still unproven.
 9. **Timing.** `hash_equals` is used everywhere, but Paymob and Kashier lower-case the incoming digest first, so the comparison leaks whether the length was right. That is not enough to forge a signature.
 
+## v0.2.1 additions: second pass
+
+A separate review of the v0.2.1 additions (audit trail, customer status endpoint, panel search and CSV export, transfer-reference uniqueness, limits, expiry) found six more problems. All six are fixed with tests.
+
+| # | Severity | Finding | Fix |
+| --- | --- | --- | --- |
+| F-07 | Medium | **The duplicate-reference check ran after the proof upload.** A refused duplicate left its uploaded file on the disk, so repeated junk references filled storage. | The check now runs before any file is stored. |
+| F-08 | Medium | **The duplicate check was case- and space-sensitive.** `TRX 12`, `trx12` and ` TRX12 ` passed the check as three different references even though the unique index on `transfer_reference` may see them as one, depending on the database collation. | References are normalised (trimmed, inner whitespace collapsed, uppercased) before the check and before storage. |
+| F-09 | Medium | **A race past the duplicate check surfaced as a raw database error.** Two requests in the same instant both passed the check and the second hit the unique index. | The `QueryException` from the unique index is caught and re-thrown as `DuplicateTransferReferenceException`, the same answer a normal duplicate gets. |
+| F-10 | Medium | **An expired payment with a receipt in hand could never be decided.** The window check refused every decision after `expires_at`, including a human approving a receipt that arrived in time. `tahseel:manual:expire` also swept `awaiting_review` rows, deleting payments a human was looking at. | The window refusal now applies only to payments nobody answered (`pending`). `expireOverdue()` expires only `pending` rows unless the new `expire_awaiting_review` config (off by default) is turned on. This reverses the v0.1 note that an expired payment can never be approved; it is deliberate, and the README says so. |
+| F-11 | Low | **`_` and `%` in panel search were LIKE wildcards.** Searching for a transfer reference containing `_` matched everything one character wide. | Search terms are escaped with an explicit `ESCAPE '!'` clause. |
+| F-12 | Low | **A failed audit write broke the payment flow.** The audit insert ran in-line, so a database hiccup on the log table could fail an approval. | Audit writes are wrapped in `try/catch` and reported through Laravel's exception handler instead. The `ManualPaymentAwaitingReview` event now fires before the audit row, so listeners hear about a payment even if the audit table is down. |
+
+Residual risk specific to the v0.2.1 additions, stated plainly:
+
+- **A rejected or expired reference stays used.** A customer who mistypes their transfer reference, gets rejected, and pays again with the same reference is refused. That is the safe direction (the reference is the anti-double-spend key) but support should know it.
+- **First-submitter griefing on receipt numbers.** Anyone who learns a payment's unguessable reference can attach any transfer reference to it first. The rate limit on the proof route (`proof_middleware`, default `['web', 'throttle:30,1']`) is the only brake.
+- **The status endpoint is unauthenticated.** Anyone holding the unguessable reference can read `status`, `amount` and `expires_at` — nothing else. It is rate limited the same way.
+- **Limits are in minor units whatever the currency**, and are enforced at creation only. Changing them later does not touch open payments.
+- **The CSV export carries PII** (names, phones, references) behind the panel ability. Formula injection is neutralised; who can open the file is still your Gate.
+- **The unique index can fail to build on existing data.** If `transfer_reference` already has duplicates, the migration refuses until they are cleaned up.
+
 ## What this audit did not cover
 
 - The host application: whether it marks the order paid, whether it calls `matchesAmount()`, whether it stores keys outside `.env`, whether its own routes leak.

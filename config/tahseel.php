@@ -218,9 +218,17 @@ return [
 
             'currency' => env('TAHSEEL_MANUAL_CURRENCY', 'EGP'),
 
-            // How long a reference stays valid. An expired payment cannot be
-            // approved, whatever the panel shows.
+            // How long a reference stays valid. An expired payment that never
+            // got a receipt cannot be approved, whatever the panel shows.
+            // A payment whose receipt already arrived can still be decided by
+            // a human after the window; see `expire_awaiting_review` below.
             'expires_after_minutes' => (int) env('TAHSEEL_MANUAL_EXPIRES', 1440),
+
+            // A payment with a receipt waiting on a human is not expired by
+            // `expireOverdue()` unless you say so. Off by default: the human
+            // can still approve it after the window, when they have read the
+            // receipt.
+            'expire_awaiting_review' => (bool) env('TAHSEEL_MANUAL_EXPIRE_REVIEW', false),
 
             // Everything below is off until you turn it on.
             'status' => ['enabled' => env('TAHSEEL_MANUAL_STATUS', false)],
