@@ -135,3 +135,5 @@ A Laravel package that starts payments on four Egyptian gateways, receives their
 - The gateways' own security. A gateway that signs callbacks with a weak secret, or accepts a forged one, is out of reach.
 - Physical access, a compromised server, or a compromised developer machine.
 - PCI DSS scope. Card data never reaches this package; it stays on the gateway's hosted page.
+
+Arabic version: [ar/threat-model.md](ar/threat-model.md)
