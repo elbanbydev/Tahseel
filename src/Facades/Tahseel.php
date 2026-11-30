@@ -15,7 +15,7 @@ use Tahseel\TahseelManager;
  * @method static Gateway gateway(?string $name = null)
  * @method static Gateway driver(?string $driver = null)
  * @method static PaymentSession createPayment(PaymentRequest $request, ?string $name = null)
- * @method static WebhookEvent verifyAndParseWebhook(array<string, mixed> $payload, array<string, mixed> $query = [], ?string $name = null)
+ * @method static WebhookEvent verifyAndParseWebhook(array<string, mixed> $payload, array<string, mixed> $query = [], array<string, mixed> $headers = [], ?string $name = null)
  * @method static string getDefaultDriver()
  *
  * @see TahseelManager

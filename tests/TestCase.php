@@ -34,6 +34,18 @@ abstract class TestCase extends Orchestra
             'redirection_url' => 'https://example.test/checkout/done',
             'timeout' => 10,
         ]);
+
+        $app['config']->set('tahseel.drivers.kashier', [
+            'base_url' => 'https://api.kashier.io',
+            'secret_key' => 'ksk_test_secret_123',
+            'api_key' => 'pk_test_kashier_api_key',
+            'merchant_id' => 'MID-TEST-001',
+            'allowed_methods' => 'card,wallet',
+            'currency' => 'EGP',
+            'notification_url' => 'https://example.test/tahseel/webhooks/kashier',
+            'redirection_url' => 'https://example.test/checkout/done',
+            'timeout' => 10,
+        ]);
     }
 
     /**

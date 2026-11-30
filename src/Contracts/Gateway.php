@@ -33,9 +33,10 @@ interface Gateway
      *
      * @param  array<string, mixed>  $payload  The decoded request body.
      * @param  array<string, mixed>  $query  The request query string (Paymob sends its HMAC there).
+     * @param  array<string, mixed>  $headers  The request headers (Kashier signs in a header). Values may be a string or a list of strings.
      *
      * @throws InvalidSignatureException
      * @throws InvalidWebhookException
      */
-    public function verifyAndParseWebhook(array $payload, array $query = []): WebhookEvent;
+    public function verifyAndParseWebhook(array $payload, array $query = [], array $headers = []): WebhookEvent;
 }

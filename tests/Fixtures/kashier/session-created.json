@@ -1,0 +1,10 @@
+{
+    "sessionId": "9ad06b17-755b-4e21-9774-aff3e2726ac9",
+    "sessionUrl": "https://payments.kashier.io/session/9ad06b17-755b-4e21-9774-aff3e2726ac9?mode=test",
+    "status": "CREATED",
+    "merchantId": "MID-TEST-001",
+    "order": "ORDER-1042",
+    "amount": "250.00",
+    "currency": "EGP",
+    "expireAt": "2026-11-30T01:00:00.000Z"
+}

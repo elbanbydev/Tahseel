@@ -62,6 +62,15 @@ final readonly class Money implements JsonSerializable
         return $this->minor === $other->minor && $this->currency === $other->currency;
     }
 
+    /**
+     * The amount in major units as a plain decimal string, e.g. "250.00".
+     * Gateways that take decimals get this instead of a float.
+     */
+    public function toDecimalString(): string
+    {
+        return sprintf('%d.%02d', intdiv($this->minor, 100), $this->minor % 100);
+    }
+
     public function format(): string
     {
         return number_format($this->toMajor(), 2, '.', ',').' '.$this->currency;

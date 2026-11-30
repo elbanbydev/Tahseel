@@ -4,6 +4,17 @@ All notable changes to Tahseel are documented here. This project follows [Semant
 
 ## [Unreleased]
 
+### Added
+
+- Kashier driver on the v3 payment sessions API: hosted checkout URL, HMAC-SHA256 webhook verification through `x-kashier-signature`, and redirect signature verification through `KashierSignature::verifyRedirect()`.
+- `Money::toDecimalString()` for gateways that take decimal amounts.
+- The `Gateway` contract takes request headers, because Kashier signs in a header while Paymob signs in the query string.
+- `PaymentSession::$clientSecret` is nullable, since a hosted session has no client secret.
+
+### Changed
+
+- `PaymentSession` puts `checkoutUrl` before `clientSecret`.
+
 ## [0.1.0] - 2026-11-30
 
 First release. Paymob only, intentions only.

@@ -10,6 +10,7 @@ use Tahseel\Contracts\IdempotencyStore;
 use Tahseel\Data\PaymentRequest;
 use Tahseel\Data\PaymentSession;
 use Tahseel\Data\WebhookEvent;
+use Tahseel\Gateways\Kashier\KashierGateway;
 use Tahseel\Gateways\Paymob\PaymobGateway;
 use Tahseel\Idempotency\CacheIdempotencyStore;
 use Tahseel\Idempotency\NullIdempotencyStore;
@@ -38,10 +39,11 @@ class TahseelManager extends Manager
     /**
      * @param  array<string, mixed>  $payload
      * @param  array<string, mixed>  $query
+     * @param  array<string, mixed>  $headers
      */
-    public function verifyAndParseWebhook(array $payload, array $query = [], ?string $name = null): WebhookEvent
+    public function verifyAndParseWebhook(array $payload, array $query = [], array $headers = [], ?string $name = null): WebhookEvent
     {
-        return $this->gateway($name)->verifyAndParseWebhook($payload, $query);
+        return $this->gateway($name)->verifyAndParseWebhook($payload, $query, $headers);
     }
 
     /**
@@ -57,6 +59,11 @@ class TahseelManager extends Manager
     protected function createPaymobDriver(): Gateway
     {
         return new PaymobGateway($this->configuration(PaymobGateway::NAME), $this->idempotencyStore());
+    }
+
+    protected function createKashierDriver(): Gateway
+    {
+        return new KashierGateway($this->configuration(KashierGateway::NAME), $this->idempotencyStore());
     }
 
     private function idempotencyStore(): IdempotencyStore

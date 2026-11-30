@@ -2,9 +2,18 @@
 
 A small, honest Laravel package for Egyptian payment gateways.
 
-Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. v0.1 ships a single driver: **Paymob**, built on the Intention API and the Unified Checkout redirect.
+Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Two drivers so far: **Paymob** (Intention API + Unified Checkout) and **Kashier** (v3 payment sessions).
 
-> **Status: v0.1.0, early.** Paymob card and wallet intentions work end to end. Refunds, voids, captures, saved cards, and other Egyptian gateways are **not** implemented yet. See [What v0.1 does not do](#what-v01-does-not-do) before you depend on it.
+> **Status: v0.1.0, early.** Paymob and Kashier card and wallet payments work end to end. Refunds, voids, captures and saved cards are **not** implemented on either, and Fawry is next. See [What is not supported yet](#what-is-not-supported-yet) before you depend on it.
+
+## Supported gateways
+
+| Gateway | Start a payment | Webhook verification | Notes |
+| --- | --- | --- | --- |
+| **Paymob** | `Tahseel::gateway('paymob')` - Intention API, Unified Checkout | HMAC-SHA512 over Paymob's 20 signed fields | Card, wallet and any other method you enable as an integration ID |
+| **Kashier** | `Tahseel::gateway('kashier')` - v3 payment sessions | HMAC-SHA256 in `x-kashier-signature` | Hosted page; card and wallet |
+| **Fawry** | not yet | - | Next driver |
+| **InstaPay**, **Vodafone Cash** | through Paymob, Kashier or Fawry wallet methods | - | Neither publishes a merchant API; see [InstaPay and Vodafone Cash](#instapay-and-vodafone-cash) |
 
 ## Why
 
@@ -70,6 +79,9 @@ PAYMOB_REDIRECTION_URL=https://your-app.test/checkout/done
 The secret key, public key and HMAC secret belong on the server. Only the public key is safe to expose.
 
 ## Starting a payment
+
+The examples below use Paymob. Every driver takes the same `PaymentRequest`; only the gateway name changes.
+
 
 ```php
 use Tahseel\Data\Customer;
@@ -149,14 +161,66 @@ Add the middleware in `config/tahseel.php`:
 ],
 ```
 
-## What v0.1 does not do
+
+## Kashier
+
+```dotenv
+KASHIER_BASE_URL=https://api.kashier.io          # test: https://test-api.kashier.io
+KASHIER_SECRET_KEY=ksk_test_...
+KASHIER_PAYMENT_API_KEY=pk_test_...
+KASHIER_MERCHANT_ID=MID-1234-567
+KASHIER_ALLOWED_METHODS=card,wallet
+KASHIER_WEBHOOK_URL=https://your-app.test/tahseel/webhooks/kashier
+KASHIER_REDIRECT_URL=https://your-app.test/checkout/done
+```
+
+```php
+$session = Tahseel::gateway('kashier')->createPayment($request);
+
+return redirect()->away($session->checkoutUrl);
+```
+
+Three Kashier details worth knowing:
+
+- **Amounts are decimal strings.** Kashier takes `"250.00"`, not piastres. Tahseel formats the integer amount into a decimal string, so a 19.99 EGP payment is sent as `"19.99"` and never becomes `19.989999`.
+- **The signature is in a header.** Kashier signs each webhook with HMAC-SHA256 keyed by your Payment API Key, over the keys it lists in the payload's own `signatureKeys` array, sorted and URL-encoded. Tahseel verifies `x-kashier-signature` before parsing anything.
+- **The redirect is signed too.** Every query parameter except `signature` and `mode`, in the order received:
+
+```php
+use Tahseel\Gateways\Kashier\KashierSignature;
+
+$query = $request->query();
+$isGenuine = KashierSignature::verifyRedirect($query, $query['signature'] ?? null, config('tahseel.drivers.kashier.api_key'));
+```
+
+Kashier's `api-key` header is the **Payment API Key**; `Authorization` takes the **Secret Key** raw, with no `Bearer` prefix. The two are not interchangeable, and each mode (test, live) has its own pair.
+
+## InstaPay and Vodafone Cash
+
+Neither has a public merchant API that a package can call:
+
+- **InstaPay** is run by Egyptian Banks Company. Merchant onboarding goes through your bank or an acquirer, and the wallet-to-wallet rails are not exposed as a documented HTTP API for third-party merchants.
+- **Vodafone Cash** merchant collections are the same story: access is through an aggregator or a bank, not a public developer API.
+
+So Tahseel does not ship a driver for either, and will not pretend to. What actually works today:
+
+| You want | Do this |
+| --- | --- |
+| Vodafone Cash / wallet payments | Paymob: enable the wallet integration and pass its integration ID in `PAYMOB_INTEGRATION_IDS`. Kashier: `KASHIER_ALLOWED_METHODS=card,wallet`. |
+| InstaPay | Ask Paymob or Kashier whether your account has InstaPay enabled, and use the integration ID or allowed method they give you. |
+
+If either company publishes a merchant API later, a driver is a `Tahseel\Contracts\Gateway` implementation away.
+
+## What is not supported yet
 
 Being explicit, so nobody discovers it in production:
 
 - **No refunds, voids or captures.** Paymob's refund and void APIs are not wrapped.
 - **No saved cards / card tokens.** The card-token callback uses a different HMAC field list and is not implemented.
 - **Only the POST "transaction processed" callback.** The GET "transaction response" callback is not parsed.
-- **One driver.** Fawry, PayTabs, Meeza and the rest are not here yet.
+- **No refunds or voids on Kashier either.** The v3 sessions API is read-only in Tahseel: create a session, verify the webhook, stop.
+- **Fawry is not implemented.** It is the next driver.
+- **Two drivers.** PayTabs, Geidea, Meeza and the rest are not here yet.
 - **Null handling in HMAC is a best guess.** Paymob does not document how it stringifies a `null` field. Tahseel treats `null` as an empty string, the PHP default. If a callback with a null signed field ever fails verification, capture the raw payload and check it against Paymob's HMAC troubleshooter.
 - **The intention API is not retried.** A network failure surfaces as a `GatewayException`; retry with the same idempotency key.
 

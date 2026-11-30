@@ -90,6 +90,30 @@ return [
             'idempotency_ttl' => (int) env('PAYMOB_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'kashier' => [
+            // Live: https://api.kashier.io, test: https://test-api.kashier.io.
+            'base_url' => env('KASHIER_BASE_URL', 'https://api.kashier.io'),
+
+            // Secret key (ksk_test_... / ksk_live_...), sent raw in Authorization.
+            'secret_key' => env('KASHIER_SECRET_KEY'),
+
+            // Payment API Key: the api-key header, and the key that signs webhooks.
+            'api_key' => env('KASHIER_PAYMENT_API_KEY'),
+
+            // Merchant ID shown in the dashboard, e.g. MID-1234-567.
+            'merchant_id' => env('KASHIER_MERCHANT_ID'),
+
+            // Which methods the hosted page offers: "card", "wallet", or "card,wallet".
+            'allowed_methods' => env('KASHIER_ALLOWED_METHODS', 'card,wallet'),
+
+            'currency' => env('KASHIER_CURRENCY', 'EGP'),
+            'notification_url' => env('KASHIER_WEBHOOK_URL'),
+            'redirection_url' => env('KASHIER_REDIRECT_URL'),
+
+            'timeout' => (int) env('KASHIER_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('KASHIER_IDEMPOTENCY_TTL', 86400),
+        ],
+
     ],
 
 ];

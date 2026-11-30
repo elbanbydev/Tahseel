@@ -1,8 +1,17 @@
 # تحصيل (Tahseel)
 
-باكدج Laravel صغير وواضح لبوابات الدفع المصرية. الإصدار 0.1 فيه درايفر واحد: **Paymob**، مبني على Intention API وتحويل Unified Checkout.
+باكدج Laravel صغير وواضح لبوابات الدفع المصرية. فيه لحد دلوقتي درايفرين: **Paymob** (Intention API مع Unified Checkout) و**Kashier** (Payment Sessions v3).
 
-> **الحالة: 0.1.0، بداية.** دفع الكارت والمحفظة على Paymob شغال من الأول للآخر. الاسترداد والإلغاء والكابتشر والكروت المحفوظة وباقي البوابات (فوري، PayTabs، ميزة...) **مش موجودة** لسه. اقرأ قسم [اللي مش موجود](#اللي-مش-موجود-في-01) قبل ما تعتمد عليه.
+> **الحالة: 0.1.0، بداية.** دفع الكارت والمحفظة على Paymob وKashier شغال من الأول للآخر. الاسترداد والإلغاء والكابتشر والكروت المحفوظة **مش موجودة** على الاتنين، وفوري هي الخطوة الجاية. اقرأ قسم [اللي مش موجود](#اللي-مش-موجود-في-01) قبل ما تعتمد عليه.
+
+## البوابات المدعومة
+
+| البوابة | بدء الدفع | التحقق من الـ webhook | ملاحظات |
+| --- | --- | --- | --- |
+| **Paymob** | `Tahseel::gateway('paymob')` — Intention API وUnified Checkout | HMAC-SHA512 على الـ 20 حقل الموقّعين | كارت ومحفظة وأي وسيلة تفعّلها كـ integration ID |
+| **Kashier** | `Tahseel::gateway('kashier')` — Payment Sessions v3 | HMAC-SHA256 في هيدر `x-kashier-signature` | صفحة دفع مستضافة، كارت ومحفظة |
+| **فوري** | لسه | - | الدرايفر الجاي |
+| **إنستاباي** و**فودافون كاش** | عن طريق محفظة Paymob أو Kashier أو فوري | - | مفيش API تجار معلن للاتنين، شوف القسم تحت |
 
 ## الفكرة
 
@@ -117,12 +126,63 @@ Event::listen(function (PaymentSucceeded $event) {
 
 `redirection_url` مجرد راحة للمشتري في المتصفح، مش موقّعة، وأي حد يقدر يفتحها. حالة الأوردر بتتغير من الـ webhook الموقّع بس.
 
+## Kashier
+
+```dotenv
+KASHIER_BASE_URL=https://api.kashier.io          # للتجربة: https://test-api.kashier.io
+KASHIER_SECRET_KEY=ksk_test_...
+KASHIER_PAYMENT_API_KEY=pk_test_...
+KASHIER_MERCHANT_ID=MID-1234-567
+KASHIER_ALLOWED_METHODS=card,wallet
+KASHIER_WEBHOOK_URL=https://your-app.test/tahseel/webhooks/kashier
+KASHIER_REDIRECT_URL=https://your-app.test/checkout/done
+```
+
+```php
+$session = Tahseel::gateway('kashier')->createPayment($request);
+
+return redirect()->away($session->checkoutUrl);
+```
+
+تلات تفاصيل مهمة في Kashier:
+
+- **المبالغ نصوص عشرية.** Kashier بياخد `"250.00"` مش قروش. الباكدج بيحوّل العدد الصحيح لنص عشري، فـ 19.99 جنيه تتبعت `"19.99"` ومش هتتحول لـ 19.989999.
+- **التوقيع في هيدر.** كل webhook موقّع HMAC-SHA256 بمفتاح Payment API Key، على الحقول اللي Kashier نفسه بيذكرها في `signatureKeys`، مرتبة ومُرمّزة. الباكدج بيتحقق من `x-kashier-signature` قبل ما يقرأ أي حاجة.
+- **الـ redirect موقّع كمان.** كل باراميتر في الـ query ما عدا `signature` و`mode`، بالترتيب اللي وصل بيه:
+
+```php
+use Tahseel\Gateways\Kashier\KashierSignature;
+
+$query = $request->query();
+$isGenuine = KashierSignature::verifyRedirect($query, $query['signature'] ?? null, config('tahseel.drivers.kashier.api_key'));
+```
+
+هيدر `api-key` في Kashier هو **Payment API Key**، و`Authorization` بياخد **Secret Key** زي ما هو من غير `Bearer`. الاتنين مش بدل بعض، ولكل مود (Test/Live) مفاتيحه.
+
+## إنستاباي وفودافون كاش
+
+مفيش API تجار معلن للاتنين:
+
+- **إنستاباي** تابع لشركة المدفوعات الوطنية، والانضمام بيتم عن طريق بنكك أو أكوايرر، ومفيش واجهة HTTP موثّقة للتجار.
+- **فودافون كاش** التحصيل التجاري بيتم عن طريق aggregator أو بنك، مش API مطوّرين معلن.
+
+عشان كده الباكدج مش بيطلّع درايفر وهمي للاتنين. اللي بيشتغل فعلاً:
+
+| عايز إيه | اعمل إيه |
+| --- | --- |
+| فودافون كاش / محافظ | Paymob: فعّل Wallet وحط الـ integration ID في `PAYMOB_INTEGRATION_IDS`. Kashier: `KASHIER_ALLOWED_METHODS=card,wallet`. |
+| إنستاباي | اسأل Paymob أو Kashier إذا كان مفعّل على حسابك، واستخدم الـ integration ID أو الوسيلة اللي يدوهالك. |
+
+لو أي شركة منهم نشرت API تجار، الدرايفر بيبقى تنفيذ لـ `Tahseel\Contracts\Gateway` وخلاص.
+
 ## اللي مش موجود في 0.1
 
 - **مفيش استرداد ولا إلغاء ولا capture.** واجهات Paymob دي مش مغلّفة.
 - **مفيش كروت محفوظة.** Card-token callback ليه قائمة حقول HMAC مختلفة ومش مدعوم.
 - **callback نوع POST بس.** رد GET (Transaction Response) مش بيتقرأ.
-- **درايفر واحد.** فوري وPayTabs وميزة لسه.
+- **مفيش استرداد ولا إلغاء على Kashier كمان.** الـ sessions API في الباكدج لإنشاء جلسة والتحقق من الـ webhook وبس.
+- **فوري لسه.** هي الدرايفر الجاي.
+- **درايفرين.** PayTabs وGeidea وميزة لسه.
 - **تعامل الـ null في الـ HMAC اجتهاد.** Paymob مش موضحة إزاي بتحوّل الـ `null` لنص. الباكدج بيعتبرها نص فاضي، وده سلوك PHP الافتراضي. لو callback فيه حقل null فشل في التحقق، سجّل الـ payload الخام وجرّبه على أداة HMAC بتاعتهم.
 - **مفيش إعادة محاولة لإنشاء الـ intention.** فشل الشبكة بيرجع `GatewayException`؛ أعد المحاولة بنفس مفتاح الـ idempotency.
 

@@ -35,10 +35,10 @@ it('lets an application register its own gateway', function () {
 
         public function createPayment(PaymentRequest $request): PaymentSession
         {
-            return new PaymentSession('fake', $request->reference, 'intent-1', null, 'secret', 'https://example.test/pay');
+            return new PaymentSession('fake', $request->reference, 'intent-1', null, 'https://example.test/pay', 'secret');
         }
 
-        public function verifyAndParseWebhook(array $payload, array $query = []): WebhookEvent
+        public function verifyAndParseWebhook(array $payload, array $query = [], array $headers = []): WebhookEvent
         {
             throw new RuntimeException('Not used in this test.');
         }

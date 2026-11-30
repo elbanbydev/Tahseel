@@ -18,8 +18,8 @@ final readonly class PaymentSession
         public string $reference,
         public string $intentionId,
         public ?string $orderId,
-        public string $clientSecret,
         public string $checkoutUrl,
+        public ?string $clientSecret = null,
         public array $raw = [],
     ) {}
 

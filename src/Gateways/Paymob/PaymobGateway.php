@@ -63,7 +63,7 @@ final class PaymobGateway implements Gateway
         return $session;
     }
 
-    public function verifyAndParseWebhook(array $payload, array $query = []): WebhookEvent
+    public function verifyAndParseWebhook(array $payload, array $query = [], array $headers = []): WebhookEvent
     {
         $secret = $this->string('hmac_secret');
 
@@ -155,8 +155,8 @@ final class PaymobGateway implements Gateway
             reference: $request->reference,
             intentionId: (string) ($data['id'] ?? ''),
             orderId: isset($data['intention_order_id']) ? (string) $data['intention_order_id'] : null,
-            clientSecret: $clientSecret,
             checkoutUrl: $this->checkoutUrl($publicKey, $clientSecret),
+            clientSecret: $clientSecret,
             raw: $data,
         );
     }

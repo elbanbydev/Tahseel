@@ -39,7 +39,7 @@ final readonly class WebhookController
         $name = is_string($name) && $name !== '' ? $name : $this->tahseel->getDefaultDriver();
 
         try {
-            $event = $this->tahseel->gateway($name)->verifyAndParseWebhook($request->all(), $request->query());
+            $event = $this->tahseel->gateway($name)->verifyAndParseWebhook($request->all(), $request->query(), $request->headers->all());
         } catch (InvalidSignatureException $exception) {
             return response()->json(['status' => 'rejected', 'message' => $exception->getMessage()], 401);
         } catch (InvalidWebhookException|GatewayException $exception) {
