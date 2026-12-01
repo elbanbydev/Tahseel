@@ -81,6 +81,27 @@ Residual risk specific to the v0.2.1 additions, stated plainly:
 - **The CSV export carries PII** (names, phones, references) behind the panel ability. Formula injection is neutralised; who can open the file is still your Gate.
 - **The unique index can fail to build on existing data.** If `transfer_reference` already has duplicates, the migration refuses until they are cleaned up.
 
+## State-transition review (logic pass)
+
+A dedicated review of every payment state transition across all five drivers ([state-transitions.md](state-transitions.md) is the full table) found seven more problems. All seven are fixed with tests in `tests/Feature/StateTransitionTest.php` and `tests/Feature/ManualRulesTest.php`.
+
+| # | Severity | Finding | Fix |
+| --- | --- | --- | --- |
+| L-01 | Critical | **A status change on the same transaction id was dropped as a replay.** The dedupe key was the transaction id alone. Paymob cash/wallet payments report pending then success on ONE transaction id; Fawry keeps one `fawryRefNumber` from NEW to PAID; Geidea keeps the PAY transaction id from initiated to success. In every case the success callback was answered `duplicate` and `PaymentSucceeded` never dispatched: money arrived and the application was never told. | The dedupe key now includes the normalised status: same transaction, same state, twice, is a replay; a new state is not. |
+| L-02 | High | **Fawry ordering never ran.** `paymentTime` is epoch milliseconds, which no date parser reads, so the stale check silently never applied to Fawry. | Epoch numbers are handled directly: 13 digits as milliseconds, 10-11 as seconds. |
+| L-03 | High | **Geidea ordering never ran.** Ordering used the order's `createdDate`, constant across its callbacks, so no Geidea callback could ever be older than another. | Geidea events now carry the signed per-callback `timeStamp` (day-first format, parsed as such). |
+| L-04 | High | **A Geidea refund callback read as a second success.** Geidea keeps the signed `status` at `Success` on a refund and puts `Refunded` in the unsigned `detailedStatus`, which the parser ignored, so `PaymentRefunded` never fired. | When the signed status is `Success`, a `detailedStatus` of refunded/voided now maps to refunded/voided. detailedStatus is unsigned, so it is trusted only in that direction; this is a documented residual risk below. |
+| L-05 | Medium | **Kashier called every unknown status `pending` and dispatched it.** `status` is a signed field, so an unknown value is genuinely new (a refund, a new Kashier state), and labelling it pending misstates the money. | Unknown signed statuses are refused with a 400, like Fawry and Geidea already did; refund/void status names are mapped per Kashier's docs (unverified live). |
+| L-06 | Medium | **A proof upload could resurrect an expired manual payment.** `submitProof` read and wrote the row without a lock, so an expiry landing while the screenshot uploaded was overwritten back to `awaiting_review` after `PaymentFailed` had already been dispatched. | Submission now holds the row lock and re-checks decidability under it; a refused upload is deleted from the disk. |
+| L-07 | Low | **A resubmitted screenshot orphaned the previous file.** | The replaced file is deleted after the new one saves. |
+
+Residual risk this pass added or restated, plainly:
+
+- **Geidea's `detailedStatus` is not signed.** Someone holding a captured genuine callback can replay it with the field flipped to `Refunded`. The signed per-callback timestamp keeps such a replay ordered after the real success, and dedupe keys differ by status so it dispatches once. It cannot turn a refund into a success. Applications that act on refunds should confirm through the Geidea API, which the package's refund call already does.
+- **A Paymob refund callback without `merchant_order_id`** orders by Paymob's order id while the success ordered by the merchant reference; the two never compare, so a late success after such a refund still dispatches.
+- **Timestamp ties** (two Paymob transactions created in the same second) both dispatch; Paymob gives no finer time.
+- **Kashier refund/void status names** come from Kashier's documentation, not a live callback.
+
 ## What this audit did not cover
 
 - The host application: whether it marks the order paid, whether it calls `matchesAmount()`, whether it stores keys outside `.env`, whether its own routes leak.

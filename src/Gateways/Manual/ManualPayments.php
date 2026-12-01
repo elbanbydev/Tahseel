@@ -9,6 +9,7 @@ use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tahseel\Data\Money;
 use Tahseel\Data\PaymentRequest;
@@ -121,12 +122,6 @@ final readonly class ManualPayments
     {
         $payment = $this->find($reference);
 
-        if (! $payment->isDecidable()) {
-            throw $payment->hasExpired()
-                ? ManualPaymentClosedException::expired($reference)
-                : ManualPaymentClosedException::forStatus($reference, $payment->status);
-        }
-
         // One transfer reference settles one payment. Compared in a normal form
         // (no padding, one space, upper case) so "ab 12" and "AB12 " are not two receipts.
         $transferReference = $transferReference !== null ? mb_strtoupper(trim((string) preg_replace('/\s+/u', ' ', $transferReference))) : '';
@@ -138,7 +133,7 @@ final readonly class ManualPayments
             throw DuplicateTransferReferenceException::forReceipt();
         }
 
-        $path = $payment->proof_path;
+        $path = null;
 
         if ($proof instanceof UploadedFile) {
             $stored = $proof->storeAs(
@@ -154,20 +149,62 @@ final readonly class ManualPayments
             $path = $stored;
         }
 
+        $previousPath = null;
+
         try {
-            $payment->forceFill([
-                'status' => ManualPaymentStatus::AwaitingReview->value,
-                'transfer_reference' => $transferReference === '' ? $payment->transfer_reference : $transferReference,
-                'proof_path' => $path,
-                'submitted_at' => CarbonImmutable::now(),
-            ])->save();
-        } catch (QueryException $exception) {
+            $payment = DB::transaction(function () use ($reference, $transferReference, $path, &$previousPath): ManualPayment {
+                // Lock the row: an expiry or a human decision that lands while the
+                // screenshot was uploading must win, or a settled payment comes
+                // back to life after the application was told it failed.
+                $payment = ManualPayment::query()->where('reference', $reference)->lockForUpdate()->first();
+
+                if (! $payment instanceof ManualPayment) {
+                    throw ManualPaymentNotFoundException::forReference($reference);
+                }
+
+                if (! $payment->isDecidable()) {
+                    throw $payment->hasExpired()
+                        ? ManualPaymentClosedException::expired($reference)
+                        : ManualPaymentClosedException::forStatus($reference, $payment->status);
+                }
+
+                if ($transferReference !== '' && ManualPayment::query()
+                    ->where('transfer_reference', $transferReference)
+                    ->where('id', '!=', $payment->id)
+                    ->exists()) {
+                    throw DuplicateTransferReferenceException::forReceipt();
+                }
+
+                $previousPath = $payment->proof_path;
+
+                $payment->forceFill([
+                    'status' => ManualPaymentStatus::AwaitingReview->value,
+                    'transfer_reference' => $transferReference === '' ? $payment->transfer_reference : $transferReference,
+                    'proof_path' => $path ?? $payment->proof_path,
+                    'submitted_at' => CarbonImmutable::now(),
+                ])->save();
+
+                return $payment;
+            });
+        } catch (Throwable $exception) {
+            // A refused proof leaves nothing behind: not on a duplicate
+            // reference, not on a closed payment.
+            if ($path !== null) {
+                Storage::disk($this->disk())->delete($path);
+            }
+
             // Two customers sent the same reference at the same moment: the unique index decides.
-            if ($transferReference !== '' && ManualPayment::query()->where('transfer_reference', $transferReference)->where('id', '!=', $payment->id)->exists()) {
+            if ($exception instanceof QueryException && $transferReference !== ''
+                && ManualPayment::query()->where('transfer_reference', $transferReference)->where('reference', '!=', $reference)->exists()) {
                 throw DuplicateTransferReferenceException::forReceipt();
             }
 
             throw $exception;
+        }
+
+        // A resubmitted screenshot replaces the old one; the old file goes.
+        if ($path !== null && $previousPath !== null && $previousPath !== $path) {
+            Storage::disk($this->disk())->delete($previousPath);
         }
 
         $payment->refresh();

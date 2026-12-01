@@ -507,7 +507,7 @@ The suite runs offline: HTTP is faked and callbacks are recorded fixtures. The H
 
 [docs/sandboxes.md](docs/sandboxes.md) records what each provider publishes about test accounts, test hosts and test card data, and says plainly which parts are still unverified.
 
-`tests/Feature/SecurityAttackTest.php` is the attack pass: forged and replayed callbacks, tampered amounts, cross-gateway payloads, hostile URLs, idempotency races, panel authorization and uploads. The threat model it works from is [docs/threat-model.md](docs/threat-model.md), and what it found, what held and what risk remains is [docs/security-audit.md](docs/security-audit.md). Run it with `vendor/bin/pest --filter=SecurityAttackTest`.
+`tests/Feature/SecurityAttackTest.php` is the attack pass: forged and replayed callbacks, tampered amounts, cross-gateway payloads, hostile URLs, idempotency races, panel authorization and uploads. The threat model it works from is [docs/threat-model.md](docs/threat-model.md), and what it found, what held and what risk remains is [docs/security-audit.md](docs/security-audit.md). Run it with `vendor/bin/pest --filter=SecurityAttackTest`. [docs/state-transitions.md](docs/state-transitions.md) is the state-transition table: every state a payment can pass through per driver, and what happens on late, repeated, out-of-order and contradictory callbacks.
 
 ## Credits
 

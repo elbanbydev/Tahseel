@@ -163,3 +163,30 @@ it('still raises the payment event when the audit write fails', function () {
 
     Event::assertDispatched(PaymentSucceeded::class);
 });
+
+it('stores no upload for a submission that arrives after the window closed', function () {
+    Storage::fake('local');
+
+    $payment = ruleRequest('ORDER-1', '250.00', 'vodafone_cash');
+    $payment->forceFill(['expires_at' => now()->subMinute()])->save();
+
+    expect(fn () => app(ManualPayments::class)->submitProof($payment->reference, '555', UploadedFile::fake()->image('p.png')))
+        ->toThrow(ManualPaymentClosedException::class)
+        ->and($payment->refresh()->status)->toBe(ManualPaymentStatus::Pending);
+
+    expect(Storage::disk('local')->allFiles('tahseel/proofs/'.$payment->reference))->toBe([]);
+});
+
+it('deletes the replaced screenshot when a customer submits a new one', function () {
+    Storage::fake('local');
+
+    $payment = ruleRequest('ORDER-1', '250.00', 'vodafone_cash');
+    app(ManualPayments::class)->submitProof($payment->reference, '555', UploadedFile::fake()->image('first.png'));
+    $old = $payment->refresh()->proof_path;
+
+    app(ManualPayments::class)->submitProof($payment->reference, '555', UploadedFile::fake()->image('second.png'));
+
+    expect($payment->refresh()->proof_path)->not->toBe($old)
+        ->and(Storage::disk('local')->exists($old))->toBeFalse()
+        ->and(Storage::disk('local')->exists($payment->proof_path))->toBeTrue();
+});

@@ -208,10 +208,20 @@ final class KashierGateway implements Gateway, SupportsRefunds, SupportsVoids
      */
     private function toEvent(array $data): WebhookEvent
     {
-        $status = match (strtoupper((string) ($data['status'] ?? ''))) {
+        // Kashier signs `status` (it is in its signatureKeys), so a value we do
+        // not recognise is genuinely unknown, never tampered: refuse it rather
+        // than dispatch an event that lies about the money.
+        $raw = strtoupper((string) ($data['status'] ?? ''));
+
+        $status = match ($raw) {
             'SUCCESS' => PaymentStatus::Succeeded,
-            'FAILURE', 'FAILED', 'DECLINED' => PaymentStatus::Failed,
-            default => PaymentStatus::Pending,
+            'FAILURE', 'FAILED', 'DECLINED', 'CANCELLED', 'CANCELED', 'EXPIRED' => PaymentStatus::Failed,
+            'PENDING', 'AUTHORIZED', 'AUTHORISED' => PaymentStatus::Pending,
+            // Refund and void statuses are inferred from Kashier's docs, not
+            // verified against a live callback.
+            'REFUNDED', 'PARTIALLY_REFUNDED', 'REFUND' => PaymentStatus::Refunded,
+            'VOIDED', 'VOID' => PaymentStatus::Voided,
+            default => throw InvalidWebhookException::unsupportedType(self::NAME, $raw !== '' ? $raw : 'unknown'),
         };
 
         $currency = is_string($data['currency'] ?? null) ? $data['currency'] : ($this->string('currency') ?? 'EGP');
@@ -225,8 +235,8 @@ final class KashierGateway implements Gateway, SupportsRefunds, SupportsVoids
             amount: Money::of((string) ($data['amount'] ?? '0'), $currency),
             success: $status === PaymentStatus::Succeeded,
             pending: $status === PaymentStatus::Pending,
-            refunded: false,
-            voided: false,
+            refunded: $status === PaymentStatus::Refunded,
+            voided: $status === PaymentStatus::Voided,
             pan: null,
             createdAt: is_string($data['creationDate'] ?? null) ? $data['creationDate'] : null,
             raw: $data,

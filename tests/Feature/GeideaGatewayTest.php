@@ -146,7 +146,7 @@ it('verifies and normalises a signed success callback', function () {
         ->and($event->reference)->toBe('ORDER-1042')
         ->and($event->amount->minor)->toBe(25000)
         ->and($event->amount->currency)->toBe('EGP')
-        ->and($event->createdAt)->toBe('2026-11-30T02:25:00.0000000');
+        ->and($event->createdAt)->toBe('30/11/2026 02:25:00');
 });
 
 it('treats a success status with a failing response code as failed', function () {

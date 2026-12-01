@@ -4,9 +4,18 @@ All notable changes to Tahseel are documented here. This project follows [Semant
 
 ## [Unreleased] - local review pass (not pushed)
 
-Hardening from an offline security review of the v0.2.1 additions. Not a release yet.
+Hardening from an offline security review of the v0.2.1 additions, plus a dedicated review of every payment state transition across all five drivers. Not a release yet.
 
-### Fixed
+### Fixed (state-transition review)
+
+- **A status change on the same transaction id is no longer dropped as a replay.** Paymob reports pending then success on one transaction id, Fawry keeps one `fawryRefNumber` from NEW to PAID, Geidea keeps the PAY transaction id throughout; in each case the success callback was answered `duplicate` and `PaymentSucceeded` never dispatched. The dedupe key now includes the normalised status.
+- **Fawry out-of-order protection now runs**: `paymentTime` is epoch milliseconds and is read as such (a date parser cannot read it, so the stale check silently never applied).
+- **Geidea out-of-order protection now runs**: events carry the signed per-callback `timeStamp` instead of the order's constant `createdDate`.
+- **A Geidea refund callback now raises `PaymentRefunded`** instead of reading as a second success (Geidea keeps the signed status at `Success` and puts `Refunded` in `detailedStatus`, per its sample callbacks; `detailedStatus` is unsigned and trusted only in that direction).
+- **Kashier refuses a signed status it does not know** with a 400 instead of dispatching it as pending, and maps documented refund/void status names.
+- Manual driver: proof submission now holds the row lock and re-checks under it, so an expiry landing during the upload wins (previously the payment came back to `awaiting_review` after `PaymentFailed` was dispatched). A refused upload is deleted from the disk, and a resubmitted screenshot deletes the file it replaces.
+
+### Fixed (v0.2.1 additions review)
 
 - Manual driver: a transfer reference is now normalised (trimmed, inner whitespace collapsed, uppercased) before the duplicate check and storage, so `TRX 12`, `trx12` and ` TRX12 ` count as the same reference.
 - Manual driver: the duplicate-reference check now runs before the proof upload is stored, so a refused proof leaves no orphan file on the disk.

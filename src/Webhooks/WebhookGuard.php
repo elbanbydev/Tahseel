@@ -96,8 +96,28 @@ final readonly class WebhookGuard
             return null;
         }
 
+        $raw = trim($event->createdAt);
+
+        // Epoch numbers defeat a date parser. Thirteen digits is milliseconds
+        // (Fawry's paymentTime), ten or eleven is seconds.
+        if (preg_match('/^\d{10,}$/', $raw) === 1) {
+            $epoch = (int) $raw;
+
+            return $epoch >= 100_000_000_000 ? intdiv($epoch, 1000) : $epoch;
+        }
+
+        // Geidea signs a day-first callback time ("30/11/2026 02:25:00") that
+        // the generic parser reads as month-first and rejects.
+        if (preg_match('/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}$/', $raw) === 1) {
+            try {
+                return CarbonImmutable::createFromFormat('d/m/Y H:i:s', $raw)->getTimestamp();
+            } catch (Throwable) {
+                return null;
+            }
+        }
+
         try {
-            return CarbonImmutable::parse($event->createdAt)->getTimestamp();
+            return CarbonImmutable::parse($raw)->getTimestamp();
         } catch (Throwable) {
             return null;
         }
@@ -108,7 +128,10 @@ final readonly class WebhookGuard
         $transaction = trim($event->transactionId);
 
         if ($transaction !== '') {
-            return $event->gateway.':tx:'.$transaction;
+            // The status is part of the key: the same transaction reporting a
+            // NEW state (pending, then paid, then refunded) is not a replay.
+            // Only the same state arriving again is.
+            return $event->gateway.':tx:'.$transaction.':'.$event->status->value;
         }
 
         return $event->gateway.':payload:'.sha1((string) json_encode($event->raw));

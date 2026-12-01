@@ -264,8 +264,29 @@ final class GeideaGateway implements Gateway, SupportsRefunds
         $responseCode = $order['responseCode'] ?? $payload['responseCode'] ?? null;
         $status = $this->status($order, $responseCode);
 
+        // Geidea's signed `status` stays "Success" on a refund callback; the
+        // detail lives in `detailedStatus` (per Geidea's sample callbacks, not
+        // verified live). detailedStatus is NOT a signed field, so this is a
+        // documented trust decision, recorded in the security audit.
+        if ($status === PaymentStatus::Succeeded) {
+            $detail = strtoupper((string) ($order['detailedStatus'] ?? ''));
+
+            $status = match ($detail) {
+                'REFUNDED', 'PARTIALLY_REFUNDED', 'PARTIALLYREFUNDED' => PaymentStatus::Refunded,
+                'VOIDED' => PaymentStatus::Voided,
+                default => $status,
+            };
+        }
+
         $currency = is_string($order['currency'] ?? null) ? $order['currency'] : ($this->string('currency') ?? 'EGP');
         $amount = $order['totalAmount'] ?? $order['amount'] ?? '0';
+
+        // `timeStamp` is the signed per-callback time; `createdDate` is the
+        // order's creation time, constant across its callbacks, so it can
+        // never order them.
+        $createdAt = isset($order['timeStamp']) && is_scalar($order['timeStamp'])
+            ? (string) $order['timeStamp']
+            : (isset($order['createdDate']) && is_scalar($order['createdDate']) ? (string) $order['createdDate'] : null);
 
         return new WebhookEvent(
             gateway: self::NAME,
@@ -279,7 +300,7 @@ final class GeideaGateway implements Gateway, SupportsRefunds
             refunded: $status === PaymentStatus::Refunded,
             voided: $status === PaymentStatus::Voided,
             pan: null,
-            createdAt: isset($order['createdDate']) && is_scalar($order['createdDate']) ? (string) $order['createdDate'] : null,
+            createdAt: $createdAt,
             raw: $payload,
         );
     }
