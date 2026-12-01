@@ -428,6 +428,7 @@ What the driver refuses on purpose:
 
 - **An amount from the request.** Approval ignores `amount`, `amount_minor`, `currency` and `status`; the stored row is the only source.
 - **A second decision.** Approving twice raises one event. Approving a rejected payment is refused with a message. So is approving an expired payment that never got a receipt; a payment whose receipt already arrived can still be decided after the window, because a human has the proof in hand.
+- **A locked door with no key.** A rejected or expired payment can be reopened by a human (`ManualPayments::reopen` or the panel's Reopen button), so a mistyped reference or a receipt number a stranger attached first does not lock the real customer out. An approved payment is final: reversing one is a refund, which the manual driver does not do.
 - **A public receipt.** Uploads land on the configured private disk (`local` by default) and are served only through the panel, only to someone who passes the ability.
 - **A fake webhook.** `verifyAndParseWebhook()` on this driver throws: there is no gateway here to trust, and pretending otherwise would be the hole.
 

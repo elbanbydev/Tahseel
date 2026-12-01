@@ -134,6 +134,8 @@ final class TahseelServiceProvider extends ServiceProvider
                     ->where('reference', '[A-Za-z0-9\-]+')->name('approve');
                 Route::post('{reference}/reject', [ManualPanelController::class, 'reject'])
                     ->where('reference', '[A-Za-z0-9\-]+')->name('reject');
+                Route::post('{reference}/reopen', [ManualPanelController::class, 'reopen'])
+                    ->where('reference', '[A-Za-z0-9\-]+')->name('reopen');
                 Route::get('{reference}/proof', [ManualPanelController::class, 'proof'])
                     ->where('reference', '[A-Za-z0-9\-]+')->name('proof');
             });

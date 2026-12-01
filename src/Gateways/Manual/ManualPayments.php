@@ -18,6 +18,7 @@ use Tahseel\Enums\ManualPaymentStatus;
 use Tahseel\Enums\PaymentStatus;
 use Tahseel\Events\ManualPaymentAwaitingReview;
 use Tahseel\Events\PaymentFailed;
+use Tahseel\Events\PaymentPending;
 use Tahseel\Events\PaymentSucceeded;
 use Tahseel\Events\WebhookReceived;
 use Tahseel\Exceptions\ConfigurationException;
@@ -231,6 +232,90 @@ final readonly class ManualPayments
     public function reject(string $reference, string $by, ?string $note = null): array
     {
         return $this->decide($reference, ManualPaymentStatus::Rejected, $by, $note);
+    }
+
+    /**
+     * Give a rejected or expired payment back to a human: a mistyped transfer
+     * reference, a receipt number a stranger attached first, a decision made
+     * too fast. An approved payment can never come back this way: the money
+     * was confirmed, and reversing that is a refund, which the manual driver
+     * does not do.
+     *
+     * @return array{payment: ManualPayment, changed: bool}
+     */
+    public function reopen(string $reference, string $by, ?string $note = null): array
+    {
+        /** @var array{payment: ManualPayment, changed: bool} $result */
+        $result = DB::transaction(function () use ($reference): array {
+            $payment = ManualPayment::query()->where('reference', $reference)->lockForUpdate()->first();
+
+            if (! $payment instanceof ManualPayment) {
+                throw ManualPaymentNotFoundException::forReference($reference);
+            }
+
+            if ($payment->status->isOpen() || $payment->status === ManualPaymentStatus::Approved) {
+                throw ManualPaymentClosedException::forStatus($reference, $payment->status);
+            }
+
+            $ttl = max(1, (int) ($this->config['expires_after_minutes'] ?? 1440));
+
+            // Back to the state the row itself supports: a payment with proof
+            // waits on a human again; one without starts a fresh window.
+            $hasProof = $payment->submitted_at !== null
+                || $payment->transfer_reference !== null
+                || $payment->proof_path !== null;
+
+            $payment->forceFill([
+                'status' => ($hasProof ? ManualPaymentStatus::AwaitingReview : ManualPaymentStatus::Pending)->value,
+                'expires_at' => CarbonImmutable::now()->addMinutes($ttl),
+                'decided_at' => null,
+                'decided_by' => null,
+                'decision_note' => null,
+            ])->save();
+
+            return ['payment' => $payment, 'changed' => true];
+        });
+
+        if ($result['changed']) {
+            // The application hears about the reopening first: it may have
+            // marked the order failed and needs to un-fail it.
+            $this->announceReopen($result['payment']);
+            $this->audit($reference, 'reopened', $by, $note === null ? null : ['note' => mb_substr($note, 0, 500)]);
+        }
+
+        return $result;
+    }
+
+    /**
+     * A reopened payment is pending again; the application hears it through
+     * the same event a gateway's pending callback raises.
+     */
+    private function announceReopen(ManualPayment $payment): void
+    {
+        $event = new WebhookEvent(
+            gateway: ManualGateway::NAME,
+            status: PaymentStatus::Pending,
+            transactionId: $payment->reference,
+            orderId: $payment->reference,
+            reference: $payment->merchant_reference,
+            amount: new Money($payment->amount_minor, $payment->currency),
+            success: false,
+            pending: true,
+            refunded: false,
+            voided: false,
+            createdAt: CarbonImmutable::now()->toIso8601String(),
+            raw: [
+                'reference' => $payment->reference,
+                'method' => $payment->method,
+                'merchant_reference' => $payment->merchant_reference,
+                'amount_minor' => $payment->amount_minor,
+                'currency' => $payment->currency,
+                'reopened' => true,
+            ],
+        );
+
+        $this->events->dispatch(new WebhookReceived($event));
+        $this->events->dispatch(new PaymentPending($event));
     }
 
     /**

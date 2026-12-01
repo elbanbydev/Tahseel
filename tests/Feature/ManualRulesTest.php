@@ -12,12 +12,14 @@ use Tahseel\Data\Money;
 use Tahseel\Data\PaymentRequest;
 use Tahseel\Enums\ManualPaymentStatus;
 use Tahseel\Events\PaymentFailed;
+use Tahseel\Events\PaymentPending;
 use Tahseel\Events\PaymentSucceeded;
 use Tahseel\Exceptions\DuplicateTransferReferenceException;
 use Tahseel\Exceptions\InvalidPaymentRequestException;
 use Tahseel\Exceptions\ManualPaymentClosedException;
 use Tahseel\Facades\Tahseel;
 use Tahseel\Gateways\Manual\ManualPayments;
+use Tahseel\Http\Middleware\AuthorizeManualPanel;
 use Tahseel\Models\ManualPayment;
 use Tahseel\Support\InstaPayLink;
 
@@ -189,4 +191,70 @@ it('deletes the replaced screenshot when a customer submits a new one', function
     expect($payment->refresh()->proof_path)->not->toBe($old)
         ->and(Storage::disk('local')->exists($old))->toBeFalse()
         ->and(Storage::disk('local')->exists($payment->proof_path))->toBeTrue();
+});
+
+it('reopens a rejected payment with its proof back to review, and the application hears it', function () {
+    config()->set('tahseel.drivers.manual.audit.enabled', true);
+    Event::fake([PaymentPending::class, PaymentSucceeded::class]);
+
+    $payment = ruleRequest('ORDER-1', '250.00', 'vodafone_cash');
+    app(ManualPayments::class)->submitProof($payment->reference, 'R-9');
+    app(ManualPayments::class)->reject($payment->reference, 'user:1');
+
+    $result = app(ManualPayments::class)->reopen($payment->reference, 'user:1', 'customer sent the right receipt');
+
+    expect($result['changed'])->toBeTrue()
+        ->and($result['payment']->status)->toBe(ManualPaymentStatus::AwaitingReview)
+        ->and($result['payment']->transfer_reference)->toBe('R-9')
+        ->and($result['payment']->decided_at)->toBeNull();
+
+    Event::assertDispatchedTimes(PaymentPending::class, 1);
+
+    expect(DB::table('tahseel_manual_events')->where('payment_reference', $payment->reference)->where('event', 'reopened')->exists())->toBeTrue();
+
+    app(ManualPayments::class)->approve($payment->reference, 'user:2');
+    Event::assertDispatchedTimes(PaymentSucceeded::class, 1);
+});
+
+it('reopens an expired payment with a fresh window', function () {
+    $payment = ruleRequest('ORDER-1', '250.00', 'vodafone_cash');
+    app(ManualPayments::class)->expire($payment->reference);
+
+    $result = app(ManualPayments::class)->reopen($payment->reference, 'user:1');
+
+    expect($result['payment']->status)->toBe(ManualPaymentStatus::Pending)
+        ->and($result['payment']->expires_at->isFuture())->toBeTrue();
+});
+
+it('never reopens an approved payment', function () {
+    $payment = ruleRequest('ORDER-1', '250.00', 'vodafone_cash');
+    app(ManualPayments::class)->approve($payment->reference, 'user:1');
+
+    expect(fn () => app(ManualPayments::class)->reopen($payment->reference, 'user:1'))
+        ->toThrow(ManualPaymentClosedException::class);
+});
+
+it('lets the panel approve a payment whose receipt arrived before the window closed', function () {
+    $this->withoutMiddleware(AuthorizeManualPanel::class);
+
+    $payment = ruleRequest('ORDER-1', '250.00', 'vodafone_cash');
+    app(ManualPayments::class)->submitProof($payment->reference, 'R-7');
+    $payment->forceFill(['expires_at' => now()->subMinute()])->save();
+
+    $this->post(route('tahseel.manual.panel.approve', ['reference' => $payment->reference]))
+        ->assertRedirect();
+
+    expect($payment->refresh()->status)->toBe(ManualPaymentStatus::Approved);
+});
+
+it('reopens a rejected payment from the panel', function () {
+    $this->withoutMiddleware(AuthorizeManualPanel::class);
+
+    $payment = ruleRequest('ORDER-1', '250.00', 'vodafone_cash');
+    app(ManualPayments::class)->reject($payment->reference, 'user:1');
+
+    $this->post(route('tahseel.manual.panel.reopen', ['reference' => $payment->reference]), ['note' => 'second look'])
+        ->assertRedirect();
+
+    expect($payment->refresh()->status)->toBe(ManualPaymentStatus::Pending);
 });

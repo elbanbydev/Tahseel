@@ -160,6 +160,28 @@ final readonly class ManualPanelController
         return $this->decide($request, $reference, false);
     }
 
+    public function reopen(Request $request, string $reference): RedirectResponse
+    {
+        $validated = $request->validate([
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $note = is_string($validated['note'] ?? null) ? $validated['note'] : null;
+        $by = 'user:'.(string) ($request->user()?->getAuthIdentifier() ?? 'unknown');
+
+        try {
+            $result = $this->payments->reopen($reference, $by, $note);
+        } catch (ManualPaymentNotFoundException) {
+            abort(404);
+        } catch (ManualPaymentClosedException $exception) {
+            return back()->withErrors(['tahseel' => $exception->getMessage()]);
+        }
+
+        return back()->with('tahseel', $result['changed']
+            ? 'Payment reopened; it is waiting again.'
+            : 'Nothing changed.');
+    }
+
     public function proof(string $reference): StreamedResponse
     {
         try {

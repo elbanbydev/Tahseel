@@ -15,6 +15,14 @@ Hardening from an offline security review of the v0.2.1 additions, plus a dedica
 - **Kashier refuses a signed status it does not know** with a 400 instead of dispatching it as pending, and maps documented refund/void status names.
 - Manual driver: proof submission now holds the row lock and re-checks under it, so an expiry landing during the upload wins (previously the payment came back to `awaiting_review` after `PaymentFailed` was dispatched). A refused upload is deleted from the disk, and a resubmitted screenshot deletes the file it replaces.
 
+### Added
+
+- Manual driver: a rejected or expired payment can be **reopened** by a human (`ManualPayments::reopen`, panel Reopen button). One with proof goes back to review, one without starts a fresh window, the audit trail records it, and the application hears `PaymentPending` so it can un-fail the order. Approved payments stay final.
+
+### Fixed (state-transition review, continued)
+
+- The panel now shows Approve/Reject for an `awaiting_review` payment whose window closed (the backend has allowed that decision since the review pass; the view hid the buttons).
+
 ### Fixed (v0.2.1 additions review)
 
 - Manual driver: a transfer reference is now normalised (trimmed, inner whitespace collapsed, uppercased) before the duplicate check and storage, so `TRX 12`, `trx12` and ` TRX12 ` count as the same reference.

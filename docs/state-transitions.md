@@ -56,3 +56,4 @@ The signed `status` decides first: `Success` needs `responseCode` `000` or it is
 - A payment whose proof already arrived can be decided after its window; one nobody answered is closed by `tahseel:manual:expire`.
 - A resubmitted screenshot replaces the old file, which is deleted.
 - A partial or wrong transfer amount is a human decision: the package never compares the transferred amount, because it cannot see the transfer. The panel shows the expected amount next to the receipt.
+- **Reopen is the recovery path.** A rejected or expired payment can be reopened by a human (`ManualPayments::reopen`, or the panel's Reopen button): one with proof goes back to `awaiting_review`, one without starts a fresh window, the trail records it (`reopened`), and the application hears `PaymentPending` so it can un-fail the order. **Approved is final**: the money was confirmed, and reversing that is a refund, which the manual driver does not do.

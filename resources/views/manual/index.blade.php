@@ -99,7 +99,8 @@
                     @endif
                 </td>
                 <td>
-                    @if ($payment->status->isOpen() && ! $payment->hasExpired())
+                    @if ($payment->status->value === 'awaiting_review' || ($payment->status->isOpen() && ! $payment->hasExpired()))
+                        {{-- A payment with a receipt in hand can be decided however late; one nobody answered cannot, once its window closed. --}}
                         <form method="POST" action="{{ route('tahseel.manual.panel.approve', ['reference' => $payment->reference]) }}">
                             @csrf
                             <input type="text" name="note" maxlength="500" placeholder="note (optional)">
@@ -111,6 +112,14 @@
                         </form>
                     @else
                         <span class="muted">{{ $payment->decided_at?->toDayDateTimeString() ?? '—' }}</span>
+                        @if ($payment->status->value !== 'approved')
+                            {{-- Approved is final: the money was confirmed. Rejected or expired can go back to a human. --}}
+                            <form method="POST" action="{{ route('tahseel.manual.panel.reopen', ['reference' => $payment->reference]) }}">
+                                @csrf
+                                <input type="text" name="note" maxlength="500" placeholder="why reopen? (optional)">
+                                <button type="submit">Reopen</button>
+                            </form>
+                        @endif
                     @endif
                 </td>
             </tr>
