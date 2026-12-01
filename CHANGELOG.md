@@ -2,9 +2,9 @@
 
 All notable changes to Tahseel are documented here. This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased] - local review pass (not pushed)
+## [0.2.2] - 2026-12-01 (experimental pre-release)
 
-Hardening from an offline security review of the v0.2.1 additions, plus a dedicated review of every payment state transition across all five drivers. Not a release yet.
+Hardening from an offline security review of the v0.2.1 additions, plus a dedicated review of every payment state transition across all five drivers. **v0.2.1 had a real bug: the webhook dedupe key did not include the payment status, so the success callback was dropped as a "duplicate" for every gateway that reuses one transaction id (Fawry, and Paymob cash/wallet). Upgrade from v0.2.1.**
 
 ### Fixed (state-transition review)
 
