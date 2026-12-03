@@ -495,6 +495,26 @@ Refunds, voids and captures are separate optional contracts. Implement `Supports
 
 ## Testing
 
+### Testing your own checkout with `Tahseel::fake()`
+
+Your application's tests should not need gateway credentials or a network. `Tahseel::fake()` swaps every driver for a recording stand-in: `createPayment` answers with a session on a clearly fake URL, refunds, voids and captures answer success, and every call is recorded for assertions.
+
+```php
+use Tahseel\Facades\Tahseel;
+
+it('starts a Paymob payment for a new order', function () {
+    $fake = Tahseel::fake();
+
+    $this->post('/checkout', ['cart' => 'ORDER-77'])->assertRedirect();
+
+    $fake->assertCreated('paymob', fn ($request) => $request->reference === 'ORDER-77');
+});
+```
+
+The fake deliberately refuses to parse webhooks: only the real driver can verify a real signature. Test your webhook handling by posting a recorded fixture to the webhook route, like `tests/Feature/WebhookTest.php` does.
+
+### The package's own suite
+
 ```bash
 composer test        # Pest
 composer analyse     # Larastan, level 8, over src

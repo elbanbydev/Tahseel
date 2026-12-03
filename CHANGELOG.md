@@ -15,6 +15,7 @@ All notable changes to Tahseel are documented here. This project follows [Semant
 
 ### Added (continued)
 
+- `Tahseel::fake()` for a merchant's own tests: swaps every driver for a recording stand-in (no credentials, no network), with `assertCreated` / `assertRefunded` / `assertVoided` / `assertCaptured` / `assertNothingCreated`. It refuses to parse webhooks on purpose: only a real driver can verify a signature.
 - A troubleshooting guide ([docs/troubleshooting.md](docs/troubleshooting.md), and [docs/ar/troubleshooting.md](docs/ar/troubleshooting.md)) built from the problems this package has actually met: the v0.2.1 dedupe bug, declined Paymob sandbox cards, panel gating, expired-with-receipt payments, volatile idempotency stores and upgrade notes.
 - `tahseel:check` now also warns (without failing) about: a gateway base/callback URL that is not HTTPS, `APP_URL` over plain HTTP in production (callbacks would arrive unencrypted), the idempotency store sitting on a volatile cache driver (`array`/`null`, so a retried request could open a second payment), and manual receipts configured onto the `public` disk.
 

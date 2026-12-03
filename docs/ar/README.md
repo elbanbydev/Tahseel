@@ -451,6 +451,26 @@ Tahseel::extend('fawry', fn ($app) => new FawryGateway($app['config']['tahseel.d
 
 ## الاختبارات
 
+### اختبار الـ checkout بتاعك بـ `Tahseel::fake()`
+
+اختبارات تطبيقك مش محتاجة مفاتيح بوابات ولا شبكة. `Tahseel::fake()` بيستبدل كل درايفر ببديل بيسجّل: `createPayment` بيرد بجلسة على رابط fake واضح، والاسترداد والإلغاء والـ capture بيردّوا نجاح، وكل نداء بيتسجّل عشان التأكيدات.
+
+```php
+use Tahseel\Facades\Tahseel;
+
+it('starts a Paymob payment for a new order', function () {
+    $fake = Tahseel::fake();
+
+    $this->post('/checkout', ['cart' => 'ORDER-77'])->assertRedirect();
+
+    $fake->assertCreated('paymob', fn ($request) => $request->reference === 'ORDER-77');
+});
+```
+
+البديل بيرفض يقرأ الـ webhooks بالقصد: الدرايفر الحقيقي بس هو اللي يقدر يتحقق من توقيع حقيقي. اختبر معالجة الـ webhooks عندك بإرسال fixture مسجّل على راوت الـ webhook، زي ما بيعمل `tests/Feature/WebhookTest.php`.
+
+### اختبارات الباكدج نفسه
+
 ```bash
 composer test        # Pest
 composer analyse     # Larastan level 8 على src
