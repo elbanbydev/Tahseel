@@ -1,5 +1,9 @@
 # Tahseel (تحصيل)
 
+[![CI](https://github.com/elbanbydev/Tahseel/actions/workflows/ci.yml/badge.svg)](https://github.com/elbanbydev/Tahseel/actions/workflows/ci.yml)
+[![Packagist](https://img.shields.io/packagist/v/elbanbydev/tahseel)](https://packagist.org/packages/elbanbydev/tahseel)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
+
 A small, honest Laravel package for Egyptian payment gateways.
 
 بالعربي: [docs/ar/README.md](docs/ar/README.md) · [البداية السريعة](docs/ar/quickstart.md)

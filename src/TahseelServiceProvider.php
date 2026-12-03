@@ -8,6 +8,7 @@ use Illuminate\Cache\CacheManager;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Foundation\Console\AboutCommand;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Tahseel\Console\CheckCommand;
@@ -57,6 +58,17 @@ final class TahseelServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
+            if (class_exists(AboutCommand::class)) {
+                AboutCommand::add('Tahseel', static function (): array {
+                    $config = app(ConfigRepository::class);
+
+                    return [
+                        'Default gateway' => $config->get('tahseel.default', 'paymob'),
+                        'Webhooks' => (bool) $config->get('tahseel.webhooks.enabled', true) ? 'enabled' : 'disabled',
+                    ];
+                });
+            }
+
             $this->publishes([
                 __DIR__.'/../config/tahseel.php' => $this->app->configPath('tahseel.php'),
             ], 'tahseel-config');
