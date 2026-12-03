@@ -110,7 +110,9 @@ final readonly class WebhookGuard
         // the generic parser reads as month-first and rejects.
         if (preg_match('/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}$/', $raw) === 1) {
             try {
-                return CarbonImmutable::createFromFormat('d/m/Y H:i:s', $raw)->getTimestamp();
+                $parsed = CarbonImmutable::createFromFormat('d/m/Y H:i:s', $raw);
+
+                return $parsed instanceof CarbonImmutable ? $parsed->getTimestamp() : null;
             } catch (Throwable) {
                 return null;
             }
@@ -162,6 +164,8 @@ final readonly class WebhookGuard
      */
     private function ttl(array $config): int
     {
-        return (int) ($config['dedupe_ttl'] ?? 172800);
+        $ttl = $config['dedupe_ttl'] ?? 172800;
+
+        return is_numeric($ttl) ? (int) $ttl : 172800;
     }
 }

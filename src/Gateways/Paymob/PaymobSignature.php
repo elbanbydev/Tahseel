@@ -137,12 +137,24 @@ final class PaymobSignature
             unset($transaction['order']);
         }
 
+        return self::verify(self::nest($transaction), is_string($hmac) ? $hmac : null, $secret);
+    }
+
+    /**
+     * Turn Paymob's flat dot keys ("data.message") into a nested array, the
+     * shape verify() walks.
+     *
+     * @param  array<string, mixed>  $transaction
+     * @return array<string, mixed>
+     */
+    private static function nest(array $transaction): array
+    {
         $nested = [];
 
         foreach ($transaction as $key => $value) {
             $cursor = &$nested;
 
-            foreach (explode('.', $key) as $segment) {
+            foreach (explode('.', (string) $key) as $segment) {
                 if (isset($cursor[$segment]) && ! is_array($cursor[$segment])) {
                     $cursor[$segment] = [];
                 }
@@ -154,7 +166,7 @@ final class PaymobSignature
             unset($cursor);
         }
 
-        return self::verify($nested, is_string($hmac) ? $hmac : null, $secret);
+        return $nested;
     }
 
     /**

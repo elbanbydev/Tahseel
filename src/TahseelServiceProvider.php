@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tahseel;
 
+use Illuminate\Cache\CacheManager;
+use Illuminate\Contracts\Config\Repository as ConfigRepository;
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -31,19 +34,22 @@ final class TahseelServiceProvider extends ServiceProvider
         $this->app->alias(TahseelManager::class, 'tahseel');
 
         $this->app->singleton(IdempotencyStore::class, static function (Application $app): IdempotencyStore {
-            if (! (bool) $app['config']->get('tahseel.idempotency.enabled', true)) {
+            $config = $app->make(ConfigRepository::class);
+
+            if (! (bool) $config->get('tahseel.idempotency.enabled', true)) {
                 return new NullIdempotencyStore;
             }
 
-            $store = $app['config']->get('tahseel.idempotency.store');
-            $cache = is_string($store) && $store !== '' ? $app['cache']->store($store) : $app['cache']->store();
+            $store = $config->get('tahseel.idempotency.store');
+            $manager = $app->make(CacheManager::class);
+            $cache = is_string($store) && $store !== '' ? $manager->store($store) : $manager->store();
 
             return new CacheIdempotencyStore($cache);
         });
 
         $this->app->singleton(ManualPayments::class, static fn (Application $app): ManualPayments => new ManualPayments(
-            $app['events'],
-            (array) $app['config']->get('tahseel.drivers.manual', []),
+            $app->make(Dispatcher::class),
+            (array) $app->make(ConfigRepository::class)->get('tahseel.drivers.manual', []),
         ));
     }
 
@@ -89,7 +95,7 @@ final class TahseelServiceProvider extends ServiceProvider
      */
     private function registerManualRoutes(): void
     {
-        $config = (array) $this->app['config']->get('tahseel.drivers.manual', []);
+        $config = (array) $this->app->make(ConfigRepository::class)->get('tahseel.drivers.manual', []);
 
         if (! (bool) ($config['enabled'] ?? true)) {
             return;
@@ -148,12 +154,12 @@ final class TahseelServiceProvider extends ServiceProvider
 
     private function registerWebhookRoute(): void
     {
-        if (! (bool) $this->app['config']->get('tahseel.webhooks.enabled', true)) {
+        if (! (bool) $this->app->make(ConfigRepository::class)->get('tahseel.webhooks.enabled', true)) {
             return;
         }
 
-        $path = (string) $this->app['config']->get('tahseel.webhooks.path', 'tahseel/webhooks/{gateway}');
-        $middleware = $this->app['config']->get('tahseel.webhooks.middleware', []);
+        $path = (string) $this->app->make(ConfigRepository::class)->get('tahseel.webhooks.path', 'tahseel/webhooks/{gateway}');
+        $middleware = $this->app->make(ConfigRepository::class)->get('tahseel.webhooks.middleware', []);
 
         Route::post($path, WebhookController::class)
             ->middleware(is_array($middleware) ? $middleware : [])

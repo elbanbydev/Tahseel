@@ -13,6 +13,10 @@ All notable changes to Tahseel are documented here. This project follows [Semant
 
 - The README status line still named v0.2.1 after v0.2.2 shipped (English and Arabic).
 
+### Changed
+
+- Static analysis now runs at PHPStan level 8 (was 6): the service provider resolves config, cache and events through their contracts instead of array access on the container, the smoke command no longer blind-casts mixed option values, the webhook guard's clock parsing checks the parser's result before reading it, and the dedupe TTL tolerates a non-numeric config value by falling back to the default instead of casting it.
+
 ## [0.2.2] - 2026-12-01 (experimental pre-release)
 
 Hardening from an offline security review of the v0.2.1 additions, plus a dedicated review of every payment state transition across all five drivers. **v0.2.1 had a real bug: the webhook dedupe key did not include the payment status, so the success callback was dropped as a "duplicate" for every gateway that reuses one transaction id (Fawry, and Paymob cash/wallet). Upgrade from v0.2.1.**
