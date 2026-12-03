@@ -10,7 +10,7 @@ A small, honest Laravel package for payment gateways, wherever they are.
 
 New here? Start with the [quickstart](docs/quickstart.md).
 
-Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Ten drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks), **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks) and **PayPal** (Orders v2 + `verify-webhook-signature`). Another, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers and PayPal are fixture-tested only, no live account has run them yet.
+Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Eleven drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks), **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks), **PayPal** (Orders v2 + `verify-webhook-signature`) and **Stripe** (Checkout Sessions + the documented `Stripe-Signature` HMAC). Another, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers, PayPal and Stripe are fixture-tested only, no live account has run them yet.
 
 > **Status: v0.2.2, EXPERIMENTAL pre-release. Do not take real money through it yet.**
 >
@@ -33,6 +33,7 @@ Tahseel gives you one clean API for starting a payment, verifying the gateway's 
 | **HyperPay** | `Tahseel::gateway('hyperpay')` - server-to-server checkout + payment widget | AES-256-GCM encrypted body; the GCM tag is the signature | refund, amount required | not documented | Saudi Arabia and the Gulf; mada, cards; fixture-tested only, no live run yet |
 | **Checkout.com** | `Tahseel::gateway('checkoutcom')` - Hosted Payments Page | HMAC-SHA256 (hex) over the raw body in `Cko-Signature` | refund accepted async (202), completed by the `payment_refunded` webhook | not documented | MENA and worldwide; fixture-tested only, no live run yet |
 | **PayPal** | `Tahseel::gateway('paypal')` - Orders v2, approve-link redirect | PayPal's own `verify-webhook-signature` endpoint decides | refund, full or partial, addressed by the capture id | required second call after approval, full amount only | International; no EGP support; fixture-tested only, no live run yet |
+| **Stripe** | `Tahseel::gateway('stripe')` - hosted Checkout Sessions | HMAC-SHA256 of `{t}.{raw body}` in `Stripe-Signature`, constant-time, 5-minute replay tolerance | refund, full or partial, addressed by the payment intent id | not implemented | International; no merchant accounts in Egypt or most of the Gulf; fixture-tested only, no live run yet |
 | **Manual** (Vodafone Cash, InstaPay) | `Tahseel::gateway('manual')` - a reference, a transfer to your wallet, a human decision | none: a human confirms in the panel | not applicable | not applicable | No merchant API to call; the panel stays closed until you name a Gate ability |
 | **Wallets, BNPL, Meeza, InstaPay** | through Paymob, Kashier or Geidea methods | - | - | - | None publishes a merchant API of its own; see [Wallets, BNPL, Meeza and InstaPay](#wallets-bnpl-meeza-and-instapay) |
 
@@ -273,6 +274,7 @@ $result->succeeded();   // true, false, or false while pending
 | HyperPay | full or partial, amount required | not implemented | the HyperPay payment id |
 | Checkout.com | full or partial; accepted async, pending until the webhook | not implemented | the Checkout.com payment id |
 | PayPal | full (empty body) or partial, decimal-string amount | not implemented | the PayPal capture id, not the order id |
+| Stripe | full or partial, minor-unit amount | not implemented | the Stripe payment intent id |
 
 The details that bite:
 
@@ -525,6 +527,31 @@ Four PayPal details worth knowing:
 - **No EGP, no Gulf currencies.** PayPal's supported-currency list is 24 currencies (USD, EUR, GBP and similar); Egyptian and Gulf merchants charge in a supported currency and PayPal converts into the account balance. For local EGP collection the Egyptian drivers remain the answer.
 
 A refund addresses the capture id, not the order id; an empty amount refunds whatever is left, an amount is a partial refund. Fixture-tested only, no live PayPal account has run it yet.
+
+## Stripe
+
+Stripe joins as the second international driver, on hosted Checkout Sessions: you create a session, redirect the customer to Stripe's page, and webhooks settle the state.
+
+```dotenv
+STRIPE_SECRET_KEY=sk_live_...                        # sk_test_... on the test side, same host
+STRIPE_WEBHOOK_SECRET=whsec_...                      # the endpoint you create in the Dashboard
+STRIPE_SUCCESS_URL=https://your-app.test/checkout/done
+```
+
+```php
+$session = Tahseel::gateway('stripe')->createPayment($request);
+
+return redirect()->away($session->checkoutUrl);
+```
+
+Four Stripe details worth knowing:
+
+- **The signature recipe is public, and Tahseel follows it to the letter.** `Stripe-Signature` carries `t=` plus one or more `v1=` signatures; the expected value is HMAC-SHA-256 of `{t}.{raw body}` keyed by the endpoint's `whsec_` secret, compared in constant time. Other schemes are discarded (v0 is Stripe's documented test-only scheme, so ignoring it is the documented downgrade protection), and a signed timestamp older than five minutes is rejected as a replay.
+- **A completed session is not always money.** `checkout.session.completed` fires for async methods before the funds move; Tahseel reads the documented `payment_status` and reports pending unless it is `paid`.
+- **Amounts are minor units again.** `25000` is 250.00 USD, sent as an integer - the same convention as the Egyptian drivers.
+- **Availability is the real limit.** Stripe merchant accounts are not available in Egypt or most of the Gulf (the UAE is the exception on stripe.com/global). The driver serves the package's international audience; Egyptian merchants keep the local drivers.
+
+A refund addresses the payment intent id; an omitted amount refunds whatever is left, an amount is a partial refund in minor units. Fixture-tested only, no live Stripe account has run it yet.
 
 ## Manual payments: Vodafone Cash and InstaPay
 
