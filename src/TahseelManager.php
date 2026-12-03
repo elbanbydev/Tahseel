@@ -18,6 +18,7 @@ use Tahseel\Data\RefundRequest;
 use Tahseel\Data\VoidRequest;
 use Tahseel\Data\WebhookEvent;
 use Tahseel\Exceptions\UnsupportedOperationException;
+use Tahseel\Gateways\CheckoutCom\CheckoutComGateway;
 use Tahseel\Gateways\Fawry\FawryGateway;
 use Tahseel\Gateways\Geidea\GeideaGateway;
 use Tahseel\Gateways\HyperPay\HyperPayGateway;
@@ -144,6 +145,11 @@ class TahseelManager extends Manager
     protected function createHyperpayDriver(): Gateway
     {
         return new HyperPayGateway($this->configuration(HyperPayGateway::NAME), $this->idempotencyStore());
+    }
+
+    protected function createCheckoutcomDriver(): Gateway
+    {
+        return new CheckoutComGateway($this->configuration(CheckoutComGateway::NAME), $this->idempotencyStore());
     }
 
     protected function createManualDriver(): Gateway

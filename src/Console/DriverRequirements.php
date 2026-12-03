@@ -22,6 +22,7 @@ final class DriverRequirements
         'myfatoorah' => ['api_key', 'webhook_secret'],
         'tap' => ['secret_key'],
         'hyperpay' => ['entity_id', 'access_token', 'webhook_secret'],
+        'checkoutcom' => ['secret_key', 'webhook_secret'],
     ];
 
     /**
@@ -59,6 +60,10 @@ final class DriverRequirements
             'entity_id' => 'HYPERPAY_ENTITY_ID',
             'access_token' => 'HYPERPAY_ACCESS_TOKEN',
             'webhook_secret' => 'HYPERPAY_WEBHOOK_SECRET',
+        ],
+        'checkoutcom' => [
+            'secret_key' => 'CHECKOUTCOM_SECRET_KEY',
+            'webhook_secret' => 'CHECKOUTCOM_WEBHOOK_SECRET',
         ],
     ];
 
