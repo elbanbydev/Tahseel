@@ -13,6 +13,10 @@ All notable changes to Tahseel are documented here. This project follows [Semant
 
 - The README status line still named v0.2.1 after v0.2.2 shipped (English and Arabic).
 
+### Added (continued)
+
+- `tahseel:check` now also warns (without failing) about: a gateway base/callback URL that is not HTTPS, `APP_URL` over plain HTTP in production (callbacks would arrive unencrypted), the idempotency store sitting on a volatile cache driver (`array`/`null`, so a retried request could open a second payment), and manual receipts configured onto the `public` disk.
+
 ### Changed
 
 - Static analysis now runs at PHPStan level 8 (was 6): the service provider resolves config, cache and events through their contracts instead of array access on the container, the smoke command no longer blind-casts mixed option values, the webhook guard's clock parsing checks the parser's result before reading it, and the dedupe TTL tolerates a non-numeric config value by falling back to the default instead of casting it.
