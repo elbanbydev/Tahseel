@@ -2,6 +2,17 @@
 
 All notable changes to Tahseel are documented here. This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- The manual review panel now speaks Arabic: it follows the app's locale, and `TAHSEEL_MANUAL_PANEL_LOCALE=ar` forces an Arabic, right-to-left panel (headings, buttons, statuses and decision messages). Wording lives in publishable lang files (`tahseel-lang`).
+- Issue templates (bug report, gateway-behaviour correction) and a pull-request template on GitHub.
+
+### Fixed
+
+- The README status line still named v0.2.1 after v0.2.2 shipped (English and Arabic).
+
 ## [0.2.2] - 2026-12-01 (experimental pre-release)
 
 Hardening from an offline security review of the v0.2.1 additions, plus a dedicated review of every payment state transition across all five drivers. **v0.2.1 had a real bug: the webhook dedupe key did not include the payment status, so the success callback was dropped as a "duplicate" for every gateway that reuses one transaction id (Fawry, and Paymob cash/wallet). Upgrade from v0.2.1.**

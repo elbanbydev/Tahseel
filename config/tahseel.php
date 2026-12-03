@@ -255,6 +255,9 @@ return [
                 // Extras, each off until you turn it on.
                 'search' => env('TAHSEEL_MANUAL_PANEL_SEARCH', false),
                 'export' => env('TAHSEEL_MANUAL_PANEL_EXPORT', false),
+                // Panel language: null follows the app's locale; set
+                // TAHSEEL_MANUAL_PANEL_LOCALE=ar for an Arabic (RTL) panel.
+                'locale' => env('TAHSEEL_MANUAL_PANEL_LOCALE'),
             ],
         ],
 

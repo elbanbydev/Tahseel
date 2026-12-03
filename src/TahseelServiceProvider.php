@@ -62,6 +62,10 @@ final class TahseelServiceProvider extends ServiceProvider
                 __DIR__.'/../resources/views' => $this->app->resourcePath('views/vendor/tahseel'),
             ], 'tahseel-views');
 
+            $this->publishes([
+                __DIR__.'/../resources/lang' => $this->app->langPath('vendor/tahseel'),
+            ], 'tahseel-lang');
+
             $this->commands([
                 CheckCommand::class,
                 SmokeCommand::class,
@@ -71,6 +75,7 @@ final class TahseelServiceProvider extends ServiceProvider
 
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'tahseel');
+        $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'tahseel');
 
         $this->registerWebhookRoute();
         $this->registerManualRoutes();
