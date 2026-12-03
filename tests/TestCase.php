@@ -148,6 +148,15 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
+        $app['config']->set('tahseel.drivers.paystack', [
+            'base_url' => 'https://api.paystack.co',
+            'secret_key' => 'sk_test_paystack_secret',
+            'webhook_secret' => 'whsec_test_paystack_signing_secret',
+            'webhook_tolerance' => 300,
+            'callback_url' => 'https://example.test/checkout/done',
+            'timeout' => 10,
+        ]);
+
         $app['config']->set('tahseel.drivers.geidea', [
             'base_url' => 'https://api.merchant.geidea.net',
             'checkout_url' => 'https://www.merchant.geidea.net/hpp/checkout/?{sessionId}',

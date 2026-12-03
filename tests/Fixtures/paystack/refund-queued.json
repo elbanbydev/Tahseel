@@ -1,0 +1,12 @@
+{
+  "status": true,
+  "message": "Refund has been queued for processing",
+  "data": {
+    "id": 9874521,
+    "transaction": 4099260516,
+    "amount": 2500000,
+    "currency": "NGN",
+    "status": "pending",
+    "createdAt": "2026-12-03T19:20:05.000Z"
+  }
+}

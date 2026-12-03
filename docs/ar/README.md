@@ -1,7 +1,7 @@
 # تحصيل (Tahseel)
 
 باكدج Laravel صغير وواضح لبوابات الدفع، في مصر والخليج وأي مكان. **جديد هنا؟ ابدأ من [البداية السريعة](quickstart.md).**
- فيه لحد دلوقتي عشر درايفرات لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، **Geidea** (جلسات دفع على صفحتهم المستضافة)، **MyFatoorah** (روابط دفع الفواتير + webhook v2 موقّع)، **Tap** (صفحة دفع مستضافة + webhook بتوقيع `hashstring`)، **HyperPay** (ودجت COPYandPAY + webhook متشفّر AES-256-GCM)، **Checkout.com** (صفحة دفع مستضافة + webhook بتوقيع `Cko-Signature`)، **PayPal** (Orders v2 + تحقق `verify-webhook-signature`) و**Stripe** (Checkout Sessions + توقيع HMAC الموثّق في `Stripe-Signature`). ودرايفر حداشر، **manual**، بيغطي الحاجة اللي مفيش محفظة بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة. الدرايفرات الخليجية وPayPal وStripe متجربين على بيانات مسجلة بس لحد دلوقتي، لسه ماتشغلوش على حساب حقيقي.
+ فيه لحد دلوقتي حداشر درايفر لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، **Geidea** (جلسات دفع على صفحتهم المستضافة)، **MyFatoorah** (روابط دفع الفواتير + webhook v2 موقّع)، **Tap** (صفحة دفع مستضافة + webhook بتوقيع `hashstring`)، **HyperPay** (ودجت COPYandPAY + webhook متشفّر AES-256-GCM)، **Checkout.com** (صفحة دفع مستضافة + webhook بتوقيع `Cko-Signature`)، **PayPal** (Orders v2 + تحقق `verify-webhook-signature`) و**Stripe** (Checkout Sessions + توقيع HMAC الموثّق في `Stripe-Signature`) و**Paystack** (صفحة دفع مستضافة لنيجيريا وغانا وجنوب أفريقيا وكينيا + نظامَي توقيع webhook موثّقين). ودرايفر اتناشر، **manual**، بيغطي الحاجة اللي مفيش محفظة بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة. الدرايفرات الخليجية وPayPal وStripe وPaystack متجربين على بيانات مسجلة بس لحد دلوقتي، لسه ماتشغلوش على حساب حقيقي.
 
 > **الحالة: 0.2.2، نسخة تجريبية (EXPERIMENTAL). ماتستلمش فلوس حقيقية بيها لسه.**
 >
@@ -25,6 +25,7 @@
 | **Checkout.com** | `Tahseel::gateway('checkoutcom')` — صفحة دفع مستضافة | HMAC-SHA256 (hex) على الجسم الخام في هيدر `Cko-Signature` | استرداد بيتقبّل آسنكرونياً (202) وبيكمّل مع webhook `payment_refunded` | مش موثّق | الشرق الأوسط والعالم؛ متجرب على بيانات مسجلة بس لسه |
 | **PayPal** | `Tahseel::gateway('paypal')` — Orders v2 وتحويل على رابط الموافقة | التحقق بيتم عبر endpoint باي بال نفسها `verify-webhook-signature` | استرداد كامل أو جزئي، بيتوجّه بـ capture id | خطوة تانية إجبارية بعد الموافقة، بالمبلغ كامل بس | دولي؛ مش بيدعم الجنيه المصري؛ متجرب على بيانات مسجلة بس لسه |
 | **Stripe** | `Tahseel::gateway('stripe')` — صفحة Checkout مستضافة | HMAC-SHA256 على `{t}.{الجسم الخام}` في هيدر `Stripe-Signature`، مقارنة ثابتة الزمن، وسماحية ٥ دقايق ضد الإعادة | استرداد كامل أو جزئي، بيتوجّه بـ payment intent id | مش مدعوم | دولي؛ مفيش حسابات تجار في مصر ولا معظم الخليج؛ متجرب على بيانات مسجلة بس لسه |
+| **Paystack** | `Tahseel::gateway('paystack')` — صفحة دفع مستضافة | نظامان موثّقان: `Paystack-Signature` (HMAC-SHA-512 على `{t}.{الجسم الخام}` بسر `whsec_` وسماحية ٣٠٠ ثانية ضد الإعادة) والقديم `x-paystack-signature` (HMAC-SHA-512 على الجسم الخام بمفتاح السر) | استرداد بيتحط في طابور آسنكرونياً، pending لحد webhook `refund.processed` | تحقق من السيرفر بعد الرجوع بـ `verifyTransactionStatus()` | نيجيريا وغانا وجنوب أفريقيا وكينيا؛ NGN/GHS/ZAR/KES/USD؛ متجرب على بيانات مسجلة بس لسه |
 | **يدوي** (فودافون كاش، إنستاباي) | `Tahseel::gateway('manual')` — مرجع، تحويل على محفظتك، وقرار من حد من فريقك | مفيش: التأكيد من اللوحة | مش منطبق | مش منطبق | مفيش API تجار تكلّمه؛ واللوحة مقفولة لحد ما تحدد Gate ability |
 | **محافظ وتقسيط وميزة وإنستاباي** | عن طريق وسائل Paymob أو Kashier أو Geidea | - | - | - | مفيش API تجار معلن لأي منهم، شوف القسم تحت |
 
@@ -232,6 +233,7 @@ $result->succeeded();
 | Checkout.com | كامل أو جزئي؛ بيتقبّل آسنكرونياً ويفضل pending لحد الـ webhook | مش مدعوم | الـ payment id بتاع Checkout.com |
 | PayPal | كامل (بودي فاضي) أو جزئي، المبلغ نص عشري | مش مدعوم | الـ capture id بتاع باي بال، مش الـ order id |
 | Stripe | كامل أو جزئي، المبلغ بأصغر وحدة | مش مدعوم | الـ payment intent id بتاع Stripe |
+| Paystack | كامل أو جزئي، المبلغ بأصغر وحدة؛ بيتحط في طابور، pending لحد الـ webhook | مش مدعوم | الـ transaction reference |
 
 التفاصيل اللي بتوجع:
 
@@ -505,6 +507,31 @@ return redirect()->away($session->checkoutUrl);
 - **التوفر هو الحد الحقيقي.** حسابات التجار في Stripe مش متاحة في مصر ولا معظم الخليج (الإمارات هي الاستثناء على stripe.com/global). الدرايفر بيخدم جمهور الباكدج الدولي؛ والتاجر المصري ليه الدرايفرات المحلية.
 
 الاسترداد بيتوجّه بـ payment intent id؛ والمبلغ الفاضي بيرجع اللي فاضل كله، والمبلغ المحدد استرداد جزئي بأصغر وحدة. متجرب على بيانات مسجلة بس، مفيش حساب Stripe حقيقي شغّال لسه.
+
+## Paystack
+
+Paystack هو تالت درايفر دولي وأول درايفر أفريقي متخصص في الباكدج: صفحة دفع مستضافة لنيجيريا وغانا وجنوب أفريقيا وكينيا (NGN وGHS وZAR وKES، وUSD لبعض الحسابات).
+
+```dotenv
+PAYSTACK_SECRET_KEY=sk_live_...                      # sk_test_... للتجربة، نفس الـ host
+PAYSTACK_WEBHOOK_SECRET=whsec_...                    # من Developers -> API configuration
+PAYSTACK_CALLBACK_URL=https://your-app.test/checkout/done
+```
+
+```php
+$session = Tahseel::gateway('paystack')->createPayment($request);
+
+return redirect()->away($session->checkoutUrl);
+```
+
+أربع تفاصيل مهمة في Paystack:
+
+- **الإيميل مطلب الـ API مش طلبنا.** `POST /transaction/initialize` محتاج إيميل العميل، فالدرايفر بيرفض الطلب من غيره بدل ما الـ API هو اللي يرفضه.
+- **نظامَي توقيع موثّقين، والاتنين مدعومين.** الهيدر الحالي `Paystack-Signature` فيه `t=` وقيم `v1=`؛ القيمة المتوقعة HMAC-SHA-512 على `{t}.{الجسم الخام}` بسر التوقيع (`whsec_`) من لوحة التحكم، مع سماحية ٣٠٠ ثانية الموثّقة ضد الإعادة. والـ webhooks اللي لسه بتوصل بالهيدر القديم `x-paystack-signature` (HMAC-SHA-512 صافي على الجسم الخام بمفتاح السر) بتتحقق بمفتاح السر.
+- **المرجع هو المقبض.** التحقق بعد الرجوع بيتم بـ `GET /transaction/verify/{reference}`، متاح بـ `verifyTransactionStatus()`، والاسترداد بيتوجّه بنفس المرجع.
+- **الاسترداد طابور مش حكم.** `POST /refund` بيرد 200 والاسترداد pending؛ الفلوس بتتسوّى لما webhook `refund.processed` (أو `refund.failed`) يوصل، فالدرايفر بيرجع Pending والـ webhook هو اللي بيقلب الحالة.
+
+المبالغ بأصغر وحدة برضه، `2500000` يعني 25,000.00 نايرا. متجرب على بيانات مسجلة بس، مفيش حساب Paystack حقيقي شغّال لسه.
 
 ## الدفع اليدوي: فودافون كاش وإنستاباي
 

@@ -28,6 +28,7 @@ use Tahseel\Gateways\Manual\ManualPayments;
 use Tahseel\Gateways\MyFatoorah\MyFatoorahGateway;
 use Tahseel\Gateways\Paymob\PaymobGateway;
 use Tahseel\Gateways\PayPal\PayPalGateway;
+use Tahseel\Gateways\Paystack\PaystackGateway;
 use Tahseel\Gateways\Stripe\StripeGateway;
 use Tahseel\Gateways\Tap\TapGateway;
 
@@ -162,6 +163,11 @@ class TahseelManager extends Manager
     protected function createStripeDriver(): Gateway
     {
         return new StripeGateway($this->configuration(StripeGateway::NAME), $this->idempotencyStore());
+    }
+
+    protected function createPaystackDriver(): Gateway
+    {
+        return new PaystackGateway($this->configuration(PaystackGateway::NAME), $this->idempotencyStore());
     }
 
     protected function createManualDriver(): Gateway
