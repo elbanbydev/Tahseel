@@ -1,0 +1,11 @@
+{
+  "merchantAccount": "TestMerchantECOM",
+  "paymentPspReference": "7914073381342284",
+  "pspReference": "8814073381342285",
+  "reference": "ORDER-6112",
+  "amount": {
+    "currency": "EUR",
+    "value": 1130
+  },
+  "status": "received"
+}

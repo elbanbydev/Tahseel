@@ -1,7 +1,7 @@
 # تحصيل (Tahseel)
 
 باكدج Laravel صغير وواضح لبوابات الدفع، في مصر والخليج وأي مكان. **جديد هنا؟ ابدأ من [البداية السريعة](quickstart.md).**
- فيه لحد دلوقتي خمستاشر درايفر لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، **Geidea** (جلسات دفع على صفحتهم المستضافة)، **MyFatoorah** (روابط دفع الفواتير + webhook v2 موقّع)، **Tap** (صفحة دفع مستضافة + webhook بتوقيع `hashstring`)، **HyperPay** (ودجت COPYandPAY + webhook متشفّر AES-256-GCM)، **Checkout.com** (صفحة دفع مستضافة + webhook بتوقيع `Cko-Signature`)، **PayPal** (Orders v2 + تحقق `verify-webhook-signature`) و**Stripe** (Checkout Sessions + توقيع HMAC الموثّق في `Stripe-Signature`) و**Paystack** (صفحة دفع مستضافة لنيجيريا وغانا وجنوب أفريقيا وكينيا + نظامَي توقيع webhook موثّقين) و**Moyasar** (كروت سعودية ومدى وApple/Samsung Pay وSTC Pay على API واحد + webhooks بتوكن مشترك) و**Razorpay** (روابط دفع مستضافة للهند + HMAC-SHA-256 في كل حاجة) و**Mercado Pago** (صفحات Checkout Pro المستضافة لأمريكا اللاتينية + إشعارات موقّعة بالمانيفست) و**Mollie** (صفحة دفع مستضافة لأوروبا: iDEAL وBancontact وSEPA وKlarna وكروت وأكتر + webhooks مش موقّعة عمد، التحقق فيها بالجلب). ودرايفر سطاشر، **manual**، بيغطي الحاجة اللي مفيش محفظة بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة. الدرايفرات الخليجية وPayPal وStripe وPaystack وMoyasar وRazorpay وMercado Pago وMollie متجربين على بيانات مسجلة بس لحد دلوقتي، لسه ماتشغلوش على حساب حقيقي.
+ فيه لحد دلوقتي سطاشر درايفر لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، **Geidea** (جلسات دفع على صفحتهم المستضافة)، **MyFatoorah** (روابط دفع الفواتير + webhook v2 موقّع)، **Tap** (صفحة دفع مستضافة + webhook بتوقيع `hashstring`)، **HyperPay** (ودجت COPYandPAY + webhook متشفّر AES-256-GCM)، **Checkout.com** (صفحة دفع مستضافة + webhook بتوقيع `Cko-Signature`)، **PayPal** (Orders v2 + تحقق `verify-webhook-signature`) و**Stripe** (Checkout Sessions + توقيع HMAC الموثّق في `Stripe-Signature`) و**Paystack** (صفحة دفع مستضافة لنيجيريا وغانا وجنوب أفريقيا وكينيا + نظامَي توقيع webhook موثّقين) و**Moyasar** (كروت سعودية ومدى وApple/Samsung Pay وSTC Pay على API واحد + webhooks بتوكن مشترك) و**Razorpay** (روابط دفع مستضافة للهند + HMAC-SHA-256 في كل حاجة) و**Mercado Pago** (صفحات Checkout Pro المستضافة لأمريكا اللاتينية + إشعارات موقّعة بالمانيفست) و**Mollie** (صفحة دفع مستضافة لأوروبا: iDEAL وBancontact وSEPA وKlarna وكروت وأكتر + webhooks مش موقّعة عمد، التحقق فيها بالجلب) و**Adyen** (جلسات Checkout مستضافة للشركات العالمية + webhooks قياسية موقّعة بـ HMAC). ودرايفر سبعتاشر، **manual**، بيغطي الحاجة اللي مفيش محفظة بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة. الدرايفرات الخليجية وPayPal وStripe وPaystack وMoyasar وRazorpay وMercado Pago وMollie وAdyen متجربين على بيانات مسجلة بس لحد دلوقتي، لسه ماتشغلوش على حساب حقيقي.
 
 > **الحالة: 0.3.0، نسخة تجريبية (EXPERIMENTAL). ماتستلمش فلوس حقيقية بيها لسه.**
 >
@@ -30,6 +30,7 @@
 | **Razorpay** | `Tahseel::gateway('razorpay')` — روابط دفع مستضافة | HMAC-SHA-256 على الجسم الخام في هيدر `X-Razorpay-Signature` (سر الـ webhook)، مقارنة ثابتة الزمن؛ ولرجوع المتصفح توقيع موثّق لوحده، `verifyCallbackSignature()` | استرداد pending لحد `refund.processed`؛ وبيتبعت هيدر `X-Refund-Idempotency` الموثّق | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | الهند (+ ماليزيا/سنغافورة/أمريكا في الـ API)؛ الروبية أولاً؛ متجرب على بيانات مسجلة بس لسه |
 | **Mercado Pago** | `Tahseel::gateway('mercadopago')` — صفحات Checkout Pro مستضافة | HMAC-SHA-256 على المانيفست الموثّق `id:{data.id};request-id:{x-request-id};ts:{ts};` في هيدر `x-signature`، مقارنة ثابتة الزمن، سماحية ٣٠٠ ثانية؛ الإشعار مجرد إشارة، والدرايفر بيجيب الدفع للحقيقة | استرداد كامل (بودي فاضي) أو جزئي، المبلغ بالوحدة الكبرى العشرية؛ وبيتبعت هيدر `X-Idempotency-Key` الموثّق | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | أمريكا اللاتينية (الأرجنتين/البرازيل/المكسيك/تشيلي/كولومبيا/بيرو/أوروجواي)؛ متجرب على بيانات مسجلة بس لسه |
 | **Mollie** | `Tahseel::gateway('mollie')` — صفحة دفع مستضافة | مش موقّع عمد: الـ webhook بيحمل بس رقم الدفع، والنموذج الأمني الموثّق هو الجلب الموثّق اللي بييجي بعده، فمكالمة مزيّفة مستحيل تعلّم أي حاجة إنها مدفوعة | استرداد كامل أو جزئي؛ كائن المبلغ مطلوب في كل استرداد | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | أوروبا؛ اليورو أولاً، iDEAL وBancontact وSEPA وKlarna وكروت وأكتر؛ متجرب على بيانات مسجلة بس لسه |
+| **Adyen** | `Tahseel::gateway('adyen')` — جلسات Checkout مستضافة | HMAC-SHA-256 على الحمولة الموثّقة المتصلة بنقطتين، بمفتاح HMAC بعد فك ترميزه من hex، base64 في `additionalData.hmacSignature`؛ كل عنصر بيتأكد قبل ما أي عنصر يتقرأ | استرداد آسنكروني: بيتأكد الاستلام، وpending لحد webhook `REFUND`؛ المبلغ مطلوب | مفيش: Adyen بيحسم الحالة بالـ webhook | شركات عالمية؛ المبالغ بأصغر وحدة؛ متجرب على بيانات مسجلة بس لسه |
 | **يدوي** (فودافون كاش، إنستاباي) | `Tahseel::gateway('manual')` — مرجع، تحويل على محفظتك، وقرار من حد من فريقك | مفيش: التأكيد من اللوحة | مش منطبق | مش منطبق | مفيش API تجار تكلّمه؛ واللوحة مقفولة لحد ما تحدد Gate ability |
 | **محافظ وتقسيط وميزة وإنستاباي** | عن طريق وسائل Paymob أو Kashier أو Geidea | - | - | - | مفيش API تجار معلن لأي منهم، شوف القسم تحت |
 
@@ -242,6 +243,7 @@ $result->succeeded();
 | Razorpay | كامل أو جزئي، المبلغ بأصغر وحدة؛ pending لحد webhook الاسترداد | مش مدعوم | الـ payment id (pay_...) بتاع Razorpay |
 | Mercado Pago | كامل (بودي فاضي) أو جزئي، المبلغ بالوحدة الكبرى العشرية | مش مدعوم | رقم الدفع الرقمي |
 | Mollie | كامل أو جزئي، المبلغ بالوحدة الكبرى كنص عشري بخانتين؛ المبلغ مطلوب في كل استرداد | مش مدعوم | الـ payment id (tr_...) بتاع Mollie |
+| Adyen | كامل أو جزئي، المبلغ بأصغر وحدة ومطلوب؛ بيتأكد الاستلام، وpending لحد webhook REFUND | مش مدعوم | الـ pspReference بتاع الدفع |
 
 التفاصيل اللي بتوجع:
 
@@ -642,6 +644,32 @@ return redirect()->away($session->checkoutUrl); // رابط _links.checkout
 - **كل استرداد معاه مبلغ.** مفيش هنا استرداد كامل ببودي فاضي؛ كائن المبلغ مطلوب في الكامل والجزئي بالظبط، فلو طلبت استرداد كامل الدرايفر بيجيب مبلغ الدفع نفسه ويبعته.
 
 مفردات الحالات: `open` و`pending` و`authorized` فلوس لسه ماتحصّلتش، `paid` نجاح، و`canceled` و`expired` و`failed` فشل. متجرب على بيانات مسجلة بس، مفيش حساب Mollie حقيقي شغّال لسه.
+
+## Adyen
+
+Adyen هو تامن درايفر دولي ومتخصص الشركات العالمية، على منتج sessions في Checkout API v71: صفحة مستضافة واحدة، ومئات الوسائل في العالم كله.
+
+```dotenv
+ADYEN_API_KEY=AQE...                                   # من Customer Area -> Developers -> API credentials
+ADYEN_MERCHANT_ACCOUNT=YourMerchantECOM
+ADYEN_HMAC_KEY=44782DEF...                             # من Customer Area -> Developers -> Webhooks -> endpoint بتاعك -> Security (نص hex)
+ADYEN_RETURN_URL=https://your-app.test/checkout/done
+# لايف: ADYEN_BASE_URL=https://{البادئة-بتاعتك}-checkout-live.adyenpayments.com/v71
+```
+
+```php
+$session = Tahseel::gateway('adyen')->createPayment($request);
+
+return redirect()->away($session->checkoutUrl); // رابط صفحة الدفع المستضافة
+```
+
+تلات تفاصيل مهمة في Adyen:
+
+- **رجعنا لأصغر وحدة.** بعد اتفاقي الوحدة الكبرى عند Mercado Pago وMollie، المبالغ الموثّقة عند Adyen بأصغر وحدة تاني: `1130` يعني 11.30 يورو، في الجلسات والاسترداد بالظبط. الدرايفر بيحوّل، و`Money` بتاعتك زي ما هي.
+- **التوقيع بيوقّع حمولة متصلة بنقطتين، مش الجسم.** كل عنصر في الـ webhook القياسي حاطط `additionalData.hmacSignature` وهو base64(HMAC-SHA-256 على `pspReference:originalReference:merchantAccountCode:merchantReference:value:currency:eventCode:success`) بمفتاح HMAC بعد فك ترميزه من hex. الدرايفر بيأكد كل عنصر في الدفعة قبل ما يقرأ أي عنصر، والمثال المحسوب في التوثيق الرسمي نفسه متغطى كاختبار.
+- **الاسترداد آسنكروني.** `POST /v71/payments/{pspReference}/refunds` (مع هيدر `Idempotency-Key` الموثّق) بيأكد الاستلام بس؛ النتيجة بتيجي في webhook `REFUND`، فالاسترداد بيفضل pending لحد ما ييجي. المبلغ مطلوب في كل استرداد، مفيش استرداد كامل ببودي فاضي، وAdyen بيحسم الحالة بالـ webhook فمفيش `fetchPaymentStatus()` هنا.
+
+متجرب على بيانات مسجلة بس، مفيش حساب Adyen حقيقي شغّال لسه.
 
 ## الدفع اليدوي: فودافون كاش وإنستاباي
 
