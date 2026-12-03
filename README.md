@@ -10,7 +10,7 @@ A small, honest Laravel package for Egyptian payment gateways.
 
 New here? Start with the [quickstart](docs/quickstart.md).
 
-Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Four gateway drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers) and **Geidea** (checkout sessions on the hosted page). A fifth, **manual**, covers what no Egyptian wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The first Gulf drivers are included as well: **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks) and **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks). All three are fixture-tested only, no live account has run them yet.
+Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Four gateway drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers) and **Geidea** (checkout sessions on the hosted page). A fifth, **manual**, covers what no Egyptian wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The first Gulf drivers are included as well: **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks) and **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks) and **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks). All four are fixture-tested only, no live account has run them yet.
 
 > **Status: v0.2.2, EXPERIMENTAL pre-release. Do not take real money through it yet.**
 >
@@ -31,6 +31,7 @@ Tahseel gives you one clean API for starting a payment, verifying the gateway's 
 | **MyFatoorah** | `Tahseel::gateway('myfatoorah')` - SendPayment invoice links | HMAC-SHA256 (base64) in `myfatoorah-signature`, webhook v2 | refund request, completed by MyFatoorah's finance team | not documented | Kuwait, Saudi Arabia and the Gulf; fixture-tested only, no live run yet |
 | **Tap** | `Tahseel::gateway('tap')` - Charges API, hosted page (`src_all`) | HMAC-SHA256 (hex) in `hashstring`, amount formatted to the currency's ISO scale | refund, amount required | not documented | Saudi Arabia, Kuwait, UAE and the Gulf; fixture-tested only, no live run yet |
 | **HyperPay** | `Tahseel::gateway('hyperpay')` - server-to-server checkout + payment widget | AES-256-GCM encrypted body; the GCM tag is the signature | refund, amount required | not documented | Saudi Arabia and the Gulf; mada, cards; fixture-tested only, no live run yet |
+| **Checkout.com** | `Tahseel::gateway('checkoutcom')` - Hosted Payments Page | HMAC-SHA256 (hex) over the raw body in `Cko-Signature` | refund accepted async (202), completed by the `payment_refunded` webhook | not documented | MENA and worldwide; fixture-tested only, no live run yet |
 | **Manual** (Vodafone Cash, InstaPay) | `Tahseel::gateway('manual')` - a reference, a transfer to your wallet, a human decision | none: a human confirms in the panel | not applicable | not applicable | No merchant API to call; the panel stays closed until you name a Gate ability |
 | **Wallets, BNPL, Meeza, InstaPay** | through Paymob, Kashier or Geidea methods | - | - | - | None publishes a merchant API of its own; see [Wallets, BNPL, Meeza and InstaPay](#wallets-bnpl-meeza-and-instapay) |
 
@@ -269,6 +270,7 @@ $result->succeeded();   // true, false, or false while pending
 | MyFatoorah | full or partial; a request MyFatoorah reviews, so the result is pending until the REFUND_STATUS_CHANGED webhook | not implemented | the PaymentId, or the InvoiceId |
 | Tap | full or partial, amount required | not implemented | the Tap charge id |
 | HyperPay | full or partial, amount required | not implemented | the HyperPay payment id |
+| Checkout.com | full or partial; accepted async, pending until the webhook | not implemented | the Checkout.com payment id |
 
 The details that bite:
 
@@ -468,6 +470,29 @@ Three HyperPay details worth knowing:
 - **The webhook is encrypted, and the encryption is the signature.** Every delivery is AES-256-GCM with the 64-character hex secret you configure on the webhook; the IV and authentication tag arrive in headers. A forged or tampered body fails to decrypt, so verification is `openssl_decrypt` or nothing. Configure the webhook in the back office (Administration -> Webhooks), test it there and activate it.
 - **Status comes from result codes, not a status word.** Tahseel maps the documented families: `000.000.*`, `000.100.1**`, `000.3**`, `000.6**` and the `000.400.0**`/`000.400.100` "review manually" codes are success; `000.200.**` and the two async-review groups are pending; everything else fails closed.
 - **Refunds are backoffice calls.** `POST /v1/payments/{id}` with `paymentType=RF` and an amount; there is no full-refund shortcut.
+
+## Checkout.com
+
+Checkout.com serves MENA from its Dubai hub on the same global API. The flow is a Hosted Payments Page: you create a hosted payment, Checkout.com returns a redirect link, and the customer pays there.
+
+```dotenv
+CHECKOUTCOM_BASE_URL=https://api.checkout.com          # sandbox: https://api.sandbox.checkout.com
+CHECKOUTCOM_SECRET_KEY=sk_sbox_...
+CHECKOUTCOM_WEBHOOK_SECRET=...                         # the signature key generated on your webhook in the Dashboard
+CHECKOUTCOM_SUCCESS_URL=https://your-app.test/checkout/done
+```
+
+```php
+$session = Tahseel::gateway('checkoutcom')->createPayment($request);
+
+return redirect()->away($session->checkoutUrl);
+```
+
+Three Checkout.com details worth knowing:
+
+- **Amounts are integers in the minor unit.** `25000` is 250.00 SAR. Tahseel sends the integer amount directly, so a 19.99 payment never becomes `19.989999`.
+- **The signature covers the raw body, byte for byte.** `Cko-Signature` is HMAC-SHA-256 (hex) keyed by the webhook's signature key over the exact bytes received; re-serialising the JSON before verifying breaks every signature. Tahseel verifies the raw body, then parses.
+- **A refund is accepted, not completed.** The API answers 202 with an action id; the completion arrives as a `payment_refunded` webhook, so `Tahseel::refund()` reports pending. Event types the driver does not map (disputes, card verification) are refused, never guessed.
 
 ## Manual payments: Vodafone Cash and InstaPay
 

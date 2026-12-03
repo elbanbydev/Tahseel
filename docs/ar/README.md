@@ -1,7 +1,7 @@
 # تحصيل (Tahseel)
 
 باكدج Laravel صغير وواضح لبوابات الدفع المصرية. **جديد هنا؟ ابدأ من [البداية السريعة](quickstart.md).**
- فيه لحد دلوقتي أربع درايفرات لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، و**Geidea** (جلسات دفع على صفحتهم المستضافة). وخامس، **manual**، بيغطي الحاجة اللي مفيش محفظة مصرية بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة. وكمان أول درايفرات خليجية: **MyFatoorah** (روابط دفع الفواتير + webhook v2 موقّع) و**Tap** (صفحة دفع مستضافة + webhook بتوقيع `hashstring`) و**HyperPay** (ودجت COPYandPAY + webhook متشفّر AES-256-GCM). التلاتة متجربين على بيانات مسجلة بس لحد دلوقتي، لسه ماتشغلوش على حساب حقيقي.
+ فيه لحد دلوقتي أربع درايفرات لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، و**Geidea** (جلسات دفع على صفحتهم المستضافة). وخامس، **manual**، بيغطي الحاجة اللي مفيش محفظة مصرية بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة. وكمان أول درايفرات خليجية: **MyFatoorah** (روابط دفع الفواتير + webhook v2 موقّع) و**Tap** (صفحة دفع مستضافة + webhook بتوقيع `hashstring`) و**HyperPay** (ودجت COPYandPAY + webhook متشفّر AES-256-GCM) و**Checkout.com** (صفحة دفع مستضافة + webhook بتوقيع `Cko-Signature`). الأربعة متجربين على بيانات مسجلة بس لحد دلوقتي، لسه ماتشغلوش على حساب حقيقي.
 
 > **الحالة: 0.2.2، نسخة تجريبية (EXPERIMENTAL). ماتستلمش فلوس حقيقية بيها لسه.**
 >
@@ -22,6 +22,7 @@
 | **MyFatoorah** | `Tahseel::gateway('myfatoorah')` — روابط فواتير SendPayment | HMAC-SHA256 (base64) في هيدر `myfatoorah-signature`، webhook v2 | طلب استرداد بيكمّله فريق MyFatoorah المالي | مش موثّق | الكويت والسعودية والخليج؛ متجرب على بيانات مسجلة بس لسه |
 | **Tap** | `Tahseel::gateway('tap')` — Charges API وصفحة مستضافة (`src_all`) | HMAC-SHA256 (hex) في هيدر `hashstring`، والمبلغ متنسّق على مقياس العملة | استرداد، والمبلغ مطلوب | مش موثّق | السعودية والكويت والإمارات والخليج؛ متجرب على بيانات مسجلة بس لسه |
 | **HyperPay** | `Tahseel::gateway('hyperpay')` — checkout سيرفر-لسيرفر وودجت الدفع | جسم متشفّر AES-256-GCM؛ وسم GCM هو التوقيع | استرداد، والمبلغ مطلوب | مش موثّق | السعودية والخليج؛ مدى والكروت؛ متجرب على بيانات مسجلة بس لسه |
+| **Checkout.com** | `Tahseel::gateway('checkoutcom')` — صفحة دفع مستضافة | HMAC-SHA256 (hex) على الجسم الخام في هيدر `Cko-Signature` | استرداد بيتقبّل آسنكرونياً (202) وبيكمّل مع webhook `payment_refunded` | مش موثّق | الشرق الأوسط والعالم؛ متجرب على بيانات مسجلة بس لسه |
 | **يدوي** (فودافون كاش، إنستاباي) | `Tahseel::gateway('manual')` — مرجع، تحويل على محفظتك، وقرار من حد من فريقك | مفيش: التأكيد من اللوحة | مش منطبق | مش منطبق | مفيش API تجار تكلّمه؛ واللوحة مقفولة لحد ما تحدد Gate ability |
 | **محافظ وتقسيط وميزة وإنستاباي** | عن طريق وسائل Paymob أو Kashier أو Geidea | - | - | - | مفيش API تجار معلن لأي منهم، شوف القسم تحت |
 
@@ -226,6 +227,7 @@ $result->succeeded();
 | MyFatoorah | كامل أو جزئي؛ طلب بتراجعه MyFatoorah، فالنتيجة pending لحد ما يجي webhook REFUND_STATUS_CHANGED | مش مدعوم | الـ PaymentId أو الـ InvoiceId |
 | Tap | كامل أو جزئي، المبلغ مطلوب | مش مدعوم | الـ charge id بتاع Tap |
 | HyperPay | كامل أو جزئي، المبلغ مطلوب | مش مدعوم | الـ payment id بتاع HyperPay |
+| Checkout.com | كامل أو جزئي؛ بيتقبّل آسنكرونياً ويفضل pending لحد الـ webhook | مش مدعوم | الـ payment id بتاع Checkout.com |
 
 التفاصيل اللي بتوجع:
 
@@ -421,6 +423,29 @@ $session = Tahseel::gateway('hyperpay')->createPayment($request);
 - **الـ webhook متشفّر، والتشفير هو التوقيع.** كل رسالة متشفّرة AES-256-GCM بالسر الـ 64 حرف hex اللي بتظبطه على الـ webhook؛ الـ IV ووسم التحقق بييجوا في الهيدرز. أي جسم مزوّر أو متلاعب فيه بيفشل يتفك، فالتحقق هو `openssl_decrypt` أو لأ. ظبط الـ webhook في لوحة التحكم (Administration -> Webhooks)، جرّبه هناك وفعّله.
 - **الحالة بتتعرف من result codes مش من كلمة status.** الباكدج بيترجم العائلات الموثّقة: `000.000.*` و`000.100.1**` و`000.3**` و`000.6**` وأكواد "راجّع يدوياً" `000.400.0**`/`000.400.100` نجاح؛ و`000.200.**` ومجموعتين المراجعة الآسنكرونية pending؛ وأي حاجة تانية بتفشل في الاتجاه الآمن.
 - **الاسترداد نداء backoffice.** `POST /v1/payments/{id}` بـ `paymentType=RF` ومبلغ؛ مفيش طريق مختصر للاسترداد الكامل.
+
+## Checkout.com
+
+Checkout.com بتخدم الشرق الأوسط من مركز دبي على نفس الـ API العالمي. التدفق صفحة دفع مستضافة: بتنشئ hosted payment، Checkout.com بترجعلك رابط تحويل، والعميل بيدفع فيه.
+
+```dotenv
+CHECKOUTCOM_BASE_URL=https://api.checkout.com          # للتجربة: https://api.sandbox.checkout.com
+CHECKOUTCOM_SECRET_KEY=sk_sbox_...
+CHECKOUTCOM_WEBHOOK_SECRET=...                         # مفتاح التوقيع المتولّد على الـ webhook في لوحة التحكم
+CHECKOUTCOM_SUCCESS_URL=https://your-app.test/checkout/done
+```
+
+```php
+$session = Tahseel::gateway('checkoutcom')->createPayment($request);
+
+return redirect()->away($session->checkoutUrl);
+```
+
+تلات تفاصيل مهمة في Checkout.com:
+
+- **المبالغ أرقام صحيحة بأصغر وحدة.** `25000` يعني 250.00 ريال. الباكدج بيبعت الرقم الصحيح مباشرة، فدفعة 19.99 ماتبقاش أبداً `19.989999`.
+- **التوقيع على الجسم الخام بايت ببايت.** هيدر `Cko-Signature` هو HMAC-SHA-256 (hex) بمفتاح توقيع الـ webhook على البايتات اللي وصلت بالظبط؛ إعادة تسلسل الـ JSON قبل التحقق بتكسر كل توقيع. الباكدج بيتحقق من الجسم الخام الأول وبعدين يقرأه.
+- **الاسترداد بيتقبّل، مش بيكمّل في الحال.** الـ API بيرد 202 برقم action؛ والإتمام بييجي كـ webhook من نوع `payment_refunded`، فـ `Tahseel::refund()` بترجع pending. أنواع الأحداث اللي الدرايفر مش بيترجمها (المنازعات، تحقق الكروت) بترفض بصوت عالي، مبتتخمّنش.
 
 ## الدفع اليدوي: فودافون كاش وإنستاباي
 

@@ -252,6 +252,30 @@ return [
             'idempotency_ttl' => (int) env('HYPERPAY_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'checkoutcom' => [
+            // Live: https://api.checkout.com. Sandbox: https://api.sandbox.checkout.com.
+            'base_url' => env('CHECKOUTCOM_BASE_URL', 'https://api.checkout.com'),
+
+            // Dashboard -> Developers -> API keys: the secret key, sent as a
+            // Bearer token on every call.
+            'secret_key' => env('CHECKOUTCOM_SECRET_KEY'),
+
+            // The signature key generated on the webhook you configure in the
+            // Dashboard; it HMAC-SHA-256-signs the raw webhook body into the
+            // Cko-Signature header.
+            'webhook_secret' => env('CHECKOUTCOM_WEBHOOK_SECRET'),
+
+            // Optional: route charges through a specific processing channel.
+            'processing_channel_id' => env('CHECKOUTCOM_PROCESSING_CHANNEL_ID'),
+
+            // Where the hosted page sends the payer afterwards.
+            'success_url' => env('CHECKOUTCOM_SUCCESS_URL'),
+            'failure_url' => env('CHECKOUTCOM_FAILURE_URL'),
+
+            'timeout' => (int) env('CHECKOUTCOM_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('CHECKOUTCOM_IDEMPOTENCY_TTL', 86400),
+        ],
+
         /*
         | Manual payments: Vodafone Cash, InstaPay and anything else a customer
         | pays by transferring to you directly. No gateway and no keys: the

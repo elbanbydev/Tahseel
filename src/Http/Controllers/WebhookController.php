@@ -48,14 +48,13 @@ final readonly class WebhookController
         try {
             $payload = $request->all();
 
-            // Some gateways post a body that is not form or JSON at all
-            // (HyperPay's webhook is a raw hex string); hand it over as _raw.
-            if ($payload === []) {
-                $raw = $request->getContent();
+            // Gateways that sign the raw body need it verbatim: Checkout.com
+            // HMACs the exact bytes, and HyperPay's body is a raw hex string
+            // that parses to nothing. Hand it over as _raw either way.
+            $raw = $request->getContent();
 
-                if ($raw !== '') {
-                    $payload = ['_raw' => $raw];
-                }
+            if ($raw !== '') {
+                $payload['_raw'] = $raw;
             }
 
             $event = $gateway->verifyAndParseWebhook($payload, $request->query(), $request->headers->all());
