@@ -8,6 +8,8 @@ A small, honest Laravel package for Egyptian payment gateways.
 
 بالعربي: [docs/ar/README.md](docs/ar/README.md) · [البداية السريعة](docs/ar/quickstart.md)
 
+New here? Start with the [quickstart](docs/quickstart.md).
+
 Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Four gateway drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers) and **Geidea** (checkout sessions on the hosted page). A fifth, **manual**, covers what no Egyptian wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel.
 
 > **Status: v0.2.2, EXPERIMENTAL pre-release. Do not take real money through it yet.**
