@@ -1,0 +1,15 @@
+{
+  "IsSuccess": true,
+  "Message": "Refund Request Created Successfully!",
+  "ValidationErrors": null,
+  "Data": {
+    "KeyType": "PaymentId",
+    "Key": "070727123456781234",
+    "RefundChargeOnCustomer": false,
+    "ServiceChargeOnCustomer": false,
+    "Amount": 250.0,
+    "Comment": "Customer asked for a refund",
+    "RefundId": 98765,
+    "RefundReference": "2026000012"
+  }
+}

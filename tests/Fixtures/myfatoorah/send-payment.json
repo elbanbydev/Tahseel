@@ -1,0 +1,11 @@
+{
+  "IsSuccess": true,
+  "Message": "Invoice Created Successfully!",
+  "ValidationErrors": null,
+  "Data": {
+    "InvoiceId": 123456,
+    "InvoiceURL": "https://apitest.myfatoorah.com/En/KWT/PayInvoice/Checkout?invoiceKey=0406104123456123&paymentGatewayId=20",
+    "CustomerReference": "ORDER-1042",
+    "UserDefinedField": "ORDER-1042"
+  }
+}

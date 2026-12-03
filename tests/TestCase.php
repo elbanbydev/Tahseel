@@ -89,6 +89,16 @@ abstract class TestCase extends Orchestra
             'audit' => ['enabled' => true],
         ]);
 
+        $app['config']->set('tahseel.drivers.myfatoorah', [
+            'base_url' => 'https://apitest.myfatoorah.com',
+            'api_key' => 'test-api-key',
+            'webhook_secret' => 'test-webhook-secret',
+            'language' => 'EN',
+            'callback_url' => 'https://example.test/checkout/done',
+            'webhook_url' => 'https://example.test/tahseel/webhooks/myfatoorah',
+            'timeout' => 10,
+        ]);
+
         $app['config']->set('tahseel.drivers.geidea', [
             'base_url' => 'https://api.merchant.geidea.net',
             'checkout_url' => 'https://www.merchant.geidea.net/hpp/checkout/?{sessionId}',

@@ -1,7 +1,7 @@
 # تحصيل (Tahseel)
 
 باكدج Laravel صغير وواضح لبوابات الدفع المصرية. **جديد هنا؟ ابدأ من [البداية السريعة](quickstart.md).**
- فيه لحد دلوقتي أربع درايفرات لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، و**Geidea** (جلسات دفع على صفحتهم المستضافة). وخامس، **manual**، بيغطي الحاجة اللي مفيش محفظة مصرية بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة.
+ فيه لحد دلوقتي أربع درايفرات لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، و**Geidea** (جلسات دفع على صفحتهم المستضافة). وخامس، **manual**، بيغطي الحاجة اللي مفيش محفظة مصرية بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة. وكمان أول درايفر خليجي، **MyFatoorah** (روابط دفع الفواتير + webhook v2 موقّع)، بس متجرب على بيانات مسجلة بس لحد دلوقتي، لسه ماتشغلش على حساب حقيقي.
 
 > **الحالة: 0.2.2، نسخة تجريبية (EXPERIMENTAL). ماتستلمش فلوس حقيقية بيها لسه.**
 >
@@ -19,6 +19,7 @@
 | **Kashier** | `Tahseel::gateway('kashier')` — Payment Sessions v3 | HMAC-SHA256 في هيدر `x-kashier-signature` | استرداد وإلغاء | مش موثّق | صفحة دفع مستضافة، كارت ومحفظة |
 | **فوري** | `Tahseel::gateway('fawry')` — charge API ورقم دفع من أي منفذ | SHA-256 على `messageSignature` (Notification V2) | استرداد؛ والإلغاء بيلغي أوردر لسه مدفوعش | مش موثّق | أرقام دفع بس؛ الكارت والمحفظة مش مدعومين |
 | **Geidea** | `Tahseel::gateway('geidea')` — إنشاء جلسة وصفحة دفع مستضافة | HMAC-SHA256 على كائن الـ `order` الراجع | استرداد بس | مش موثّق | صفحة مستضافة؛ الوسائل اللي حسابك عند Geidea مفعّلها |
+| **MyFatoorah** | `Tahseel::gateway('myfatoorah')` — روابط فواتير SendPayment | HMAC-SHA256 (base64) في هيدر `myfatoorah-signature`، webhook v2 | طلب استرداد بيكمّله فريق MyFatoorah المالي | مش موثّق | الكويت والسعودية والخليج؛ متجرب على بيانات مسجلة بس لسه |
 | **يدوي** (فودافون كاش، إنستاباي) | `Tahseel::gateway('manual')` — مرجع، تحويل على محفظتك، وقرار من حد من فريقك | مفيش: التأكيد من اللوحة | مش منطبق | مش منطبق | مفيش API تجار تكلّمه؛ واللوحة مقفولة لحد ما تحدد Gate ability |
 | **محافظ وتقسيط وميزة وإنستاباي** | عن طريق وسائل Paymob أو Kashier أو Geidea | - | - | - | مفيش API تجار معلن لأي منهم، شوف القسم تحت |
 
@@ -220,6 +221,7 @@ $result->succeeded();
 | Kashier | كامل أو جزئي | أيوه، في نفس اليوم | Kashier order id، واختياري transaction معيّنة |
 | فوري | كامل أو جزئي، المبلغ مطلوب | بيلغي أوردر **لسه مدفوعش** | رقم مرجع فوري |
 | Geidea | كامل أو جزئي، المبلغ مطلوب | مش مدعوم | Geidea order id |
+| MyFatoorah | كامل أو جزئي؛ طلب بتراجعه MyFatoorah، فالنتيجة pending لحد ما يجي webhook REFUND_STATUS_CHANGED | مش مدعوم | الـ PaymentId أو الـ InvoiceId |
 
 التفاصيل اللي بتوجع:
 
@@ -341,6 +343,32 @@ return redirect()->away($session->checkoutUrl);
 - **`merchantReferenceId` هو رقم طلبك.** مرجع الـ API عند Geidea بيوصف الحقل كـ UUID، لكن مثال دليل الـ checkout عندهم بيبعت رقم تجاري عادي. الباكدج بيبعت رقمك زي ما هو عشان الـ callback يطابق طلبك؛ ولو حسابك رافض مرجع مش UUID، ابعت UUID كـ reference في `PaymentRequest`.
 
 الوسائل اللي صفحة الدفع بتعرضها بتتحدد من إعدادات حسابك عند Geidea، عشان كده الدرايفر بيتجاهل `PaymentRequest::$method`.
+
+## MyFatoorah
+
+MyFatoorah بتغطي الكويت والسعودية وباقي الخليج. التدفق رابط فاتورة: بتنشئ فاتورة، MyFatoorah بترجعلك رابط دفع، والعميل بيدفع فيه.
+
+```dotenv
+MYFATOORAH_BASE_URL=https://api.myfatoorah.com          # للتجربة: https://apitest.myfatoorah.com
+MYFATOORAH_API_KEY=...
+MYFATOORAH_WEBHOOK_SECRET=...
+MYFATOORAH_CALLBACK_URL=https://your-app.test/checkout/done
+MYFATOORAH_WEBHOOK_URL=https://your-app.test/tahseel/webhooks/myfatoorah
+```
+
+```php
+$session = Tahseel::gateway('myfatoorah')->createPayment($request);
+
+return redirect()->away($session->checkoutUrl);
+```
+
+تلات تفاصيل مهمة في MyFatoorah:
+
+- **المبالغ بالوحدة الكبيرة.** MyFatoorah بتاخد `250.00` دينار كويتي، مش فلس. الباكدج بيحوّل المبلغ الصحيح بتاعك لرقم عشري، فدفعة 19.99 ماتبقاش أبداً `19.989999`.
+- **كل طلب POST بتوكن Bearer، والأخطاء بتتخبى جوا 200.** MyFatoorah بترجع HTTP 200 حتى في الفشل مع `IsSuccess: false` في الجسم؛ الباكدج بيفحص العلامة دي، مش كود الحالة بس.
+- **توقيع الـ webhook على قائمة حقول موثّقة.** كل نوع event في v2 بيوقّع قائمة `Key=Value` مرتبة خاصة بيه بسر الـ webhook (HMAC-SHA-256 وبعدين base64) في هيدر `myfatoorah-signature`. الباكدج بيبني النص ده من الـ payload ويتحقق قبل القراءة، وبيرفض أي نوع event أو حالة معاملة مش معروفة بدل ما يخمّن.
+
+الاسترداد عن طريق `Tahseel::refund()` هو **طلب** فريق MyFatoorah المالي بينفذه، فالنتيجة بترجع pending والإتمام بييجي كـ webhook من نوع `REFUND_STATUS_CHANGED`.
 
 ## الدفع اليدوي: فودافون كاش وإنستاباي
 

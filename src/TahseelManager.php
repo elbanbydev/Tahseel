@@ -23,6 +23,7 @@ use Tahseel\Gateways\Geidea\GeideaGateway;
 use Tahseel\Gateways\Kashier\KashierGateway;
 use Tahseel\Gateways\Manual\ManualGateway;
 use Tahseel\Gateways\Manual\ManualPayments;
+use Tahseel\Gateways\MyFatoorah\MyFatoorahGateway;
 use Tahseel\Gateways\Paymob\PaymobGateway;
 
 /**
@@ -126,6 +127,11 @@ class TahseelManager extends Manager
     protected function createGeideaDriver(): Gateway
     {
         return new GeideaGateway($this->configuration(GeideaGateway::NAME), $this->idempotencyStore());
+    }
+
+    protected function createMyfatoorahDriver(): Gateway
+    {
+        return new MyFatoorahGateway($this->configuration(MyFatoorahGateway::NAME), $this->idempotencyStore());
     }
 
     protected function createManualDriver(): Gateway
