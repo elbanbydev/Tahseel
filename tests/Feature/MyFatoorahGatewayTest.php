@@ -120,6 +120,23 @@ it('accepts the signature header whatever its case or shape', function () {
     expect($event->isSuccessful())->toBeTrue();
 });
 
+it('normalises a three-decimal KWD amount from the signed payload', function () {
+    $payload = $this->fixture('myfatoorah/webhook-pay.json');
+    $payload['Data']['Amount']['ValueInBaseCurrency'] = '250.000';
+
+    // The signature covers the raw JSON value, so re-sign with it, then the
+    // Money amount is normalised to hundredths (the package's two-decimal type).
+    $signed = MyFatoorahSignature::sign(
+        MyFatoorahSignature::paymentStatusString($payload['Data']),
+        'test-webhook-secret',
+    );
+
+    $event = Tahseel::gateway('myfatoorah')->verifyAndParseWebhook($payload, [], ['myfatoorah-signature' => $signed]);
+
+    expect($event->amount->minor)->toBe(25000)
+        ->and($event->amount->currency)->toBe('KWD');
+});
+
 it('rejects a payment webhook with a bad or missing signature', function () {
     $gateway = Tahseel::gateway('myfatoorah');
 

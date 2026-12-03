@@ -316,7 +316,12 @@ final class MyFatoorahGateway implements Gateway, SupportsRefunds
         $value = $amount['ValueInBaseCurrency'] ?? $amount['ValueInDisplayCurrency'] ?? '0';
         $currency = $amount['BaseCurrency'] ?? $amount['DisplayCurrency'] ?? ($this->string('currency') ?? 'KWD');
 
-        return Money::of(is_scalar($value) ? (string) $value : '0', is_string($currency) && $currency !== '' ? $currency : 'KWD');
+        // Money holds two decimals; a three-decimal fils value (KWD and
+        // friends) is rounded to hundredths here. Sub-hundredths of a dinar
+        // are not representable in the package's amount type.
+        $normalized = number_format((float) (is_scalar($value) ? (string) $value : '0'), 2, '.', '');
+
+        return Money::of($normalized, is_string($currency) && $currency !== '' ? $currency : 'KWD');
     }
 
     /**
