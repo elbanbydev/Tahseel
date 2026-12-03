@@ -277,3 +277,16 @@ it('flashes decisions in the panel locale', function () {
         ->assertRedirect()
         ->assertSessionHas('tahseel', 'تم قبول الدفعة.');
 });
+
+it('paginates the panel at fifty payments and keeps the filter on page two', function () {
+    foreach (range(1, 55) as $i) {
+        openManualPayment(sprintf('ORDER-PAGE-%03d', $i));
+    }
+
+    $first = $this->actingAs(adminUser())->get('/tahseel/manual/panel')->assertOk();
+    $first->assertSee('page=2', false);
+
+    $this->actingAs(adminUser())->get('/tahseel/manual/panel?status=open&page=2')
+        ->assertOk()
+        ->assertSee('ORDER-PAGE-005');
+});

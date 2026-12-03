@@ -11,6 +11,7 @@ All notable changes to Tahseel are documented here. This project follows [Semant
 
 ### Fixed
 
+- The panel cut the list off at 200 payments with no way to see older ones; it now paginates (50 per page, filter and search kept across pages).
 - The README status line still named v0.2.1 after v0.2.2 shipped (English and Arabic).
 
 ### Added (continued)

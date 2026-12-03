@@ -129,6 +129,18 @@
         @endforeach
         </tbody>
     </table>
+
+    @if ($payments->hasPages())
+        <nav style="margin-top: 1rem;">
+            @if (! $payments->onFirstPage())
+                <a href="{{ $payments->previousPageUrl() }}">&larr; {{ $t('previous') }}</a>
+            @endif
+            <span class="muted">{{ $t('page', ['page' => $payments->currentPage()]) }}</span>
+            @if ($payments->hasMorePages())
+                <a href="{{ $payments->nextPageUrl() }}">{{ $t('next') }} &rarr;</a>
+            @endif
+        </nav>
+    @endif
 @endif
 </body>
 </html>

@@ -37,7 +37,7 @@ final readonly class ManualPanelController
         $view = 'tahseel::manual.index';
 
         return view($view, [
-            'payments' => $this->query($request)->limit(200)->get(),
+            'payments' => $this->query($request)->simplePaginate(50)->appends(['status' => $filter, 'q' => $this->search($request)]),
             'filter' => $filter,
             'search' => $this->search($request),
             'locale' => $this->locale(),
