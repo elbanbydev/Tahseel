@@ -19,6 +19,7 @@ final class DriverRequirements
         'kashier' => ['merchant_id', 'secret_key', 'api_key'],
         'fawry' => ['merchant_code', 'secure_key'],
         'geidea' => ['public_key', 'api_password', 'callback_url'],
+        'myfatoorah' => ['api_key', 'webhook_secret'],
     ];
 
     /**
@@ -44,6 +45,10 @@ final class DriverRequirements
             'public_key' => 'GEIDEA_PUBLIC_KEY',
             'api_password' => 'GEIDEA_API_PASSWORD',
             'callback_url' => 'GEIDEA_CALLBACK_URL',
+        ],
+        'myfatoorah' => [
+            'api_key' => 'MYFATOORAH_API_KEY',
+            'webhook_secret' => 'MYFATOORAH_WEBHOOK_SECRET',
         ],
     ];
 

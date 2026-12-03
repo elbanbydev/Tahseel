@@ -10,7 +10,7 @@ A small, honest Laravel package for Egyptian payment gateways.
 
 New here? Start with the [quickstart](docs/quickstart.md).
 
-Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Four gateway drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers) and **Geidea** (checkout sessions on the hosted page). A fifth, **manual**, covers what no Egyptian wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel.
+Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Four gateway drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers) and **Geidea** (checkout sessions on the hosted page). A fifth, **manual**, covers what no Egyptian wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The first Gulf driver, **MyFatoorah** (invoice payment links + signed webhook v2), is included as well; it is fixture-tested only, no live account has run it yet.
 
 > **Status: v0.2.2, EXPERIMENTAL pre-release. Do not take real money through it yet.**
 >
@@ -28,6 +28,7 @@ Tahseel gives you one clean API for starting a payment, verifying the gateway's 
 | **Kashier** | `Tahseel::gateway('kashier')` - v3 payment sessions | HMAC-SHA256 in `x-kashier-signature` | refund and void | not documented | Hosted page; card and wallet |
 | **Fawry** | `Tahseel::gateway('fawry')` - charge API, pay-at-outlet reference number | SHA-256 `messageSignature`, Notification V2 | refund; void cancels an unpaid order | not documented | Reference numbers only; card and wallet are not implemented |
 | **Geidea** | `Tahseel::gateway('geidea')` - create session + hosted checkout | HMAC-SHA256 over the returned `order` | refund only | not documented | Hosted page; the methods your Geidea account enables |
+| **MyFatoorah** | `Tahseel::gateway('myfatoorah')` - SendPayment invoice links | HMAC-SHA256 (base64) in `myfatoorah-signature`, webhook v2 | refund request, completed by MyFatoorah's finance team | not documented | Kuwait, Saudi Arabia and the Gulf; fixture-tested only, no live run yet |
 | **Manual** (Vodafone Cash, InstaPay) | `Tahseel::gateway('manual')` - a reference, a transfer to your wallet, a human decision | none: a human confirms in the panel | not applicable | not applicable | No merchant API to call; the panel stays closed until you name a Gate ability |
 | **Wallets, BNPL, Meeza, InstaPay** | through Paymob, Kashier or Geidea methods | - | - | - | None publishes a merchant API of its own; see [Wallets, BNPL, Meeza and InstaPay](#wallets-bnpl-meeza-and-instapay) |
 
@@ -263,6 +264,7 @@ $result->succeeded();   // true, false, or false while pending
 | Kashier | full or partial | yes, inside the same-day window | the Kashier order id, optionally a target transaction |
 | Fawry | full or partial, amount required | cancels an **unpaid** order | the Fawry reference number |
 | Geidea | full or partial, amount required | not implemented | the Geidea order id |
+| MyFatoorah | full or partial; a request MyFatoorah reviews, so the result is pending until the REFUND_STATUS_CHANGED webhook | not implemented | the PaymentId, or the InvoiceId |
 
 The details that bite:
 
@@ -388,6 +390,32 @@ Three Geidea details worth knowing:
 - **`merchantReferenceId` is your payment reference.** Geidea's API reference describes the field as a UUID, while its own checkout guide example sends a plain merchant reference. Tahseel sends your reference unchanged so the callback matches your order; if your account rejects a non-UUID reference, pass a UUID as the `PaymentRequest` reference.
 
 Which methods the hosted page offers is decided by your Geidea account, so `PaymentRequest::$method` is ignored by this driver.
+
+## MyFatoorah
+
+MyFatoorah covers Kuwait, Saudi Arabia and the rest of the Gulf. The flow is an invoice link: you create an invoice, MyFatoorah returns a payment URL, and the customer pays there.
+
+```dotenv
+MYFATOORAH_BASE_URL=https://api.myfatoorah.com          # test: https://apitest.myfatoorah.com
+MYFATOORAH_API_KEY=...
+MYFATOORAH_WEBHOOK_SECRET=...
+MYFATOORAH_CALLBACK_URL=https://your-app.test/checkout/done
+MYFATOORAH_WEBHOOK_URL=https://your-app.test/tahseel/webhooks/myfatoorah
+```
+
+```php
+$session = Tahseel::gateway('myfatoorah')->createPayment($request);
+
+return redirect()->away($session->checkoutUrl);
+```
+
+Three MyFatoorah details worth knowing:
+
+- **Amounts are in major units.** MyFatoorah takes `250.00` KWD, not fils. Tahseel formats your integer amount into a decimal number, so a 19.99 payment never becomes `19.989999`.
+- **Every call is a POST with a Bearer token, and failures hide in a 200.** MyFatoorah answers errors with HTTP 200 and `IsSuccess: false` in the body; Tahseel checks the flag, not only the status code.
+- **The webhook signature covers a documented field list.** Each v2 event type signs its own ordered `Key=Value` list with your webhook secret (HMAC-SHA-256, base64) in the `myfatoorah-signature` header. Tahseel rebuilds that string from the payload and verifies before parsing, and refuses an event type or transaction status it does not recognise instead of guessing.
+
+A refund through `Tahseel::refund()` is a **request** MyFatoorah's finance team executes, so the result comes back pending and the completion arrives as a `REFUND_STATUS_CHANGED` webhook.
 
 ## Manual payments: Vodafone Cash and InstaPay
 

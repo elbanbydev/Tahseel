@@ -1,0 +1,26 @@
+{
+  "Event": {
+    "Code": 1,
+    "Name": "PAYMENT_STATUS_CHANGED",
+    "Reference": "6f5e2a1b9c3d",
+    "CreationDate": "2026-12-03T14:05:22.1000000Z"
+  },
+  "Data": {
+    "Invoice": {
+      "Id": 123456,
+      "Status": "PAID",
+      "ExternalIdentifier": "ORDER-1042",
+      "UserDefinedField": "ORDER-1042"
+    },
+    "Transaction": {
+      "Status": "SUCCESS",
+      "PaymentId": "070727123456781234"
+    },
+    "Amount": {
+      "ValueInBaseCurrency": "250.00",
+      "BaseCurrency": "KWD",
+      "ValueInDisplayCurrency": "250.00",
+      "DisplayCurrency": "KWD"
+    }
+  }
+}

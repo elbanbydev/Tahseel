@@ -1,0 +1,23 @@
+{
+  "Event": {
+    "Code": 2,
+    "Name": "REFUND_STATUS_CHANGED",
+    "Reference": "a1b2c3d4e5f6",
+    "CreationDate": "2026-12-04T09:11:03.5000000Z"
+  },
+  "Data": {
+    "Refund": {
+      "Id": 98765,
+      "Status": "REFUNDED"
+    },
+    "Amount": {
+      "ValueInBaseCurrency": "250.00",
+      "BaseCurrency": "KWD",
+      "ValueInDisplayCurrency": "250.00",
+      "DisplayCurrency": "KWD"
+    },
+    "ReferencedInvoice": {
+      "Id": 123456
+    }
+  }
+}

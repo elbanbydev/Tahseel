@@ -185,6 +185,29 @@ return [
             'idempotency_ttl' => (int) env('GEIDEA_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'myfatoorah' => [
+            // Live: https://api.myfatoorah.com. Test: https://apitest.myfatoorah.com.
+            'base_url' => env('MYFATOORAH_BASE_URL', 'https://api.myfatoorah.com'),
+
+            // Dashboard -> Integration Settings -> API Key. Every call is a
+            // POST with this token in a Bearer header.
+            'api_key' => env('MYFATOORAH_API_KEY'),
+
+            // Mandatory in the dashboard; signs the myfatoorah-signature header
+            // of every webhook event (HMAC-SHA-256 over a documented field list).
+            'webhook_secret' => env('MYFATOORAH_WEBHOOK_SECRET'),
+
+            // Display language of the invoice page: EN or AR.
+            'language' => env('MYFATOORAH_LANGUAGE', 'EN'),
+
+            // Used when a payment request does not set its own URLs.
+            'callback_url' => env('MYFATOORAH_CALLBACK_URL'),
+            'webhook_url' => env('MYFATOORAH_WEBHOOK_URL'),
+
+            'timeout' => (int) env('MYFATOORAH_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('MYFATOORAH_IDEMPOTENCY_TTL', 86400),
+        ],
+
         /*
         | Manual payments: Vodafone Cash, InstaPay and anything else a customer
         | pays by transferring to you directly. No gateway and no keys: the
