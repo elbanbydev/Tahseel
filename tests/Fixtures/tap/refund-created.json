@@ -1,0 +1,10 @@
+{
+  "id": "re_TS01A1720241236y4M42101629",
+  "object": "refund",
+  "status": "PENDING",
+  "amount": 250.0,
+  "currency": "SAR",
+  "charge_id": "chg_TS05A4120230736x9K22710693",
+  "reason": "requested_by_customer",
+  "created": "1698399999000"
+}

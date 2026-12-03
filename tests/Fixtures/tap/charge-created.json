@@ -1,0 +1,20 @@
+{
+  "id": "chg_TS05A4120230736x9K22710693",
+  "object": "charge",
+  "status": "INITIATED",
+  "amount": 250.0,
+  "currency": "SAR",
+  "reference": {
+    "transaction": "ORDER-1042",
+    "order": "ORDER-1042"
+  },
+  "transaction": {
+    "created": "1698392202943",
+    "timezone": "UTC+03:00",
+    "url": "https://tap.company/gosell?chargeId=chg_TS05A4120230736x9K22710693&token=tok_test"
+  },
+  "redirect": {
+    "status": "PENDING",
+    "url": "https://example.test/checkout/done"
+  }
+}

@@ -7,6 +7,7 @@ All notable changes to Tahseel are documented here. This project follows [Semant
 ### Added
 
 - **MyFatoorah driver** (`Tahseel::gateway('myfatoorah')`), the first Gulf gateway: SendPayment invoice links, signed webhook v2 events (payment and refund status) verified against the `myfatoorah-signature` header, refund requests, config + `MYFATOORAH_*` env vars, and 16 fixture tests. Fixture-tested only, no live account has run it yet.
+- **Tap driver** (`Tahseel::gateway('tap')`), the second Gulf gateway: hosted charges via the Charges API (`src_all`), `hashstring` webhook verification with the amount formatted to the currency's ISO scale (3 decimals for KWD/BHD/OMR/JOD, empty labels kept), refunds by charge id (amount required), config + `TAP_*` env vars, and 16 fixture tests with independently computed signatures. Fixture-tested only, no live account has run it yet.
 
 - The manual review panel now speaks Arabic: it follows the app's locale, and `TAHSEEL_MANUAL_PANEL_LOCALE=ar` forces an Arabic, right-to-left panel (headings, buttons, statuses and decision messages). Wording lives in publishable lang files (`tahseel-lang`).
 - Issue templates (bug report, gateway-behaviour correction) and a pull-request template on GitHub.

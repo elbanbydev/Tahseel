@@ -99,6 +99,15 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
+        $app['config']->set('tahseel.drivers.tap', [
+            'base_url' => 'https://api.tap.payments',
+            'secret_key' => 'sk_test_tap_secret',
+            'source_id' => 'src_all',
+            'redirect_url' => 'https://example.test/checkout/done',
+            'webhook_url' => 'https://example.test/tahseel/webhooks/tap',
+            'timeout' => 10,
+        ]);
+
         $app['config']->set('tahseel.drivers.geidea', [
             'base_url' => 'https://api.merchant.geidea.net',
             'checkout_url' => 'https://www.merchant.geidea.net/hpp/checkout/?{sessionId}',

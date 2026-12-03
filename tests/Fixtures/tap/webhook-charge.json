@@ -1,0 +1,29 @@
+{
+  "id": "chg_TS05A4120230736x9K22710693",
+  "object": "charge",
+  "live_mode": false,
+  "status": "CAPTURED",
+  "amount": 250.0,
+  "currency": "SAR",
+  "reference": {
+    "track": "tck_TS04A4320230736To522710661",
+    "payment": "4327230736106619650",
+    "gateway": "mada_pg70983e7a-a686-40ba-83e2-c5e9f4074fe5",
+    "transaction": "ORDER-1042",
+    "order": "ORDER-1042"
+  },
+  "response": {
+    "code": "000",
+    "message": "Captured"
+  },
+  "card": {
+    "first_six": "446404",
+    "scheme": "MADA",
+    "brand": "VISA",
+    "last_four": "0007"
+  },
+  "transaction": {
+    "timezone": "UTC+03:00",
+    "created": "1698392202943"
+  }
+}
