@@ -26,6 +26,7 @@ use Tahseel\Gateways\Kashier\KashierGateway;
 use Tahseel\Gateways\Manual\ManualGateway;
 use Tahseel\Gateways\Manual\ManualPayments;
 use Tahseel\Gateways\MercadoPago\MercadoPagoGateway;
+use Tahseel\Gateways\Mollie\MollieGateway;
 use Tahseel\Gateways\Moyasar\MoyasarGateway;
 use Tahseel\Gateways\MyFatoorah\MyFatoorahGateway;
 use Tahseel\Gateways\Paymob\PaymobGateway;
@@ -186,6 +187,11 @@ class TahseelManager extends Manager
     protected function createMercadopagoDriver(): Gateway
     {
         return new MercadoPagoGateway($this->configuration(MercadoPagoGateway::NAME), $this->idempotencyStore());
+    }
+
+    protected function createMollieDriver(): Gateway
+    {
+        return new MollieGateway($this->configuration(MollieGateway::NAME), $this->idempotencyStore());
     }
 
     protected function createManualDriver(): Gateway
