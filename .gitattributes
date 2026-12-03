@@ -2,5 +2,11 @@
 
 /tests export-ignore
 /.github export-ignore
+/docs export-ignore
+/mock export-ignore
 /phpstan.neon.dist export-ignore
+/phpunit.xml.dist export-ignore
 /pint.json export-ignore
+/.editorconfig export-ignore
+/CONTRIBUTING.md export-ignore
+/SECURITY.md export-ignore
