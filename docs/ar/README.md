@@ -1,7 +1,7 @@
 # تحصيل (Tahseel)
 
 باكدج Laravel صغير وواضح لبوابات الدفع، في مصر والخليج وأي مكان. **جديد هنا؟ ابدأ من [البداية السريعة](quickstart.md).**
- فيه لحد دلوقتي تلتاشر درايفر لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، **Geidea** (جلسات دفع على صفحتهم المستضافة)، **MyFatoorah** (روابط دفع الفواتير + webhook v2 موقّع)، **Tap** (صفحة دفع مستضافة + webhook بتوقيع `hashstring`)، **HyperPay** (ودجت COPYandPAY + webhook متشفّر AES-256-GCM)، **Checkout.com** (صفحة دفع مستضافة + webhook بتوقيع `Cko-Signature`)، **PayPal** (Orders v2 + تحقق `verify-webhook-signature`) و**Stripe** (Checkout Sessions + توقيع HMAC الموثّق في `Stripe-Signature`) و**Paystack** (صفحة دفع مستضافة لنيجيريا وغانا وجنوب أفريقيا وكينيا + نظامَي توقيع webhook موثّقين) و**Moyasar** (كروت سعودية ومدى وApple/Samsung Pay وSTC Pay على API واحد + webhooks بتوكن مشترك) و**Razorpay** (روابط دفع مستضافة للهند + HMAC-SHA-256 في كل حاجة). ودرايفر أربعتاشر، **manual**، بيغطي الحاجة اللي مفيش محفظة بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة. الدرايفرات الخليجية وPayPal وStripe وPaystack وMoyasar وRazorpay متجربين على بيانات مسجلة بس لحد دلوقتي، لسه ماتشغلوش على حساب حقيقي.
+ فيه لحد دلوقتي أربعتاشر درايفر لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، **Geidea** (جلسات دفع على صفحتهم المستضافة)، **MyFatoorah** (روابط دفع الفواتير + webhook v2 موقّع)، **Tap** (صفحة دفع مستضافة + webhook بتوقيع `hashstring`)، **HyperPay** (ودجت COPYandPAY + webhook متشفّر AES-256-GCM)، **Checkout.com** (صفحة دفع مستضافة + webhook بتوقيع `Cko-Signature`)، **PayPal** (Orders v2 + تحقق `verify-webhook-signature`) و**Stripe** (Checkout Sessions + توقيع HMAC الموثّق في `Stripe-Signature`) و**Paystack** (صفحة دفع مستضافة لنيجيريا وغانا وجنوب أفريقيا وكينيا + نظامَي توقيع webhook موثّقين) و**Moyasar** (كروت سعودية ومدى وApple/Samsung Pay وSTC Pay على API واحد + webhooks بتوكن مشترك) و**Razorpay** (روابط دفع مستضافة للهند + HMAC-SHA-256 في كل حاجة) و**Mercado Pago** (صفحات Checkout Pro المستضافة لأمريكا اللاتينية + إشعارات موقّعة بالمانيفست). ودرايفر خمستاشر، **manual**، بيغطي الحاجة اللي مفيش محفظة بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة. الدرايفرات الخليجية وPayPal وStripe وPaystack وMoyasar وRazorpay وMercado Pago متجربين على بيانات مسجلة بس لحد دلوقتي، لسه ماتشغلوش على حساب حقيقي.
 
 > **الحالة: 0.3.0، نسخة تجريبية (EXPERIMENTAL). ماتستلمش فلوس حقيقية بيها لسه.**
 >
@@ -28,6 +28,7 @@
 | **Paystack** | `Tahseel::gateway('paystack')` — صفحة دفع مستضافة | نظامان موثّقان: `Paystack-Signature` (HMAC-SHA-512 على `{t}.{الجسم الخام}` بسر `whsec_` وسماحية ٣٠٠ ثانية ضد الإعادة) والقديم `x-paystack-signature` (HMAC-SHA-512 على الجسم الخام بمفتاح السر) | استرداد بيتحط في طابور آسنكرونياً، pending لحد webhook `refund.processed` | تحقق من السيرفر بعد الرجوع بـ `verifyTransactionStatus()` | نيجيريا وغانا وجنوب أفريقيا وكينيا؛ NGN/GHS/ZAR/KES/USD؛ متجرب على بيانات مسجلة بس لسه |
 | **Moyasar** | `Tahseel::gateway('moyasar')` — دفع بالـ API وتحويل على تحدي 3DS | مفيش توقيع: الـ webhook بيرد التوكن المشترك اللي سجلته، وبيتقارن بمقارنة ثابتة الزمن | استرداد سنكروناس، الرد نفسه بيقول `refunded` | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | السعودية والخليج؛ الريال أولاً، مدى + كروت + STC Pay + سداد؛ متجرب على بيانات مسجلة بس لسه |
 | **Razorpay** | `Tahseel::gateway('razorpay')` — روابط دفع مستضافة | HMAC-SHA-256 على الجسم الخام في هيدر `X-Razorpay-Signature` (سر الـ webhook)، مقارنة ثابتة الزمن؛ ولرجوع المتصفح توقيع موثّق لوحده، `verifyCallbackSignature()` | استرداد pending لحد `refund.processed`؛ وبيتبعت هيدر `X-Refund-Idempotency` الموثّق | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | الهند (+ ماليزيا/سنغافورة/أمريكا في الـ API)؛ الروبية أولاً؛ متجرب على بيانات مسجلة بس لسه |
+| **Mercado Pago** | `Tahseel::gateway('mercadopago')` — صفحات Checkout Pro مستضافة | HMAC-SHA-256 على المانيفست الموثّق `id:{data.id};request-id:{x-request-id};ts:{ts};` في هيدر `x-signature`، مقارنة ثابتة الزمن، سماحية ٣٠٠ ثانية؛ الإشعار مجرد إشارة، والدرايفر بيجيب الدفع للحقيقة | استرداد كامل (بودي فاضي) أو جزئي، المبلغ بالوحدة الكبرى العشرية؛ وبيتبعت هيدر `X-Idempotency-Key` الموثّق | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | أمريكا اللاتينية (الأرجنتين/البرازيل/المكسيك/تشيلي/كولومبيا/بيرو/أوروجواي)؛ متجرب على بيانات مسجلة بس لسه |
 | **يدوي** (فودافون كاش، إنستاباي) | `Tahseel::gateway('manual')` — مرجع، تحويل على محفظتك، وقرار من حد من فريقك | مفيش: التأكيد من اللوحة | مش منطبق | مش منطبق | مفيش API تجار تكلّمه؛ واللوحة مقفولة لحد ما تحدد Gate ability |
 | **محافظ وتقسيط وميزة وإنستاباي** | عن طريق وسائل Paymob أو Kashier أو Geidea | - | - | - | مفيش API تجار معلن لأي منهم، شوف القسم تحت |
 
@@ -238,6 +239,7 @@ $result->succeeded();
 | Paystack | كامل أو جزئي، المبلغ بأصغر وحدة؛ بيتحط في طابور، pending لحد الـ webhook | مش مدعوم | الـ transaction reference |
 | Moyasar | كامل أو جزئي، المبلغ بأصغر وحدة؛ سنكروناس | مش مدعوم | الـ payment id (UUID) بتاع Moyasar |
 | Razorpay | كامل أو جزئي، المبلغ بأصغر وحدة؛ pending لحد webhook الاسترداد | مش مدعوم | الـ payment id (pay_...) بتاع Razorpay |
+| Mercado Pago | كامل (بودي فاضي) أو جزئي، المبلغ بالوحدة الكبرى العشرية | مش مدعوم | رقم الدفع الرقمي |
 
 التفاصيل اللي بتوجع:
 
@@ -589,6 +591,31 @@ return redirect()->away($session->checkoutUrl); // رابط rzp.io القصير
 - **الإشعارات بتاعتك إنت.** Razorpay بيعرض يبعت SMS/إيميل للعميل عن الرابط؛ الدرايفر بيقفل ده، تطبيقك هو صاحب التواصل مع عملائه.
 
 المبالغ بأصغر وحدة برضه، `50000` يعني 500.00 روبية. متجرب على بيانات مسجلة بس، مفيش حساب Razorpay حقيقي شغّال لسه.
+
+## Mercado Pago
+
+Mercado Pago هو سادس درايفر دولي ومتخصص أمريكا اللاتينية (الأرجنتين والبرازيل والمكسيك وتشيلي وكولومبيا وبيرو وأوروجواي)، على منتج Checkout Pro المستضاف.
+
+```dotenv
+MERCADOPAGO_ACCESS_TOKEN=APP_USR-...                  # TEST-... للتجربة، نفس الـ host
+MERCADOPAGO_WEBHOOK_SECRET=...                        # من Your integrations -> Webhooks
+MERCADOPAGO_SUCCESS_URL=https://your-app.test/checkout/done
+```
+
+```php
+$session = Tahseel::gateway('mercadopago')->createPayment($request);
+
+return redirect()->away($session->checkoutUrl); // الـ init_point
+```
+
+أربع تفاصيل مهمة في Mercado Pago:
+
+- **الوحدات بتتقلب.** كل درايفر تاني بياخد أصغر وحدة؛ الاتفاق الموثّق عند Mercado Pago هو الوحدة الكبرى بالكسور العشرية، `850.5` يعني 850.50 ريال برازيلي، في الـ preferences والاسترداد بالظبط. الدرايفر بيحوّل، و`Money` بتاعتك زي ما هي.
+- **حوّل على init_point، أبداً sandbox_init_point.** رد الـ preference فيه الاتنين؛ والتوثيق صريح إن رابط الساندبوكس مش هو اللي بتبعت العميل عليه.
+- **الإشعار إشارة مش حالة.** جسم الـ webhook فيه بس `{type: "payment", data: {id}}` من غير أي status. بعد التحقق من التوقيع، الدرايفر بيجيب `GET /v1/payments/{id}` وبيبلّغ بالنتيجة، ودي بالظبط الممارسة الموثّقة.
+- **التوقيع بيوقّع مانيفست مش الجسم.** هيدر `x-signature` فيه `ts=` (بالمللي ثانية) و`v1=`؛ القيمة المتوقعة HMAC-SHA-256 على `id:{data.id};request-id:{x-request-id};ts:{ts};` بسر الـ webhook، بمقارنة ثابتة الزمن، مع سماحية ٣٠٠ ثانية على الطابع الزمني زي الـ SDKs الرسمية.
+
+الاسترداد بياخد بودي فاضي للكامل، ومبلغ بالوحدة الكبرى للجزئي، وهيدر `X-Idempotency-Key` الموثّق بيتبعت معاه. الاسترداد شغال بس على المدفوعات `approved` وفي خلال 180 يوم. متجرب على بيانات مسجلة بس، مفيش حساب Mercado Pago حقيقي شغّال لسه.
 
 ## الدفع اليدوي: فودافون كاش وإنستاباي
 

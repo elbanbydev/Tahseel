@@ -10,7 +10,7 @@ A small, honest Laravel package for payment gateways, wherever they are.
 
 New here? Start with the [quickstart](docs/quickstart.md).
 
-Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Fourteen drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks), **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks), **PayPal** (Orders v2 + `verify-webhook-signature`), **Stripe** (Checkout Sessions + the documented `Stripe-Signature` HMAC), **Paystack** (hosted checkout for Nigeria, Ghana, South Africa and Kenya + two documented webhook schemes) **Moyasar** (Saudi cards, mada, Apple/Samsung Pay and STC Pay over one API + shared-token webhooks) and **Razorpay** (hosted Payment Links for India + HMAC-SHA-256 everything). Another, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers, PayPal, Stripe, Paystack, Moyasar and Razorpay are fixture-tested only, no live account has run them yet.
+Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Fifteen drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks), **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks), **PayPal** (Orders v2 + `verify-webhook-signature`), **Stripe** (Checkout Sessions + the documented `Stripe-Signature` HMAC), **Paystack** (hosted checkout for Nigeria, Ghana, South Africa and Kenya + two documented webhook schemes) **Moyasar** (Saudi cards, mada, Apple/Samsung Pay and STC Pay over one API + shared-token webhooks) **Razorpay** (hosted Payment Links for India + HMAC-SHA-256 everything) and **Mercado Pago** (Checkout Pro hosted pages for Latin America + manifest-signed notifications). Another, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers, PayPal, Stripe, Paystack, Moyasar, Razorpay and Mercado Pago are fixture-tested only, no live account has run them yet.
 
 > **Status: v0.3.0, EXPERIMENTAL pre-release. Do not take real money through it yet.**
 >
@@ -37,6 +37,7 @@ Tahseel gives you one clean API for starting a payment, verifying the gateway's 
 | **Paystack** | `Tahseel::gateway('paystack')` - hosted checkout page | two documented schemes: `Paystack-Signature` (HMAC-SHA-512 of `{t}.{raw body}`, `whsec_` secret, 300s replay tolerance) and legacy `x-paystack-signature` (HMAC-SHA-512 of the raw body under the secret key) | refund queued async, pending until the `refund.processed` webhook | server-side `verifyTransactionStatus()` after the redirect | Nigeria, Ghana, South Africa, Kenya; NGN/GHS/ZAR/KES/USD; fixture-tested only, no live run yet |
 | **Moyasar** | `Tahseel::gateway('moyasar')` - API payment + 3DS challenge redirect | no signature: the webhook echoes the shared secret token you registered, compared in constant time | refund synchronous, the response already says `refunded` | server-side `fetchPaymentStatus()` after the callback | Saudi Arabia / Gulf; SAR-first, mada + cards + STC Pay + SADAD; fixture-tested only, no live run yet |
 | **Razorpay** | `Tahseel::gateway('razorpay')` - hosted Payment Links | HMAC-SHA-256 of the raw body in `X-Razorpay-Signature` (webhook secret), constant-time; the browser callback has its own documented signature, `verifyCallbackSignature()` | refund pending until `refund.processed`; documented `X-Refund-Idempotency` header sent | server-side `fetchPaymentStatus()` after the callback | India (+ Malaysia/Singapore/US on the API); INR-first; fixture-tested only, no live run yet |
+| **Mercado Pago** | `Tahseel::gateway('mercadopago')` - Checkout Pro hosted pages | HMAC-SHA-256 of the documented manifest `id:{data.id};request-id:{x-request-id};ts:{ts};` in `x-signature`, constant-time, 300s tolerance; the notification is a signal, the driver fetches the payment for the truth | refund, full (empty body) or partial, in MAJOR units; documented `X-Idempotency-Key` sent | server-side `fetchPaymentStatus()` after the return | Latin America (AR/BR/MX/CL/CO/PE/UY); fixture-tested only, no live run yet |
 | **Manual** (Vodafone Cash, InstaPay) | `Tahseel::gateway('manual')` - a reference, a transfer to your wallet, a human decision | none: a human confirms in the panel | not applicable | not applicable | No merchant API to call; the panel stays closed until you name a Gate ability |
 | **Wallets, BNPL, Meeza, InstaPay** | through Paymob, Kashier or Geidea methods | - | - | - | None publishes a merchant API of its own; see [Wallets, BNPL, Meeza and InstaPay](#wallets-bnpl-meeza-and-instapay) |
 
@@ -281,6 +282,7 @@ $result->succeeded();   // true, false, or false while pending
 | Paystack | full or partial, minor-unit amount; queued, pending until the webhook | not implemented | the transaction reference |
 | Moyasar | full or partial, minor-unit amount; synchronous | not implemented | the Moyasar payment id (UUID) |
 | Razorpay | full or partial, minor-unit amount; pending until the refund webhook | not implemented | the Razorpay payment id (pay_...) |
+| Mercado Pago | full (empty body) or partial, MAJOR-unit decimal amount | not implemented | the numeric payment id |
 
 The details that bite:
 
@@ -636,6 +638,31 @@ Five Razorpay details worth knowing:
 - **Notifications stay yours.** Razorpay offers to SMS/email the customer about the link; the driver switches that off, your app owns its customer communication.
 
 Amounts are minor units again - `50000` is 500.00 INR. Fixture-tested only, no live Razorpay account has run it yet.
+
+## Mercado Pago
+
+Mercado Pago is the sixth international driver and the Latin America specialist (Argentina, Brazil, Mexico, Chile, Colombia, Peru, Uruguay), on the hosted Checkout Pro product.
+
+```dotenv
+MERCADOPAGO_ACCESS_TOKEN=APP_USR-...                  # TEST-... on the test side, same host
+MERCADOPAGO_WEBHOOK_SECRET=...                        # Your integrations -> Webhooks
+MERCADOPAGO_SUCCESS_URL=https://your-app.test/checkout/done
+```
+
+```php
+$session = Tahseel::gateway('mercadopago')->createPayment($request);
+
+return redirect()->away($session->checkoutUrl); // the init_point
+```
+
+Four Mercado Pago details worth knowing:
+
+- **The units flip.** Every other driver takes minor units; Mercado Pago's documented convention is MAJOR units with decimals - `850.5` is 850.50 BRL, on preferences and refunds alike. The driver converts, your `Money` stays the same.
+- **Redirect to init_point, never sandbox_init_point.** The preference response carries both; the docs are explicit that the sandbox url is not the one to send payers to.
+- **A notification is a signal, not the state.** The webhook body carries only `{type: "payment", data: {id}}` - no status. After verifying the signature, the driver fetches `GET /v1/payments/{id}` and reports that, exactly the documented practice.
+- **The signature signs a manifest, not the body.** `x-signature` carries `ts=` (milliseconds) and `v1=`; the expected value is HMAC-SHA-256 of `id:{data.id};request-id:{x-request-id};ts:{ts};` keyed by the webhook secret, compared in constant time, with the official SDKs' 300-second tolerance on the timestamp.
+
+Refunds take an empty body for a full refund, a major-unit `amount` for a partial, and the documented `X-Idempotency-Key` header goes along. Only `approved` payments can be refunded, within 180 days. Fixture-tested only, no live Mercado Pago account has run it yet.
 
 ## Manual payments: Vodafone Cash and InstaPay
 

@@ -1,0 +1,8 @@
+{
+  "id": 1009042015,
+  "payment_id": 999999999,
+  "amount": 850.5,
+  "date_created": "2026-12-03T21:40:12.000-03:00",
+  "refund_mode": "standard",
+  "status": "approved"
+}

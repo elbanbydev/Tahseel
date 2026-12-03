@@ -1,0 +1,23 @@
+{
+  "id": "1234567890-abc1234d-5678-90ef-ghij-klmnopqrstuv",
+  "client_id": "1234567890",
+  "collector_id": 987654321,
+  "date_created": "2026-12-03T21:10:00.000-03:00",
+  "external_reference": "ORDER-4112",
+  "init_point": "https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=1234567890-abc1234d",
+  "sandbox_init_point": "https://sandbox.mercadopago.com.br/checkout/v1/redirect?pref_id=1234567890-abc1234d",
+  "items": [
+    {
+      "title": "Order ORDER-4112",
+      "quantity": 1,
+      "unit_price": 850.5,
+      "currency_id": "BRL"
+    }
+  ],
+  "back_urls": {
+    "success": "https://example.test/checkout/done",
+    "pending": "https://example.test/checkout/done",
+    "failure": "https://example.test/checkout/done"
+  },
+  "auto_return": "approved"
+}
