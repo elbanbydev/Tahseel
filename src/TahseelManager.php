@@ -27,6 +27,7 @@ use Tahseel\Gateways\Manual\ManualGateway;
 use Tahseel\Gateways\Manual\ManualPayments;
 use Tahseel\Gateways\MyFatoorah\MyFatoorahGateway;
 use Tahseel\Gateways\Paymob\PaymobGateway;
+use Tahseel\Gateways\PayPal\PayPalGateway;
 use Tahseel\Gateways\Tap\TapGateway;
 
 /**
@@ -150,6 +151,11 @@ class TahseelManager extends Manager
     protected function createCheckoutcomDriver(): Gateway
     {
         return new CheckoutComGateway($this->configuration(CheckoutComGateway::NAME), $this->idempotencyStore());
+    }
+
+    protected function createPaypalDriver(): Gateway
+    {
+        return new PayPalGateway($this->configuration(PayPalGateway::NAME), $this->idempotencyStore());
     }
 
     protected function createManualDriver(): Gateway

@@ -1,0 +1,19 @@
+{
+  "id": "WH-9AB12345CD678901E",
+  "event_type": "CHECKOUT.ORDER.APPROVED",
+  "create_time": "2026-12-03T19:03:01Z",
+  "resource_type": "checkout-order",
+  "resource": {
+    "id": "7XS12345AB678901C",
+    "status": "APPROVED",
+    "purchase_units": [
+      {
+        "reference_id": "ORDER-1042",
+        "amount": {
+          "currency_code": "USD",
+          "value": "250.00"
+        }
+      }
+    ]
+  }
+}
