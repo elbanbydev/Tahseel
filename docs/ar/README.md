@@ -453,7 +453,7 @@ Tahseel::extend('fawry', fn ($app) => new FawryGateway($app['config']['tahseel.d
 
 ```bash
 composer test        # Pest
-composer analyse     # Larastan level 6 على src
+composer analyse     # Larastan level 8 على src
 composer format      # Pint
 composer check       # التلاتة مع بعض
 ```
@@ -462,7 +462,7 @@ composer check       # التلاتة مع بعض
 
 وفي `tests/Feature/JourneyTest.php` بنروح أبعد: الاختبار بيشغّل `mock/gateway.php` على بورت 8137 وبيعدّي البوابات الأربعة من أول لآخر. بيعمل عملية دفع، وبيدفعها من صفحة الدفع بتاعة الـ mock، وبياخد الـ callback اللي البوابة فعلاً هتبعته (بالتوقيع بتاعه)، وبيبعتُه على راوت الـ webhook، وبيتأكد من الحدث، وبيعمل استرداد لو البوابة بتدعمها. تقدر تشغّل الـ mock بإيدك بـ `php -S 127.0.0.1:8099 mock/gateway.php` وتفتح http://127.0.0.1:8099/، والهيدر بتاعه فيه قيم الـ env اللي بتوجّه كل driver ليه. ده أداة اختبار مش بوابة: مفيش حساب ولا فلوس حقيقية.
 
-و[sandboxes.md](sandboxes.md) بتسجّل اللي كل بوابة بتنشره عن حسابات الاختبار وهوستات التست وبيانات الكروت، وبتقول بصراحة إيه اللي لسه مش متأكد منه.
+و[sandboxes.md](sandboxes.md) بتسجّل اللي كل بوابة بتنشره عن حسابات الاختبار وهوستات التست وبيانات الكروت، وبتقول بصراحة إيه اللي لسه مش متأكد منه. ولو حاجة ماشتغلتش، [docs/ar/troubleshooting.md](troubleshooting.md) فيها المشاكل اللي الباكدج واجهها فعلاً وإيه اللي حلّ كل واحدة.
 
 و`tests/Feature/SecurityAttackTest.php` هو الهجوم نفسه: callbacks مزوّرة ومكررة، مبالغ متلاعب فيها، payloads من بوابة على راوت بوابة تانية، روابط عدائية، سباقات idempotency، صلاحيات اللوحة، والملفات المرفوعة. موديل التهديد اللي شغّال عليه في [threat-model.md](threat-model.md)، واللي لقاه واللي صمد والمخاطر الباقية في [security-audit.md](security-audit.md). شغّله بـ `vendor/bin/pest --filter=SecurityAttackTest`. وجدول انتقالات الحالة في [state-transitions.md](state-transitions.md): كل حالة ممكن تعدي بيها الدفعة في كل بوابة، وإيه اللي بيحصل مع الـ callbacks المتأخرة والمكررة ومقلوبة الترتيب والمتناقضة.
 
