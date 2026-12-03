@@ -395,6 +395,31 @@ return [
             'idempotency_ttl' => (int) env('RAZORPAY_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'mollie' => [
+            // One host for test and live; the key prefix (test_ /
+            // live_) decides which side you are on.
+            'base_url' => env('MOLLIE_BASE_URL', 'https://api.mollie.com/v2'),
+
+            // Your Mollie dashboard -> Developers -> API keys, sent as a
+            // Bearer token on every call.
+            'api_key' => env('MOLLIE_API_KEY'),
+
+            // Mollie webhooks are deliberately UNSIGNED: the POST
+            // carries only the payment id, and the documented security
+            // model is the authenticated fetch that follows - a fake
+            // call can never mark anything paid. No secret to set.
+
+            // Where the hosted page sends the customer back.
+            'redirect_url' => env('MOLLIE_REDIRECT_URL'),
+            'cancel_url' => env('MOLLIE_CANCEL_URL'),
+
+            // The url Mollie POSTs the (unsigned) payment id to.
+            'webhook_url' => env('MOLLIE_WEBHOOK_URL'),
+
+            'timeout' => (int) env('MOLLIE_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('MOLLIE_IDEMPOTENCY_TTL', 86400),
+        ],
+
         'mercadopago' => [
             // One host for test and live; the token prefix (TEST- /
             // APP_USR-) decides which side you are on.

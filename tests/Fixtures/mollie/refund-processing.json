@@ -1,0 +1,10 @@
+{
+  "id": "re_4qqhO89gsT",
+  "paymentId": "tr_7UhSN1zuXS",
+  "amount": {
+    "value": "100.00",
+    "currency": "EUR"
+  },
+  "status": "processing",
+  "createdAt": "2026-12-03T21:20:00+00:00"
+}
