@@ -20,6 +20,7 @@ final class DriverRequirements
         'fawry' => ['merchant_code', 'secure_key'],
         'geidea' => ['public_key', 'api_password', 'callback_url'],
         'myfatoorah' => ['api_key', 'webhook_secret'],
+        'tap' => ['secret_key'],
     ];
 
     /**
@@ -49,6 +50,9 @@ final class DriverRequirements
         'myfatoorah' => [
             'api_key' => 'MYFATOORAH_API_KEY',
             'webhook_secret' => 'MYFATOORAH_WEBHOOK_SECRET',
+        ],
+        'tap' => [
+            'secret_key' => 'TAP_SECRET_KEY',
         ],
     ];
 

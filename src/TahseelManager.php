@@ -25,6 +25,7 @@ use Tahseel\Gateways\Manual\ManualGateway;
 use Tahseel\Gateways\Manual\ManualPayments;
 use Tahseel\Gateways\MyFatoorah\MyFatoorahGateway;
 use Tahseel\Gateways\Paymob\PaymobGateway;
+use Tahseel\Gateways\Tap\TapGateway;
 
 /**
  * Resolves configured gateways. Laravel's Manager gives us `extend()` so an
@@ -132,6 +133,11 @@ class TahseelManager extends Manager
     protected function createMyfatoorahDriver(): Gateway
     {
         return new MyFatoorahGateway($this->configuration(MyFatoorahGateway::NAME), $this->idempotencyStore());
+    }
+
+    protected function createTapDriver(): Gateway
+    {
+        return new TapGateway($this->configuration(TapGateway::NAME), $this->idempotencyStore());
     }
 
     protected function createManualDriver(): Gateway

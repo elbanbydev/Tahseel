@@ -208,6 +208,26 @@ return [
             'idempotency_ttl' => (int) env('MYFATOORAH_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'tap' => [
+            // One host for test and live; the secret key decides the mode
+            // (sk_test_... / sk_live_...). The same key signs webhooks.
+            'base_url' => env('TAP_BASE_URL', 'https://api.tap.payments'),
+
+            // Dashboard -> goSell -> API Credentials -> Secret Key.
+            'secret_key' => env('TAP_SECRET_KEY'),
+
+            // Which source the hosted page opens with; src_all shows every
+            // method the account enables (KNET, mada, cards, ...).
+            'source_id' => env('TAP_SOURCE_ID', 'src_all'),
+
+            // Tap requires a redirect url on every hosted charge.
+            'redirect_url' => env('TAP_REDIRECT_URL'),
+            'webhook_url' => env('TAP_WEBHOOK_URL'),
+
+            'timeout' => (int) env('TAP_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('TAP_IDEMPOTENCY_TTL', 86400),
+        ],
+
         /*
         | Manual payments: Vodafone Cash, InstaPay and anything else a customer
         | pays by transferring to you directly. No gateway and no keys: the
