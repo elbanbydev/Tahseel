@@ -352,6 +352,27 @@ return [
             'idempotency_ttl' => (int) env('PAYSTACK_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'moyasar' => [
+            // One host for test and live; the key itself (sk_test_ / sk_live_)
+            // decides which side you are on.
+            'base_url' => env('MOYASAR_BASE_URL', 'https://api.moyasar.com'),
+
+            // Dashboard -> Settings -> API Keys: the secret key, sent as the
+            // HTTP Basic username on every call.
+            'secret_key' => env('MOYASAR_SECRET_KEY'),
+
+            // The shared secret token you set when registering the webhook;
+            // Moyasar echoes it back in each payload's secret_token field.
+            // That echo IS the documented verification - there is no signature.
+            'webhook_secret' => env('MOYASAR_WEBHOOK_SECRET'),
+
+            // Where the 3DS challenge sends the payer afterwards.
+            'callback_url' => env('MOYASAR_CALLBACK_URL'),
+
+            'timeout' => (int) env('MOYASAR_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('MOYASAR_IDEMPOTENCY_TTL', 86400),
+        ],
+
         /*
         | Manual payments: Vodafone Cash, InstaPay and anything else a customer
         | pays by transferring to you directly. No gateway and no keys: the

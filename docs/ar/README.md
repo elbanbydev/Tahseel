@@ -1,7 +1,7 @@
 # تحصيل (Tahseel)
 
 باكدج Laravel صغير وواضح لبوابات الدفع، في مصر والخليج وأي مكان. **جديد هنا؟ ابدأ من [البداية السريعة](quickstart.md).**
- فيه لحد دلوقتي حداشر درايفر لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، **Geidea** (جلسات دفع على صفحتهم المستضافة)، **MyFatoorah** (روابط دفع الفواتير + webhook v2 موقّع)، **Tap** (صفحة دفع مستضافة + webhook بتوقيع `hashstring`)، **HyperPay** (ودجت COPYandPAY + webhook متشفّر AES-256-GCM)، **Checkout.com** (صفحة دفع مستضافة + webhook بتوقيع `Cko-Signature`)، **PayPal** (Orders v2 + تحقق `verify-webhook-signature`) و**Stripe** (Checkout Sessions + توقيع HMAC الموثّق في `Stripe-Signature`) و**Paystack** (صفحة دفع مستضافة لنيجيريا وغانا وجنوب أفريقيا وكينيا + نظامَي توقيع webhook موثّقين). ودرايفر اتناشر، **manual**، بيغطي الحاجة اللي مفيش محفظة بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة. الدرايفرات الخليجية وPayPal وStripe وPaystack متجربين على بيانات مسجلة بس لحد دلوقتي، لسه ماتشغلوش على حساب حقيقي.
+ فيه لحد دلوقتي اتناشر درايفر لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، **Geidea** (جلسات دفع على صفحتهم المستضافة)، **MyFatoorah** (روابط دفع الفواتير + webhook v2 موقّع)، **Tap** (صفحة دفع مستضافة + webhook بتوقيع `hashstring`)، **HyperPay** (ودجت COPYandPAY + webhook متشفّر AES-256-GCM)، **Checkout.com** (صفحة دفع مستضافة + webhook بتوقيع `Cko-Signature`)، **PayPal** (Orders v2 + تحقق `verify-webhook-signature`) و**Stripe** (Checkout Sessions + توقيع HMAC الموثّق في `Stripe-Signature`) و**Paystack** (صفحة دفع مستضافة لنيجيريا وغانا وجنوب أفريقيا وكينيا + نظامَي توقيع webhook موثّقين) و**Moyasar** (كروت سعودية ومدى وApple/Samsung Pay وSTC Pay على API واحد + webhooks بتوكن مشترك). ودرايفر تلتاشر، **manual**، بيغطي الحاجة اللي مفيش محفظة بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة. الدرايفرات الخليجية وPayPal وStripe وPaystack وMoyasar متجربين على بيانات مسجلة بس لحد دلوقتي، لسه ماتشغلوش على حساب حقيقي.
 
 > **الحالة: 0.2.2، نسخة تجريبية (EXPERIMENTAL). ماتستلمش فلوس حقيقية بيها لسه.**
 >
@@ -26,6 +26,7 @@
 | **PayPal** | `Tahseel::gateway('paypal')` — Orders v2 وتحويل على رابط الموافقة | التحقق بيتم عبر endpoint باي بال نفسها `verify-webhook-signature` | استرداد كامل أو جزئي، بيتوجّه بـ capture id | خطوة تانية إجبارية بعد الموافقة، بالمبلغ كامل بس | دولي؛ مش بيدعم الجنيه المصري؛ متجرب على بيانات مسجلة بس لسه |
 | **Stripe** | `Tahseel::gateway('stripe')` — صفحة Checkout مستضافة | HMAC-SHA256 على `{t}.{الجسم الخام}` في هيدر `Stripe-Signature`، مقارنة ثابتة الزمن، وسماحية ٥ دقايق ضد الإعادة | استرداد كامل أو جزئي، بيتوجّه بـ payment intent id | مش مدعوم | دولي؛ مفيش حسابات تجار في مصر ولا معظم الخليج؛ متجرب على بيانات مسجلة بس لسه |
 | **Paystack** | `Tahseel::gateway('paystack')` — صفحة دفع مستضافة | نظامان موثّقان: `Paystack-Signature` (HMAC-SHA-512 على `{t}.{الجسم الخام}` بسر `whsec_` وسماحية ٣٠٠ ثانية ضد الإعادة) والقديم `x-paystack-signature` (HMAC-SHA-512 على الجسم الخام بمفتاح السر) | استرداد بيتحط في طابور آسنكرونياً، pending لحد webhook `refund.processed` | تحقق من السيرفر بعد الرجوع بـ `verifyTransactionStatus()` | نيجيريا وغانا وجنوب أفريقيا وكينيا؛ NGN/GHS/ZAR/KES/USD؛ متجرب على بيانات مسجلة بس لسه |
+| **Moyasar** | `Tahseel::gateway('moyasar')` — دفع بالـ API وتحويل على تحدي 3DS | مفيش توقيع: الـ webhook بيرد التوكن المشترك اللي سجلته، وبيتقارن بمقارنة ثابتة الزمن | استرداد سنكروناس، الرد نفسه بيقول `refunded` | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | السعودية والخليج؛ الريال أولاً، مدى + كروت + STC Pay + سداد؛ متجرب على بيانات مسجلة بس لسه |
 | **يدوي** (فودافون كاش، إنستاباي) | `Tahseel::gateway('manual')` — مرجع، تحويل على محفظتك، وقرار من حد من فريقك | مفيش: التأكيد من اللوحة | مش منطبق | مش منطبق | مفيش API تجار تكلّمه؛ واللوحة مقفولة لحد ما تحدد Gate ability |
 | **محافظ وتقسيط وميزة وإنستاباي** | عن طريق وسائل Paymob أو Kashier أو Geidea | - | - | - | مفيش API تجار معلن لأي منهم، شوف القسم تحت |
 
@@ -234,6 +235,7 @@ $result->succeeded();
 | PayPal | كامل (بودي فاضي) أو جزئي، المبلغ نص عشري | مش مدعوم | الـ capture id بتاع باي بال، مش الـ order id |
 | Stripe | كامل أو جزئي، المبلغ بأصغر وحدة | مش مدعوم | الـ payment intent id بتاع Stripe |
 | Paystack | كامل أو جزئي، المبلغ بأصغر وحدة؛ بيتحط في طابور، pending لحد الـ webhook | مش مدعوم | الـ transaction reference |
+| Moyasar | كامل أو جزئي، المبلغ بأصغر وحدة؛ سنكروناس | مش مدعوم | الـ payment id (UUID) بتاع Moyasar |
 
 التفاصيل اللي بتوجع:
 
@@ -532,6 +534,32 @@ return redirect()->away($session->checkoutUrl);
 - **الاسترداد طابور مش حكم.** `POST /refund` بيرد 200 والاسترداد pending؛ الفلوس بتتسوّى لما webhook `refund.processed` (أو `refund.failed`) يوصل، فالدرايفر بيرجع Pending والـ webhook هو اللي بيقلب الحالة.
 
 المبالغ بأصغر وحدة برضه، `2500000` يعني 25,000.00 نايرا. متجرب على بيانات مسجلة بس، مفيش حساب Paystack حقيقي شغّال لسه.
+
+## Moyasar
+
+Moyasar هو رابع درايفر دولي والمتخصص السعودي: API واحد لمدى وفيزا/ماستركارد/أمكس وApple Pay وSamsung Pay وSTC Pay وفواتير سداد.
+
+```dotenv
+MOYASAR_SECRET_KEY=sk_live_...                       # sk_test_... للتجربة، نفس الـ host
+MOYASAR_WEBHOOK_SECRET=التوكن-اللي-سجلته              # من Settings -> Webhooks، اختيارك إنت
+MOYASAR_CALLBACK_URL=https://your-app.test/checkout/done
+```
+
+```php
+$session = Tahseel::gateway('moyasar')->createPayment($request);
+
+return redirect()->away($session->checkoutUrl); // تحدي الـ 3DS
+```
+
+خمس تفاصيل مهمة في Moyasar:
+
+- **مفيش صفحة مستضافة.** نموذج Moyasar هو فورم جوه صفحتك أو API مباشر، فالدفع بالكارت بيحتاج الكارت اللي العميل دخّله في `extras.card` (name, number, month, year, cvc)، ودي مسؤولية PCI بتاعة صفحتك مش الباكدج. ولما الدفع يرجع `initiated`، الحقل الموثّق `source.transaction_url` هو تحدي الـ 3DS، وده اللي بيبقى checkout url للجلسة.
+- **STC Pay وسيلة دفع مش تحويل لصفحة.** بـ `method: 'stcpay'` و`extras.mobile` (05xxxxxxxx أو +9665... أو 009665...) بينتعمل الدفع والعميل بيكمّله برمز OTP على موبايله؛ مفيش checkout url. خطوة تأكيد الـ OTP (`POST /stc_pays/{id}/proceed`) موثّقة بس تفاعلية، فالباكدج بينشئ الدفع ويسيب خطوة الـ OTP لواجهتك دلوقتي.
+- **إنت اللي بتسمي رقم الدفع.** الحقل الموثّق `given_id` (UUID بتولّده إنت) بيبقى هو رقم الدفع، ودي آلية الحماية من التكرار عندهم. ابعت رقمك في `extras.given_id` أو الدرايفر هيولّد واحد؛ ومرجعك التجاري بيركب دايماً في `metadata.reference` وبيرجعلك في كل رد وwebhook.
+- **التحقق من الـ webhook توكن مشترك مش توقيع.** Moyasar بيرد التوكن اللي سجلته في حقل `secret_token` جوه كل payload؛ الدرايفر بيقارنه بمقارنة ثابتة الزمن. دي الطريقة الموثّقة، أضعف من HMAC، فخلّي الـ endpoint على HTTPS وخلّي التوكن طويل وعشوائي.
+- **الاسترداد سنكروناس.** `POST /v1/payments/{id}/refund` بيقلب الحالة `refunded` في الرد نفسه؛ والمبلغ الفاضي بيرجع اللي اتقبض كله. و`fetchPaymentStatus()` هو فحص `GET /v1/payments/{id}` الموثّق بعد الرجوع.
+
+متجرب على بيانات مسجلة بس، مفيش حساب Moyasar حقيقي شغّال لسه.
 
 ## الدفع اليدوي: فودافون كاش وإنستاباي
 

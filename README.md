@@ -10,7 +10,7 @@ A small, honest Laravel package for payment gateways, wherever they are.
 
 New here? Start with the [quickstart](docs/quickstart.md).
 
-Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Twelve drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks), **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks), **PayPal** (Orders v2 + `verify-webhook-signature`) **Stripe** (Checkout Sessions + the documented `Stripe-Signature` HMAC) and **Paystack** (hosted checkout for Nigeria, Ghana, South Africa and Kenya + two documented webhook schemes). Another, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers, PayPal, Stripe and Paystack are fixture-tested only, no live account has run them yet.
+Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Thirteen drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks), **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks), **PayPal** (Orders v2 + `verify-webhook-signature`) **Stripe** (Checkout Sessions + the documented `Stripe-Signature` HMAC) **Paystack** (hosted checkout for Nigeria, Ghana, South Africa and Kenya + two documented webhook schemes) and **Moyasar** (Saudi cards, mada, Apple/Samsung Pay and STC Pay over one API + shared-token webhooks). Another, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers, PayPal, Stripe, Paystack and Moyasar are fixture-tested only, no live account has run them yet.
 
 > **Status: v0.2.2, EXPERIMENTAL pre-release. Do not take real money through it yet.**
 >
@@ -35,6 +35,7 @@ Tahseel gives you one clean API for starting a payment, verifying the gateway's 
 | **PayPal** | `Tahseel::gateway('paypal')` - Orders v2, approve-link redirect | PayPal's own `verify-webhook-signature` endpoint decides | refund, full or partial, addressed by the capture id | required second call after approval, full amount only | International; no EGP support; fixture-tested only, no live run yet |
 | **Stripe** | `Tahseel::gateway('stripe')` - hosted Checkout Sessions | HMAC-SHA256 of `{t}.{raw body}` in `Stripe-Signature`, constant-time, 5-minute replay tolerance | refund, full or partial, addressed by the payment intent id | not implemented | International; no merchant accounts in Egypt or most of the Gulf; fixture-tested only, no live run yet |
 | **Paystack** | `Tahseel::gateway('paystack')` - hosted checkout page | two documented schemes: `Paystack-Signature` (HMAC-SHA-512 of `{t}.{raw body}`, `whsec_` secret, 300s replay tolerance) and legacy `x-paystack-signature` (HMAC-SHA-512 of the raw body under the secret key) | refund queued async, pending until the `refund.processed` webhook | server-side `verifyTransactionStatus()` after the redirect | Nigeria, Ghana, South Africa, Kenya; NGN/GHS/ZAR/KES/USD; fixture-tested only, no live run yet |
+| **Moyasar** | `Tahseel::gateway('moyasar')` - API payment + 3DS challenge redirect | no signature: the webhook echoes the shared secret token you registered, compared in constant time | refund synchronous, the response already says `refunded` | server-side `fetchPaymentStatus()` after the callback | Saudi Arabia / Gulf; SAR-first, mada + cards + STC Pay + SADAD; fixture-tested only, no live run yet |
 | **Manual** (Vodafone Cash, InstaPay) | `Tahseel::gateway('manual')` - a reference, a transfer to your wallet, a human decision | none: a human confirms in the panel | not applicable | not applicable | No merchant API to call; the panel stays closed until you name a Gate ability |
 | **Wallets, BNPL, Meeza, InstaPay** | through Paymob, Kashier or Geidea methods | - | - | - | None publishes a merchant API of its own; see [Wallets, BNPL, Meeza and InstaPay](#wallets-bnpl-meeza-and-instapay) |
 
@@ -277,6 +278,7 @@ $result->succeeded();   // true, false, or false while pending
 | PayPal | full (empty body) or partial, decimal-string amount | not implemented | the PayPal capture id, not the order id |
 | Stripe | full or partial, minor-unit amount | not implemented | the Stripe payment intent id |
 | Paystack | full or partial, minor-unit amount; queued, pending until the webhook | not implemented | the transaction reference |
+| Moyasar | full or partial, minor-unit amount; synchronous | not implemented | the Moyasar payment id (UUID) |
 
 The details that bite:
 
@@ -579,6 +581,32 @@ Four Paystack details worth knowing:
 - **A refund is a queue, not a verdict.** `POST /refund` answers 200 with the refund pending; the money settles when a `refund.processed` (or `refund.failed`) webhook lands, so the driver reports Pending and lets the webhook flip the state.
 
 Amounts are minor units again - `2500000` is 25,000.00 NGN. Fixture-tested only, no live Paystack account has run it yet.
+
+## Moyasar
+
+Moyasar is the fourth international driver and the Saudi specialist: one API for mada, Visa/Mastercard/Amex, Apple Pay, Samsung Pay, STC Pay and SADAD bills.
+
+```dotenv
+MOYASAR_SECRET_KEY=sk_live_...                       # sk_test_... on the test side, same host
+MOYASAR_WEBHOOK_SECRET=the-token-you-registered      # Settings -> Webhooks, your own choice
+MOYASAR_CALLBACK_URL=https://your-app.test/checkout/done
+```
+
+```php
+$session = Tahseel::gateway('moyasar')->createPayment($request);
+
+return redirect()->away($session->checkoutUrl); // the 3DS challenge
+```
+
+Five Moyasar details worth knowing:
+
+- **There is no hosted page.** Moyasar's model is embed-the-form or direct API, so a card payment carries the card the customer entered in `extras.card` (name, number, month, year, cvc) - your page's PCI scope, not Tahseel's. When the payment comes back `initiated`, `source.transaction_url` is the documented 3DS challenge; that is the session's checkout url.
+- **STC Pay is a source type, not a redirect.** `method: 'stcpay'` with `extras.mobile` (05xxxxxxxx, +9665... or 009665...) creates the payment and the customer completes it by OTP on their phone; there is no checkout url. The OTP proceed step (`POST /stc_pays/{id}/proceed`) is documented but interactive, so Tahseel creates the payment and leaves the OTP step to your UI for now.
+- **You name the payment id.** The documented `given_id` (a UUID you generate) becomes the payment id - Moyasar's built-in idempotency. Pass your own in `extras.given_id` or the driver generates one; your merchant reference always rides in `metadata.reference` and comes back on every response and webhook.
+- **Webhook verification is a shared token, not a signature.** Moyasar echoes the secret token you registered in each payload's `secret_token` field; the driver compares it in constant time. That is the documented scheme - weaker than an HMAC, so serve the endpoint over HTTPS and keep the token long and random.
+- **Refunds are synchronous.** `POST /v1/payments/{id}/refund` flips the status to `refunded` in the response; an omitted amount refunds whatever was charged. `fetchPaymentStatus()` is the documented `GET /v1/payments/{id}` check after the callback.
+
+Fixture-tested only, no live Moyasar account has run it yet.
 
 ## Manual payments: Vodafone Cash and InstaPay
 

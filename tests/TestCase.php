@@ -157,6 +157,14 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
+        $app['config']->set('tahseel.drivers.moyasar', [
+            'base_url' => 'https://api.moyasar.com',
+            'secret_key' => 'sk_test_moyasar_secret',
+            'webhook_secret' => 'test_moyasar_webhook_token',
+            'callback_url' => 'https://example.test/checkout/done',
+            'timeout' => 10,
+        ]);
+
         $app['config']->set('tahseel.drivers.geidea', [
             'base_url' => 'https://api.merchant.geidea.net',
             'checkout_url' => 'https://www.merchant.geidea.net/hpp/checkout/?{sessionId}',
