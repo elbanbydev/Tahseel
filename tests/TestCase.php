@@ -165,6 +165,15 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
+        $app['config']->set('tahseel.drivers.razorpay', [
+            'base_url' => 'https://api.razorpay.com',
+            'key_id' => 'rzp_test_key_id',
+            'key_secret' => 'test_razorpay_key_secret',
+            'webhook_secret' => 'test_razorpay_webhook_secret',
+            'callback_url' => 'https://example.test/checkout/done',
+            'timeout' => 10,
+        ]);
+
         $app['config']->set('tahseel.drivers.geidea', [
             'base_url' => 'https://api.merchant.geidea.net',
             'checkout_url' => 'https://www.merchant.geidea.net/hpp/checkout/?{sessionId}',

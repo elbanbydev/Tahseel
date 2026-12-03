@@ -30,6 +30,7 @@ use Tahseel\Gateways\MyFatoorah\MyFatoorahGateway;
 use Tahseel\Gateways\Paymob\PaymobGateway;
 use Tahseel\Gateways\PayPal\PayPalGateway;
 use Tahseel\Gateways\Paystack\PaystackGateway;
+use Tahseel\Gateways\Razorpay\RazorpayGateway;
 use Tahseel\Gateways\Stripe\StripeGateway;
 use Tahseel\Gateways\Tap\TapGateway;
 
@@ -174,6 +175,11 @@ class TahseelManager extends Manager
     protected function createMoyasarDriver(): Gateway
     {
         return new MoyasarGateway($this->configuration(MoyasarGateway::NAME), $this->idempotencyStore());
+    }
+
+    protected function createRazorpayDriver(): Gateway
+    {
+        return new RazorpayGateway($this->configuration(RazorpayGateway::NAME), $this->idempotencyStore());
     }
 
     protected function createManualDriver(): Gateway

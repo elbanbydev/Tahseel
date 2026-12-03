@@ -1,0 +1,31 @@
+{
+  "entity": "event",
+  "account_id": "acc_BFQ7uQEaa7j2z7",
+  "event": "payment.captured",
+  "contains": ["payment"],
+  "payload": {
+    "payment": {
+      "entity": {
+        "id": "pay_29QQoUBi66xm2f",
+        "entity": "payment",
+        "amount": 50000,
+        "currency": "INR",
+        "status": "captured",
+        "order_id": "order_IluGWxBm9U8zJ8",
+        "method": "card",
+        "captured": true,
+        "description": "Order ORDER-3071",
+        "notes": {"reference": "ORDER-3071"},
+        "created_at": 1764790100
+      }
+    },
+    "payment_link": {
+      "entity": {
+        "id": "plink_ExjpAUN3gVHrPJ",
+        "reference_id": "ORDER-3071",
+        "status": "paid"
+      }
+    }
+  },
+  "created_at": 1764790102
+}

@@ -1,0 +1,13 @@
+{
+  "id": "pay_29QQoUBi66xm2f",
+  "entity": "payment",
+  "amount": 50000,
+  "currency": "INR",
+  "status": "captured",
+  "order_id": "order_IluGWxBm9U8zJ8",
+  "method": "card",
+  "captured": true,
+  "description": "Order ORDER-3071",
+  "notes": {"reference": "ORDER-3071"},
+  "created_at": 1764790100
+}

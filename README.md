@@ -10,7 +10,7 @@ A small, honest Laravel package for payment gateways, wherever they are.
 
 New here? Start with the [quickstart](docs/quickstart.md).
 
-Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Thirteen drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks), **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks), **PayPal** (Orders v2 + `verify-webhook-signature`), **Stripe** (Checkout Sessions + the documented `Stripe-Signature` HMAC), **Paystack** (hosted checkout for Nigeria, Ghana, South Africa and Kenya + two documented webhook schemes) and **Moyasar** (Saudi cards, mada, Apple/Samsung Pay and STC Pay over one API + shared-token webhooks). Another, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers, PayPal, Stripe, Paystack and Moyasar are fixture-tested only, no live account has run them yet.
+Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Fourteen drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks), **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks), **PayPal** (Orders v2 + `verify-webhook-signature`), **Stripe** (Checkout Sessions + the documented `Stripe-Signature` HMAC), **Paystack** (hosted checkout for Nigeria, Ghana, South Africa and Kenya + two documented webhook schemes) **Moyasar** (Saudi cards, mada, Apple/Samsung Pay and STC Pay over one API + shared-token webhooks) and **Razorpay** (hosted Payment Links for India + HMAC-SHA-256 everything). Another, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers, PayPal, Stripe, Paystack, Moyasar and Razorpay are fixture-tested only, no live account has run them yet.
 
 > **Status: v0.2.2, EXPERIMENTAL pre-release. Do not take real money through it yet.**
 >
@@ -36,6 +36,7 @@ Tahseel gives you one clean API for starting a payment, verifying the gateway's 
 | **Stripe** | `Tahseel::gateway('stripe')` - hosted Checkout Sessions | HMAC-SHA256 of `{t}.{raw body}` in `Stripe-Signature`, constant-time, 5-minute replay tolerance | refund, full or partial, addressed by the payment intent id | not implemented | International; no merchant accounts in Egypt or most of the Gulf; fixture-tested only, no live run yet |
 | **Paystack** | `Tahseel::gateway('paystack')` - hosted checkout page | two documented schemes: `Paystack-Signature` (HMAC-SHA-512 of `{t}.{raw body}`, `whsec_` secret, 300s replay tolerance) and legacy `x-paystack-signature` (HMAC-SHA-512 of the raw body under the secret key) | refund queued async, pending until the `refund.processed` webhook | server-side `verifyTransactionStatus()` after the redirect | Nigeria, Ghana, South Africa, Kenya; NGN/GHS/ZAR/KES/USD; fixture-tested only, no live run yet |
 | **Moyasar** | `Tahseel::gateway('moyasar')` - API payment + 3DS challenge redirect | no signature: the webhook echoes the shared secret token you registered, compared in constant time | refund synchronous, the response already says `refunded` | server-side `fetchPaymentStatus()` after the callback | Saudi Arabia / Gulf; SAR-first, mada + cards + STC Pay + SADAD; fixture-tested only, no live run yet |
+| **Razorpay** | `Tahseel::gateway('razorpay')` - hosted Payment Links | HMAC-SHA-256 of the raw body in `X-Razorpay-Signature` (webhook secret), constant-time; the browser callback has its own documented signature, `verifyCallbackSignature()` | refund pending until `refund.processed`; documented `X-Refund-Idempotency` header sent | server-side `fetchPaymentStatus()` after the callback | India (+ Malaysia/Singapore/US on the API); INR-first; fixture-tested only, no live run yet |
 | **Manual** (Vodafone Cash, InstaPay) | `Tahseel::gateway('manual')` - a reference, a transfer to your wallet, a human decision | none: a human confirms in the panel | not applicable | not applicable | No merchant API to call; the panel stays closed until you name a Gate ability |
 | **Wallets, BNPL, Meeza, InstaPay** | through Paymob, Kashier or Geidea methods | - | - | - | None publishes a merchant API of its own; see [Wallets, BNPL, Meeza and InstaPay](#wallets-bnpl-meeza-and-instapay) |
 
@@ -279,6 +280,7 @@ $result->succeeded();   // true, false, or false while pending
 | Stripe | full or partial, minor-unit amount | not implemented | the Stripe payment intent id |
 | Paystack | full or partial, minor-unit amount; queued, pending until the webhook | not implemented | the transaction reference |
 | Moyasar | full or partial, minor-unit amount; synchronous | not implemented | the Moyasar payment id (UUID) |
+| Razorpay | full or partial, minor-unit amount; pending until the refund webhook | not implemented | the Razorpay payment id (pay_...) |
 
 The details that bite:
 
@@ -607,6 +609,33 @@ Five Moyasar details worth knowing:
 - **Refunds are synchronous.** `POST /v1/payments/{id}/refund` flips the status to `refunded` in the response; an omitted amount refunds whatever was charged. `fetchPaymentStatus()` is the documented `GET /v1/payments/{id}` check after the callback.
 
 Fixture-tested only, no live Moyasar account has run it yet.
+
+## Razorpay
+
+Razorpay is the fifth international driver and the India specialist. The flagship Standard Checkout is a browser JS modal with no hosted url, so this driver builds on the documented hosted product instead: Payment Links.
+
+```dotenv
+RAZORPAY_KEY_ID=rzp_live_...                          # rzp_test_... on the test side, same host
+RAZORPAY_KEY_SECRET=...
+RAZORPAY_WEBHOOK_SECRET=...                           # Dashboard -> Webhooks, a separate secret
+RAZORPAY_CALLBACK_URL=https://your-app.test/checkout/done
+```
+
+```php
+$session = Tahseel::gateway('razorpay')->createPayment($request);
+
+return redirect()->away($session->checkoutUrl); // the rzp.io short url
+```
+
+Five Razorpay details worth knowing:
+
+- **Your reference has rules.** The documented `reference_id` is unique per link and capped at 40 characters; the driver refuses a longer one up front, and the API refuses a reused one.
+- **Three documented signatures, two implemented, one not ours.** Webhooks carry `X-Razorpay-Signature`, HMAC-SHA-256 of the raw body under the webhook secret (verified constant-time, before any parsing). The browser callback carries `razorpay_signature`, HMAC-SHA-256 of `payment_link_id|reference_id|status|payment_id` under the API key secret - verify it with `verifyCallbackSignature($query)` when the payer returns. The third recipe (Standard Checkout's `order_id|payment_id`) belongs to the JS-modal flow this driver does not use.
+- **Captured, not authorized, is the money.** `payment.authorized` means the funds are held; the documented "safe to deliver" signals are `payment.captured`, `order.paid` and `payment_link.paid`, and those are what the driver reports as succeeded.
+- **Refunds are a state machine, and idempotent.** `POST /v1/payments/{pay_id}/refund` moves pending -> processed | failed, so the driver reports pending unless the response already says processed. The documented `X-Refund-Idempotency` header is sent with a deterministic key, so a retried refund never doubles.
+- **Notifications stay yours.** Razorpay offers to SMS/email the customer about the link; the driver switches that off, your app owns its customer communication.
+
+Amounts are minor units again - `50000` is 500.00 INR. Fixture-tested only, no live Razorpay account has run it yet.
 
 ## Manual payments: Vodafone Cash and InstaPay
 
