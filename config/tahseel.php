@@ -395,6 +395,31 @@ return [
             'idempotency_ttl' => (int) env('RAZORPAY_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'adyen' => [
+            // Test: https://checkout-test.adyen.com/v71. Live is a
+            // per-merchant host ({prefix}-checkout-live.adyenpayments.com),
+            // so this stays configuration.
+            'base_url' => env('ADYEN_BASE_URL', 'https://checkout-test.adyen.com/v71'),
+
+            // Customer Area -> Developers -> API credentials: the API key,
+            // sent in the X-API-Key header.
+            'api_key' => env('ADYEN_API_KEY'),
+
+            // The merchant account the payments belong to.
+            'merchant_account' => env('ADYEN_MERCHANT_ACCOUNT'),
+
+            // Customer Area -> Developers -> Webhooks -> your endpoint ->
+            // Security: the HMAC key, a HEX string. It signs each
+            // notification item's documented colon-joined payload.
+            'hmac_key' => env('ADYEN_HMAC_KEY'),
+
+            // Where the hosted checkout sends the shopper back.
+            'return_url' => env('ADYEN_RETURN_URL'),
+
+            'timeout' => (int) env('ADYEN_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('ADYEN_IDEMPOTENCY_TTL', 86400),
+        ],
+
         'mollie' => [
             // One host for test and live; the key prefix (test_ /
             // live_) decides which side you are on.

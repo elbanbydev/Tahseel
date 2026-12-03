@@ -18,6 +18,7 @@ use Tahseel\Data\RefundRequest;
 use Tahseel\Data\VoidRequest;
 use Tahseel\Data\WebhookEvent;
 use Tahseel\Exceptions\UnsupportedOperationException;
+use Tahseel\Gateways\Adyen\AdyenGateway;
 use Tahseel\Gateways\CheckoutCom\CheckoutComGateway;
 use Tahseel\Gateways\Fawry\FawryGateway;
 use Tahseel\Gateways\Geidea\GeideaGateway;
@@ -192,6 +193,11 @@ class TahseelManager extends Manager
     protected function createMollieDriver(): Gateway
     {
         return new MollieGateway($this->configuration(MollieGateway::NAME), $this->idempotencyStore());
+    }
+
+    protected function createAdyenDriver(): Gateway
+    {
+        return new AdyenGateway($this->configuration(AdyenGateway::NAME), $this->idempotencyStore());
     }
 
     protected function createManualDriver(): Gateway

@@ -191,6 +191,15 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
+        $app['config']->set('tahseel.drivers.adyen', [
+            'base_url' => 'https://checkout-test.adyen.com/v71',
+            'api_key' => 'test_adyen_api_key',
+            'merchant_account' => 'TestMerchantECOM',
+            'hmac_key' => '44782DEF547AAA06C910C43932B1EB0C71FC68D9D0C057550C48EC2ACF6BA056',
+            'return_url' => 'https://example.test/checkout/done',
+            'timeout' => 10,
+        ]);
+
         $app['config']->set('tahseel.drivers.geidea', [
             'base_url' => 'https://api.merchant.geidea.net',
             'checkout_url' => 'https://www.merchant.geidea.net/hpp/checkout/?{sessionId}',

@@ -10,7 +10,7 @@ A small, honest Laravel package for payment gateways, wherever they are.
 
 New here? Start with the [quickstart](docs/quickstart.md).
 
-Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Sixteen drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks), **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks), **PayPal** (Orders v2 + `verify-webhook-signature`), **Stripe** (Checkout Sessions + the documented `Stripe-Signature` HMAC), **Paystack** (hosted checkout for Nigeria, Ghana, South Africa and Kenya + two documented webhook schemes) **Moyasar** (Saudi cards, mada, Apple/Samsung Pay and STC Pay over one API + shared-token webhooks) **Razorpay** (hosted Payment Links for India + HMAC-SHA-256 everything), **Mercado Pago** (Checkout Pro hosted pages for Latin America + manifest-signed notifications) and **Mollie** (hosted checkout for Europe - iDEAL, Bancontact, SEPA, Klarna, cards and more + deliberately unsigned webhooks verified by fetch). Another, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers, PayPal, Stripe, Paystack, Moyasar, Razorpay, Mercado Pago and Mollie are fixture-tested only, no live account has run them yet.
+Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Seventeen drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks), **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks), **PayPal** (Orders v2 + `verify-webhook-signature`), **Stripe** (Checkout Sessions + the documented `Stripe-Signature` HMAC), **Paystack** (hosted checkout for Nigeria, Ghana, South Africa and Kenya + two documented webhook schemes) **Moyasar** (Saudi cards, mada, Apple/Samsung Pay and STC Pay over one API + shared-token webhooks) **Razorpay** (hosted Payment Links for India + HMAC-SHA-256 everything), **Mercado Pago** (Checkout Pro hosted pages for Latin America + manifest-signed notifications) and **Mollie** (hosted checkout for Europe - iDEAL, Bancontact, SEPA, Klarna, cards and more + deliberately unsigned webhooks verified by fetch) and **Adyen** (hosted Checkout sessions for global enterprise + HMAC-signed Standard webhooks). Another, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers, PayPal, Stripe, Paystack, Moyasar, Razorpay, Mercado Pago, Mollie and Adyen are fixture-tested only, no live account has run them yet.
 
 > **Status: v0.3.0, EXPERIMENTAL pre-release. Do not take real money through it yet.**
 >
@@ -39,6 +39,7 @@ Tahseel gives you one clean API for starting a payment, verifying the gateway's 
 | **Razorpay** | `Tahseel::gateway('razorpay')` - hosted Payment Links | HMAC-SHA-256 of the raw body in `X-Razorpay-Signature` (webhook secret), constant-time; the browser callback has its own documented signature, `verifyCallbackSignature()` | refund pending until `refund.processed`; documented `X-Refund-Idempotency` header sent | server-side `fetchPaymentStatus()` after the callback | India (+ Malaysia/Singapore/US on the API); INR-first; fixture-tested only, no live run yet |
 | **Mercado Pago** | `Tahseel::gateway('mercadopago')` - Checkout Pro hosted pages | HMAC-SHA-256 of the documented manifest `id:{data.id};request-id:{x-request-id};ts:{ts};` in `x-signature`, constant-time, 300s tolerance; the notification is a signal, the driver fetches the payment for the truth | refund, full (empty body) or partial, in MAJOR units; documented `X-Idempotency-Key` sent | server-side `fetchPaymentStatus()` after the return | Latin America (AR/BR/MX/CL/CO/PE/UY); fixture-tested only, no live run yet |
 | **Mollie** | `Tahseel::gateway('mollie')` - hosted checkout page | deliberately unsigned: the webhook carries only the payment id, and the documented security model is the authenticated fetch that follows - a fake call can never mark anything paid | refund, full or partial; the amount object is required on every refund | server-side `fetchPaymentStatus()` after the return | Europe; EUR-first, iDEAL/Bancontact/SEPA/Klarna/cards and more; fixture-tested only, no live run yet |
+| **Adyen** | `Tahseel::gateway('adyen')` - hosted Checkout sessions | HMAC-SHA-256 of the documented colon-joined payload, keyed by the hex-decoded HMAC key, base64 in `additionalData.hmacSignature`; every item verified before any is parsed | refund async: acknowledged, pending until the `REFUND` webhook; amount required | none: Adyen settles status by webhook | Global enterprise; MINOR units; fixture-tested only, no live run yet |
 | **Manual** (Vodafone Cash, InstaPay) | `Tahseel::gateway('manual')` - a reference, a transfer to your wallet, a human decision | none: a human confirms in the panel | not applicable | not applicable | No merchant API to call; the panel stays closed until you name a Gate ability |
 | **Wallets, BNPL, Meeza, InstaPay** | through Paymob, Kashier or Geidea methods | - | - | - | None publishes a merchant API of its own; see [Wallets, BNPL, Meeza and InstaPay](#wallets-bnpl-meeza-and-instapay) |
 
@@ -285,6 +286,7 @@ $result->succeeded();   // true, false, or false while pending
 | Razorpay | full or partial, minor-unit amount; pending until the refund webhook | not implemented | the Razorpay payment id (pay_...) |
 | Mercado Pago | full (empty body) or partial, MAJOR-unit decimal amount | not implemented | the numeric payment id |
 | Mollie | full or partial, MAJOR-unit 2-decimal string; the amount is required on every refund | not implemented | the Mollie payment id (tr_...) |
+| Adyen | partial or full, MINOR-unit amount required; acknowledged, pending until the REFUND webhook | not implemented | the payment pspReference |
 
 The details that bite:
 
@@ -689,6 +691,32 @@ Three Mollie details worth knowing:
 - **Every refund carries an amount.** There is no empty-body full refund here; the amount object is required on full and partial refunds alike, so for a full refund the driver fetches the payment's own amount and sends it back.
 
 The status vocabulary: `open`/`pending`/`authorized` are money not settled yet, `paid` is success, and `canceled`/`expired`/`failed` are failures. Fixture-tested only, no live Mollie account has run it yet.
+
+## Adyen
+
+Adyen is the eighth international driver and the global enterprise specialist, on the Checkout API v71 sessions product: one hosted page, hundreds of methods worldwide.
+
+```dotenv
+ADYEN_API_KEY=AQE...                                   # Customer Area -> Developers -> API credentials
+ADYEN_MERCHANT_ACCOUNT=YourMerchantECOM
+ADYEN_HMAC_KEY=44782DEF...                             # Customer Area -> Developers -> Webhooks -> your endpoint -> Security (a HEX string)
+ADYEN_RETURN_URL=https://your-app.test/checkout/done
+# Live: ADYEN_BASE_URL=https://{your-prefix}-checkout-live.adyenpayments.com/v71
+```
+
+```php
+$session = Tahseel::gateway('adyen')->createPayment($request);
+
+return redirect()->away($session->checkoutUrl); // the hosted checkout url
+```
+
+Three Adyen details worth knowing:
+
+- **Back to MINOR units.** After Mercado Pago and Mollie's major-unit conventions, Adyen's documented amounts are minor units again: `1130` is 11.30 EUR, on sessions and refunds alike. The driver converts, your `Money` stays the same.
+- **The signature signs a colon-joined payload, not the body.** Each Standard-webhook item's `additionalData.hmacSignature` is base64(HMAC-SHA-256(`pspReference:originalReference:merchantAccountCode:merchantReference:value:currency:eventCode:success`)) keyed by the HEX-decoded Customer-Area HMAC key. The driver verifies every item in the batch before parsing any, and the official docs' own worked example is a fixture test.
+- **Refunds are asynchronous.** `POST /v71/payments/{pspReference}/refunds` (documented `Idempotency-Key` header sent) only acknowledges the request; the outcome arrives in a `REFUND` webhook, so a refund reports pending until then. The amount is required on every refund - there is no empty-body full refund - and Adyen settles status by webhook, so there is no `fetchPaymentStatus()` here.
+
+Fixture-tested only, no live Adyen account has run it yet.
 
 ## Manual payments: Vodafone Cash and InstaPay
 
