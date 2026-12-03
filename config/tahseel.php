@@ -395,6 +395,34 @@ return [
             'idempotency_ttl' => (int) env('RAZORPAY_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'mercadopago' => [
+            // One host for test and live; the token prefix (TEST- /
+            // APP_USR-) decides which side you are on.
+            'base_url' => env('MERCADOPAGO_BASE_URL', 'https://api.mercadopago.com'),
+
+            // Your integrations -> the application's credentials: the
+            // access token, sent as a Bearer token on every call.
+            'access_token' => env('MERCADOPAGO_ACCESS_TOKEN'),
+
+            // Your integrations -> Webhooks: the generated secret
+            // signature. It HMAC-SHA-256-signs the documented manifest
+            // "id:{data.id};request-id:{x-request-id};ts:{ts};".
+            'webhook_secret' => env('MERCADOPAGO_WEBHOOK_SECRET'),
+
+            // Seconds of tolerance on the notification's millisecond
+            // timestamp; the official SDKs default to 300.
+            'webhook_tolerance' => (int) env('MERCADOPAGO_WEBHOOK_TOLERANCE', 300),
+
+            // Where the hosted page sends the payer back; the pending and
+            // failure urls fall back to the success one.
+            'success_url' => env('MERCADOPAGO_SUCCESS_URL'),
+            'pending_url' => env('MERCADOPAGO_PENDING_URL'),
+            'failure_url' => env('MERCADOPAGO_FAILURE_URL'),
+
+            'timeout' => (int) env('MERCADOPAGO_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('MERCADOPAGO_IDEMPOTENCY_TTL', 86400),
+        ],
+
         /*
         | Manual payments: Vodafone Cash, InstaPay and anything else a customer
         | pays by transferring to you directly. No gateway and no keys: the

@@ -174,6 +174,15 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
+        $app['config']->set('tahseel.drivers.mercadopago', [
+            'base_url' => 'https://api.mercadopago.com',
+            'access_token' => 'TEST-mercadopago-access-token',
+            'webhook_secret' => 'test_mercadopago_webhook_secret',
+            'webhook_tolerance' => 300,
+            'success_url' => 'https://example.test/checkout/done',
+            'timeout' => 10,
+        ]);
+
         $app['config']->set('tahseel.drivers.geidea', [
             'base_url' => 'https://api.merchant.geidea.net',
             'checkout_url' => 'https://www.merchant.geidea.net/hpp/checkout/?{sessionId}',

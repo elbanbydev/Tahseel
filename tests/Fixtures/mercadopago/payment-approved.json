@@ -1,0 +1,12 @@
+{
+  "id": 999999999,
+  "date_created": "2026-12-03T21:12:41.000-03:00",
+  "date_approved": "2026-12-03T21:13:02.000-03:00",
+  "status": "approved",
+  "status_detail": "accredited",
+  "transaction_amount": 850.5,
+  "currency_id": "BRL",
+  "external_reference": "ORDER-4112",
+  "payment_method_id": "master",
+  "payment_type_id": "credit_card"
+}
