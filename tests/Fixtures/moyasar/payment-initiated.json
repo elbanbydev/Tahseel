@@ -1,0 +1,28 @@
+{
+  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "status": "initiated",
+  "amount": 50000,
+  "fee": 100,
+  "currency": "SAR",
+  "refunded": 0,
+  "captured": 0,
+  "description": "Order ORDER-2048",
+  "amount_format": "500.00 SAR",
+  "callback_url": "https://example.test/checkout/done",
+  "created_at": "2026-12-03T20:01:11.000Z",
+  "updated_at": "2026-12-03T20:01:11.000Z",
+  "metadata": {
+    "reference": "ORDER-2048"
+  },
+  "source": {
+    "type": "creditcard",
+    "company": "mada",
+    "name": "Ahmed Elbanby",
+    "number": "420132******0010",
+    "gateway_id": "moyasar-mgs",
+    "message": "3DS challenge required",
+    "transaction_url": "https://api.moyasar.com/v1/transaction_auths/abc123/form",
+    "reference_number": "123456789012",
+    "token": null
+  }
+}
