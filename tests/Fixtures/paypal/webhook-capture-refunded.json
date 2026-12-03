@@ -1,0 +1,15 @@
+{
+  "id": "WH-8REF12345GH678901F",
+  "event_type": "PAYMENT.CAPTURE.REFUNDED",
+  "create_time": "2026-12-03T19:21:40Z",
+  "resource_type": "capture",
+  "resource": {
+    "id": "3C679366HH908993F",
+    "status": "REFUNDED",
+    "amount": {
+      "currency_code": "USD",
+      "value": "250.00"
+    },
+    "custom_id": "ORDER-1042"
+  }
+}

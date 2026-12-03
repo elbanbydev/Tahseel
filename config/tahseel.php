@@ -276,6 +276,29 @@ return [
             'idempotency_ttl' => (int) env('CHECKOUTCOM_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'paypal' => [
+            // Live: https://api-m.paypal.com. Sandbox: https://api-m.sandbox.paypal.com.
+            'base_url' => env('PAYPAL_BASE_URL', 'https://api-m.paypal.com'),
+
+            // Developer dashboard -> your REST app: the client id and secret,
+            // exchanged for a short-lived OAuth2 token on every call.
+            'client_id' => env('PAYPAL_CLIENT_ID'),
+            'client_secret' => env('PAYPAL_CLIENT_SECRET'),
+
+            // The webhook id PayPal shows when you subscribe your listener URL
+            // in the Developer dashboard. Webhook authenticity is decided by
+            // PayPal's own verify-webhook-signature endpoint, and this id is
+            // part of that check.
+            'webhook_id' => env('PAYPAL_WEBHOOK_ID'),
+
+            // Where paypal.com sends the payer after approval (and on cancel).
+            'return_url' => env('PAYPAL_RETURN_URL'),
+            'cancel_url' => env('PAYPAL_CANCEL_URL'),
+
+            'timeout' => (int) env('PAYPAL_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('PAYPAL_IDEMPOTENCY_TTL', 86400),
+        ],
+
         /*
         | Manual payments: Vodafone Cash, InstaPay and anything else a customer
         | pays by transferring to you directly. No gateway and no keys: the

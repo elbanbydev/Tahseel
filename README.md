@@ -10,7 +10,7 @@ A small, honest Laravel package for payment gateways, wherever they are.
 
 New here? Start with the [quickstart](docs/quickstart.md).
 
-Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Nine drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks) and **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks). A ninth, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers (MyFatoorah, Tap, HyperPay, Checkout.com) are fixture-tested only, no live account has run them yet.
+Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Ten drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks), **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks) and **PayPal** (Orders v2 + `verify-webhook-signature`). Another, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers and PayPal are fixture-tested only, no live account has run them yet.
 
 > **Status: v0.2.2, EXPERIMENTAL pre-release. Do not take real money through it yet.**
 >
@@ -32,6 +32,7 @@ Tahseel gives you one clean API for starting a payment, verifying the gateway's 
 | **Tap** | `Tahseel::gateway('tap')` - Charges API, hosted page (`src_all`) | HMAC-SHA256 (hex) in `hashstring`, amount formatted to the currency's ISO scale | refund, amount required | not documented | Saudi Arabia, Kuwait, UAE and the Gulf; fixture-tested only, no live run yet |
 | **HyperPay** | `Tahseel::gateway('hyperpay')` - server-to-server checkout + payment widget | AES-256-GCM encrypted body; the GCM tag is the signature | refund, amount required | not documented | Saudi Arabia and the Gulf; mada, cards; fixture-tested only, no live run yet |
 | **Checkout.com** | `Tahseel::gateway('checkoutcom')` - Hosted Payments Page | HMAC-SHA256 (hex) over the raw body in `Cko-Signature` | refund accepted async (202), completed by the `payment_refunded` webhook | not documented | MENA and worldwide; fixture-tested only, no live run yet |
+| **PayPal** | `Tahseel::gateway('paypal')` - Orders v2, approve-link redirect | PayPal's own `verify-webhook-signature` endpoint decides | refund, full or partial, addressed by the capture id | required second call after approval, full amount only | International; no EGP support; fixture-tested only, no live run yet |
 | **Manual** (Vodafone Cash, InstaPay) | `Tahseel::gateway('manual')` - a reference, a transfer to your wallet, a human decision | none: a human confirms in the panel | not applicable | not applicable | No merchant API to call; the panel stays closed until you name a Gate ability |
 | **Wallets, BNPL, Meeza, InstaPay** | through Paymob, Kashier or Geidea methods | - | - | - | None publishes a merchant API of its own; see [Wallets, BNPL, Meeza and InstaPay](#wallets-bnpl-meeza-and-instapay) |
 
@@ -271,6 +272,7 @@ $result->succeeded();   // true, false, or false while pending
 | Tap | full or partial, amount required | not implemented | the Tap charge id |
 | HyperPay | full or partial, amount required | not implemented | the HyperPay payment id |
 | Checkout.com | full or partial; accepted async, pending until the webhook | not implemented | the Checkout.com payment id |
+| PayPal | full (empty body) or partial, decimal-string amount | not implemented | the PayPal capture id, not the order id |
 
 The details that bite:
 
@@ -493,6 +495,36 @@ Three Checkout.com details worth knowing:
 - **Amounts are integers in the minor unit.** `25000` is 250.00 SAR. Tahseel sends the integer amount directly, so a 19.99 payment never becomes `19.989999`.
 - **The signature covers the raw body, byte for byte.** `Cko-Signature` is HMAC-SHA-256 (hex) keyed by the webhook's signature key over the exact bytes received; re-serialising the JSON before verifying breaks every signature. Tahseel verifies the raw body, then parses.
 - **A refund is accepted, not completed.** The API answers 202 with an action id; the completion arrives as a `payment_refunded` webhook, so `Tahseel::refund()` reports pending. Event types the driver does not map (disputes, card verification) are refused, never guessed.
+
+## PayPal
+
+PayPal is the first international driver: server-side Orders v2, no JavaScript SDK. You create an order, redirect the customer to PayPal's approve link, PayPal brings them back to your return URL, and you capture.
+
+```dotenv
+PAYPAL_BASE_URL=https://api-m.paypal.com          # sandbox: https://api-m.sandbox.paypal.com
+PAYPAL_CLIENT_ID=...
+PAYPAL_CLIENT_SECRET=...
+PAYPAL_WEBHOOK_ID=...                             # the webhook you subscribe in the Developer dashboard
+PAYPAL_RETURN_URL=https://your-app.test/checkout/done
+```
+
+```php
+$session = Tahseel::gateway('paypal')->createPayment($request);
+
+return redirect()->away($session->checkoutUrl);   // PayPal's approve page
+
+// On the return URL, capture the approved order (the query's `token` is the order id):
+$result = Tahseel::gateway('paypal')->capture(CaptureRequest::forTransaction($request->query('token')));
+```
+
+Four PayPal details worth knowing:
+
+- **Capture is a second, required call.** An approved order moves no money until you capture it; `CHECKOUT.ORDER.APPROVED` webhooks stay pending in Tahseel for exactly that reason. PayPal captures the full approved amount, so a partial capture is refused rather than silently taking more.
+- **PayPal is its own webhook verifier.** There is no local HMAC recipe to get wrong: the five `PAYPAL-TRANSMISSION-*` headers plus the received event go back to PayPal's `verify-webhook-signature` endpoint, and only `SUCCESS` is accepted. The webhook id from the Developer dashboard is part of that check.
+- **Amounts are decimal strings, not integers.** `"250.00"` USD. Tahseel formats from minor units, so 19.99 never arrives as `19.989999`.
+- **No EGP, no Gulf currencies.** PayPal's supported-currency list is 24 currencies (USD, EUR, GBP and similar); Egyptian and Gulf merchants charge in a supported currency and PayPal converts into the account balance. For local EGP collection the Egyptian drivers remain the answer.
+
+A refund addresses the capture id, not the order id; an empty amount refunds whatever is left, an amount is a partial refund. Fixture-tested only, no live PayPal account has run it yet.
 
 ## Manual payments: Vodafone Cash and InstaPay
 

@@ -1,0 +1,23 @@
+{
+  "id": "7XS12345AB678901C",
+  "status": "COMPLETED",
+  "purchase_units": [
+    {
+      "reference_id": "ORDER-1042",
+      "payments": {
+        "captures": [
+          {
+            "id": "3C679366HH908993F",
+            "status": "COMPLETED",
+            "amount": {
+              "currency_code": "USD",
+              "value": "250.00"
+            },
+            "final_capture": true,
+            "create_time": "2026-12-03T19:04:11Z"
+          }
+        ]
+      }
+    }
+  ]
+}

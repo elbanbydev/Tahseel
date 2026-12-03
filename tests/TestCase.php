@@ -128,6 +128,16 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
+        $app['config']->set('tahseel.drivers.paypal', [
+            'base_url' => 'https://api-m.sandbox.paypal.com',
+            'client_id' => 'paypal-test-client-id',
+            'client_secret' => 'paypal-test-client-secret',
+            'webhook_id' => 'wh_test_paypal_webhook_id',
+            'return_url' => 'https://example.test/checkout/done',
+            'cancel_url' => null,
+            'timeout' => 10,
+        ]);
+
         $app['config']->set('tahseel.drivers.geidea', [
             'base_url' => 'https://api.merchant.geidea.net',
             'checkout_url' => 'https://www.merchant.geidea.net/hpp/checkout/?{sessionId}',
