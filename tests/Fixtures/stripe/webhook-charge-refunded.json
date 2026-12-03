@@ -1,0 +1,17 @@
+{
+  "id": "evt_2NuxCwLkdIwHu7ix39b4urQb",
+  "object": "event",
+  "type": "charge.refunded",
+  "created": 1680900000,
+  "data": {
+    "object": {
+      "id": "ch_3MtwBwLkdIwHu7ix28a3tqPa",
+      "object": "charge",
+      "amount": 25000,
+      "amount_refunded": 25000,
+      "currency": "usd",
+      "payment_intent": "pi_3MtwBwLkdIwHu7ix28a3tqPa",
+      "refunded": true
+    }
+  }
+}

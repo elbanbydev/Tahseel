@@ -138,6 +138,16 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
+        $app['config']->set('tahseel.drivers.stripe', [
+            'base_url' => 'https://api.stripe.com',
+            'secret_key' => 'sk_test_stripe_secret',
+            'webhook_secret' => 'whsec_test_signing_secret',
+            'webhook_tolerance' => 300,
+            'success_url' => 'https://example.test/checkout/done',
+            'cancel_url' => null,
+            'timeout' => 10,
+        ]);
+
         $app['config']->set('tahseel.drivers.geidea', [
             'base_url' => 'https://api.merchant.geidea.net',
             'checkout_url' => 'https://www.merchant.geidea.net/hpp/checkout/?{sessionId}',

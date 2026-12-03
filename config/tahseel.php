@@ -299,6 +299,33 @@ return [
             'idempotency_ttl' => (int) env('PAYPAL_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'stripe' => [
+            // One host for test and live; the key itself (sk_test_ / sk_live_)
+            // decides which side you are on.
+            'base_url' => env('STRIPE_BASE_URL', 'https://api.stripe.com'),
+
+            // Dashboard -> Developers -> API keys: the secret key, sent as the
+            // Basic-auth username on every call.
+            'secret_key' => env('STRIPE_SECRET_KEY'),
+
+            // The signing secret (whsec_...) of the webhook endpoint you
+            // create in the Dashboard; it HMAC-SHA-256-signs
+            // "{timestamp}.{raw body}" into the Stripe-Signature header.
+            'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+
+            // Seconds of clock drift/replay tolerance on the signed webhook
+            // timestamp. Stripe's libraries default to 300; 0 is documented
+            // as disabling the recency check, so 0 is rejected.
+            'webhook_tolerance' => (int) env('STRIPE_WEBHOOK_TOLERANCE', 300),
+
+            // Where the hosted page sends the payer afterwards.
+            'success_url' => env('STRIPE_SUCCESS_URL'),
+            'cancel_url' => env('STRIPE_CANCEL_URL'),
+
+            'timeout' => (int) env('STRIPE_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('STRIPE_IDEMPOTENCY_TTL', 86400),
+        ],
+
         /*
         | Manual payments: Vodafone Cash, InstaPay and anything else a customer
         | pays by transferring to you directly. No gateway and no keys: the
