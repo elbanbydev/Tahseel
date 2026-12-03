@@ -1,0 +1,31 @@
+{
+  "entity": "event",
+  "account_id": "acc_BFQ7uQEaa7j2z7",
+  "event": "refund.processed",
+  "contains": ["payment", "refund"],
+  "payload": {
+    "payment": {
+      "entity": {
+        "id": "pay_29QQoUBi66xm2f",
+        "entity": "payment",
+        "amount": 50000,
+        "currency": "INR",
+        "status": "refunded",
+        "notes": {"reference": "ORDER-3071"},
+        "created_at": 1764790100
+      }
+    },
+    "refund": {
+      "entity": {
+        "id": "rfnd_Fc8mUeDrEKf08Y",
+        "entity": "refund",
+        "amount": 50000,
+        "currency": "INR",
+        "payment_id": "pay_29QQoUBi66xm2f",
+        "status": "processed",
+        "created_at": 1764795000
+      }
+    }
+  },
+  "created_at": 1764795002
+}

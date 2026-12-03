@@ -373,6 +373,28 @@ return [
             'idempotency_ttl' => (int) env('MOYASAR_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'razorpay' => [
+            // One host for test and live; the key prefix (rzp_test_ /
+            // rzp_live_) decides which side you are on.
+            'base_url' => env('RAZORPAY_BASE_URL', 'https://api.razorpay.com'),
+
+            // Dashboard -> Settings -> API Keys: the pair, sent as HTTP
+            // Basic username:password on every call. The key secret also
+            // signs the browser callback's razorpay_signature.
+            'key_id' => env('RAZORPAY_KEY_ID'),
+            'key_secret' => env('RAZORPAY_KEY_SECRET'),
+
+            // The webhook secret from Dashboard -> Webhooks; it
+            // HMAC-SHA-256-signs the raw body into X-Razorpay-Signature.
+            'webhook_secret' => env('RAZORPAY_WEBHOOK_SECRET'),
+
+            // Where the hosted page sends the payer afterwards.
+            'callback_url' => env('RAZORPAY_CALLBACK_URL'),
+
+            'timeout' => (int) env('RAZORPAY_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('RAZORPAY_IDEMPOTENCY_TTL', 86400),
+        ],
+
         /*
         | Manual payments: Vodafone Cash, InstaPay and anything else a customer
         | pays by transferring to you directly. No gateway and no keys: the

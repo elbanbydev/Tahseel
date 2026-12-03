@@ -1,7 +1,7 @@
 # تحصيل (Tahseel)
 
 باكدج Laravel صغير وواضح لبوابات الدفع، في مصر والخليج وأي مكان. **جديد هنا؟ ابدأ من [البداية السريعة](quickstart.md).**
- فيه لحد دلوقتي اتناشر درايفر لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، **Geidea** (جلسات دفع على صفحتهم المستضافة)، **MyFatoorah** (روابط دفع الفواتير + webhook v2 موقّع)، **Tap** (صفحة دفع مستضافة + webhook بتوقيع `hashstring`)، **HyperPay** (ودجت COPYandPAY + webhook متشفّر AES-256-GCM)، **Checkout.com** (صفحة دفع مستضافة + webhook بتوقيع `Cko-Signature`)، **PayPal** (Orders v2 + تحقق `verify-webhook-signature`) و**Stripe** (Checkout Sessions + توقيع HMAC الموثّق في `Stripe-Signature`) و**Paystack** (صفحة دفع مستضافة لنيجيريا وغانا وجنوب أفريقيا وكينيا + نظامَي توقيع webhook موثّقين) و**Moyasar** (كروت سعودية ومدى وApple/Samsung Pay وSTC Pay على API واحد + webhooks بتوكن مشترك). ودرايفر تلتاشر، **manual**، بيغطي الحاجة اللي مفيش محفظة بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة. الدرايفرات الخليجية وPayPal وStripe وPaystack وMoyasar متجربين على بيانات مسجلة بس لحد دلوقتي، لسه ماتشغلوش على حساب حقيقي.
+ فيه لحد دلوقتي تلتاشر درايفر لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، **Geidea** (جلسات دفع على صفحتهم المستضافة)، **MyFatoorah** (روابط دفع الفواتير + webhook v2 موقّع)، **Tap** (صفحة دفع مستضافة + webhook بتوقيع `hashstring`)، **HyperPay** (ودجت COPYandPAY + webhook متشفّر AES-256-GCM)، **Checkout.com** (صفحة دفع مستضافة + webhook بتوقيع `Cko-Signature`)، **PayPal** (Orders v2 + تحقق `verify-webhook-signature`) و**Stripe** (Checkout Sessions + توقيع HMAC الموثّق في `Stripe-Signature`) و**Paystack** (صفحة دفع مستضافة لنيجيريا وغانا وجنوب أفريقيا وكينيا + نظامَي توقيع webhook موثّقين) و**Moyasar** (كروت سعودية ومدى وApple/Samsung Pay وSTC Pay على API واحد + webhooks بتوكن مشترك) و**Razorpay** (روابط دفع مستضافة للهند + HMAC-SHA-256 في كل حاجة). ودرايفر أربعتاشر، **manual**، بيغطي الحاجة اللي مفيش محفظة بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة. الدرايفرات الخليجية وPayPal وStripe وPaystack وMoyasar وRazorpay متجربين على بيانات مسجلة بس لحد دلوقتي، لسه ماتشغلوش على حساب حقيقي.
 
 > **الحالة: 0.2.2، نسخة تجريبية (EXPERIMENTAL). ماتستلمش فلوس حقيقية بيها لسه.**
 >
@@ -27,6 +27,7 @@
 | **Stripe** | `Tahseel::gateway('stripe')` — صفحة Checkout مستضافة | HMAC-SHA256 على `{t}.{الجسم الخام}` في هيدر `Stripe-Signature`، مقارنة ثابتة الزمن، وسماحية ٥ دقايق ضد الإعادة | استرداد كامل أو جزئي، بيتوجّه بـ payment intent id | مش مدعوم | دولي؛ مفيش حسابات تجار في مصر ولا معظم الخليج؛ متجرب على بيانات مسجلة بس لسه |
 | **Paystack** | `Tahseel::gateway('paystack')` — صفحة دفع مستضافة | نظامان موثّقان: `Paystack-Signature` (HMAC-SHA-512 على `{t}.{الجسم الخام}` بسر `whsec_` وسماحية ٣٠٠ ثانية ضد الإعادة) والقديم `x-paystack-signature` (HMAC-SHA-512 على الجسم الخام بمفتاح السر) | استرداد بيتحط في طابور آسنكرونياً، pending لحد webhook `refund.processed` | تحقق من السيرفر بعد الرجوع بـ `verifyTransactionStatus()` | نيجيريا وغانا وجنوب أفريقيا وكينيا؛ NGN/GHS/ZAR/KES/USD؛ متجرب على بيانات مسجلة بس لسه |
 | **Moyasar** | `Tahseel::gateway('moyasar')` — دفع بالـ API وتحويل على تحدي 3DS | مفيش توقيع: الـ webhook بيرد التوكن المشترك اللي سجلته، وبيتقارن بمقارنة ثابتة الزمن | استرداد سنكروناس، الرد نفسه بيقول `refunded` | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | السعودية والخليج؛ الريال أولاً، مدى + كروت + STC Pay + سداد؛ متجرب على بيانات مسجلة بس لسه |
+| **Razorpay** | `Tahseel::gateway('razorpay')` — روابط دفع مستضافة | HMAC-SHA-256 على الجسم الخام في هيدر `X-Razorpay-Signature` (سر الـ webhook)، مقارنة ثابتة الزمن؛ ولرجوع المتصفح توقيع موثّق لوحده، `verifyCallbackSignature()` | استرداد pending لحد `refund.processed`؛ وبيتبعت هيدر `X-Refund-Idempotency` الموثّق | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | الهند (+ ماليزيا/سنغافورة/أمريكا في الـ API)؛ الروبية أولاً؛ متجرب على بيانات مسجلة بس لسه |
 | **يدوي** (فودافون كاش، إنستاباي) | `Tahseel::gateway('manual')` — مرجع، تحويل على محفظتك، وقرار من حد من فريقك | مفيش: التأكيد من اللوحة | مش منطبق | مش منطبق | مفيش API تجار تكلّمه؛ واللوحة مقفولة لحد ما تحدد Gate ability |
 | **محافظ وتقسيط وميزة وإنستاباي** | عن طريق وسائل Paymob أو Kashier أو Geidea | - | - | - | مفيش API تجار معلن لأي منهم، شوف القسم تحت |
 
@@ -236,6 +237,7 @@ $result->succeeded();
 | Stripe | كامل أو جزئي، المبلغ بأصغر وحدة | مش مدعوم | الـ payment intent id بتاع Stripe |
 | Paystack | كامل أو جزئي، المبلغ بأصغر وحدة؛ بيتحط في طابور، pending لحد الـ webhook | مش مدعوم | الـ transaction reference |
 | Moyasar | كامل أو جزئي، المبلغ بأصغر وحدة؛ سنكروناس | مش مدعوم | الـ payment id (UUID) بتاع Moyasar |
+| Razorpay | كامل أو جزئي، المبلغ بأصغر وحدة؛ pending لحد webhook الاسترداد | مش مدعوم | الـ payment id (pay_...) بتاع Razorpay |
 
 التفاصيل اللي بتوجع:
 
@@ -560,6 +562,33 @@ return redirect()->away($session->checkoutUrl); // تحدي الـ 3DS
 - **الاسترداد سنكروناس.** `POST /v1/payments/{id}/refund` بيقلب الحالة `refunded` في الرد نفسه؛ والمبلغ الفاضي بيرجع اللي اتقبض كله. و`fetchPaymentStatus()` هو فحص `GET /v1/payments/{id}` الموثّق بعد الرجوع.
 
 متجرب على بيانات مسجلة بس، مفيش حساب Moyasar حقيقي شغّال لسه.
+
+## Razorpay
+
+Razorpay هو خامس درايفر دولي والمتخصص الهندي. المنتج الرئيسي عندهم (Standard Checkout) عبارة عن مودال JavaScript في المتصفح من غير رابط مستضاف، فالدرايفر مبني على المنتج المستضاف الموثّق بداله: روابط الدفع (Payment Links).
+
+```dotenv
+RAZORPAY_KEY_ID=rzp_live_...                          # rzp_test_... للتجربة، نفس الـ host
+RAZORPAY_KEY_SECRET=...
+RAZORPAY_WEBHOOK_SECRET=...                           # من Dashboard -> Webhooks، سر مستقل
+RAZORPAY_CALLBACK_URL=https://your-app.test/checkout/done
+```
+
+```php
+$session = Tahseel::gateway('razorpay')->createPayment($request);
+
+return redirect()->away($session->checkoutUrl); // رابط rzp.io القصير
+```
+
+خمس تفاصيل مهمة في Razorpay:
+
+- **لمرجعك قواعد.** الحقل الموثّق `reference_id` لازم يبقى فريد لكل رابط وبحد أقصى 40 حرف؛ الدرايفر بيرفض الأطول من كده قبل الإرسال، والـ API بيرفض المكرر.
+- **تلات توقيعات موثّقة، اتنين منفذين وواحد مش بتاعنا.** الـ webhooks بتحمل `X-Razorpay-Signature`، وهو HMAC-SHA-256 على الجسم الخام بسر الـ webhook (بيتحقق بمقارنة ثابتة الزمن قبل أي parsing). ورجوع المتصفح بيحمل `razorpay_signature`، وهو HMAC-SHA-256 على `payment_link_id|reference_id|status|payment_id` بسر الـ API، تحقق منه بـ `verifyCallbackSignature($query)` لما العميل يرجع. والوصفة التالتة (`order_id|payment_id` بتاعة Standard Checkout) خاصة بتدفق المودال اللي الدرايفر مش بيستخدمه.
+- **الفلوس هي المقبوضة مش المصرّح بيها.** `payment.authorized` يعني الفلوس محجوزة؛ إشارات "سلّم البضاعة بأمان" الموثّقة هي `payment.captured` و`order.paid` و`payment_link.paid`، ودي اللي الدرايفر بيرجعها كنجاح.
+- **الاسترداد آلة حالات، ومحمي من التكرار.** `POST /v1/payments/{pay_id}/refund` بيتحرك pending -> processed | failed، فالدرايفر بيرجع pending إلا لو الرد نفسه قال processed. وهيدر `X-Refund-Idempotency` الموثّق بيتبعت بمفتاح ثابت، فإعادة نفس الاسترداد مبتعملش استرداد تاني.
+- **الإشعارات بتاعتك إنت.** Razorpay بيعرض يبعت SMS/إيميل للعميل عن الرابط؛ الدرايفر بيقفل ده، تطبيقك هو صاحب التواصل مع عملائه.
+
+المبالغ بأصغر وحدة برضه، `50000` يعني 500.00 روبية. متجرب على بيانات مسجلة بس، مفيش حساب Razorpay حقيقي شغّال لسه.
 
 ## الدفع اليدوي: فودافون كاش وإنستاباي
 

@@ -1,0 +1,23 @@
+{
+  "id": "plink_ExjpAUN3gVHrPJ",
+  "entity": "payment_link",
+  "status": "created",
+  "amount": 50000,
+  "amount_paid": 0,
+  "currency": "INR",
+  "reference_id": "ORDER-3071",
+  "description": "Order ORDER-3071",
+  "customer": {
+    "name": "Ahmed Elbanby",
+    "contact": "+919876543210",
+    "email": "ahmed@example.com"
+  },
+  "notify": {"sms": false, "email": false},
+  "reminder_enable": false,
+  "callback_url": "https://example.test/checkout/done",
+  "callback_method": "get",
+  "short_url": "https://rzp.io/i/nxrHnLJ",
+  "created_at": 1764790000,
+  "updated_at": 1764790000,
+  "notes": {"reference": "ORDER-3071"}
+}
