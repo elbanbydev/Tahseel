@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Tahseel\Console\CheckCommand;
 use Tahseel\Console\ManualExpireCommand;
+use Tahseel\Console\ManualPruneProofsCommand;
 use Tahseel\Console\SmokeCommand;
 use Tahseel\Contracts\IdempotencyStore;
 use Tahseel\Gateways\Manual\ManualPayments;
@@ -76,6 +77,7 @@ final class TahseelServiceProvider extends ServiceProvider
                 CheckCommand::class,
                 SmokeCommand::class,
                 ManualExpireCommand::class,
+                ManualPruneProofsCommand::class,
             ]);
         }
 
