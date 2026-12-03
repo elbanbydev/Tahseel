@@ -108,6 +108,16 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
+        $app['config']->set('tahseel.drivers.hyperpay', [
+            'base_url' => 'https://eu-test.oppwa.com',
+            'entity_id' => '8a8294185282b95b01528382b4940245',
+            'access_token' => 'test-access-token',
+            'webhook_secret' => '000102030405060708090a0b0c0d0e0f000102030405060708090a0b0c0d0e0f',
+            'payment_type' => 'DB',
+            'shopper_result_url' => 'https://example.test/checkout/done',
+            'timeout' => 10,
+        ]);
+
         $app['config']->set('tahseel.drivers.geidea', [
             'base_url' => 'https://api.merchant.geidea.net',
             'checkout_url' => 'https://www.merchant.geidea.net/hpp/checkout/?{sessionId}',

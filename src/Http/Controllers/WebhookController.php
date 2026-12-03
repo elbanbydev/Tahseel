@@ -46,7 +46,19 @@ final readonly class WebhookController
         }
 
         try {
-            $event = $gateway->verifyAndParseWebhook($request->all(), $request->query(), $request->headers->all());
+            $payload = $request->all();
+
+            // Some gateways post a body that is not form or JSON at all
+            // (HyperPay's webhook is a raw hex string); hand it over as _raw.
+            if ($payload === []) {
+                $raw = $request->getContent();
+
+                if ($raw !== '') {
+                    $payload = ['_raw' => $raw];
+                }
+            }
+
+            $event = $gateway->verifyAndParseWebhook($payload, $request->query(), $request->headers->all());
         } catch (InvalidSignatureException $exception) {
             return response()->json(['status' => 'rejected', 'message' => $exception->getMessage()], 401);
         } catch (InvalidWebhookException|GatewayException $exception) {

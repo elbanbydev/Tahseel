@@ -20,6 +20,7 @@ use Tahseel\Data\WebhookEvent;
 use Tahseel\Exceptions\UnsupportedOperationException;
 use Tahseel\Gateways\Fawry\FawryGateway;
 use Tahseel\Gateways\Geidea\GeideaGateway;
+use Tahseel\Gateways\HyperPay\HyperPayGateway;
 use Tahseel\Gateways\Kashier\KashierGateway;
 use Tahseel\Gateways\Manual\ManualGateway;
 use Tahseel\Gateways\Manual\ManualPayments;
@@ -138,6 +139,11 @@ class TahseelManager extends Manager
     protected function createTapDriver(): Gateway
     {
         return new TapGateway($this->configuration(TapGateway::NAME), $this->idempotencyStore());
+    }
+
+    protected function createHyperpayDriver(): Gateway
+    {
+        return new HyperPayGateway($this->configuration(HyperPayGateway::NAME), $this->idempotencyStore());
     }
 
     protected function createManualDriver(): Gateway
