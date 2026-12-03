@@ -10,7 +10,7 @@ A small, honest Laravel package for payment gateways, wherever they are.
 
 New here? Start with the [quickstart](docs/quickstart.md).
 
-Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Eleven drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks), **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks), **PayPal** (Orders v2 + `verify-webhook-signature`) and **Stripe** (Checkout Sessions + the documented `Stripe-Signature` HMAC). Another, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers, PayPal and Stripe are fixture-tested only, no live account has run them yet.
+Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Twelve drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks), **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks), **PayPal** (Orders v2 + `verify-webhook-signature`) **Stripe** (Checkout Sessions + the documented `Stripe-Signature` HMAC) and **Paystack** (hosted checkout for Nigeria, Ghana, South Africa and Kenya + two documented webhook schemes). Another, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers, PayPal, Stripe and Paystack are fixture-tested only, no live account has run them yet.
 
 > **Status: v0.2.2, EXPERIMENTAL pre-release. Do not take real money through it yet.**
 >
@@ -34,6 +34,7 @@ Tahseel gives you one clean API for starting a payment, verifying the gateway's 
 | **Checkout.com** | `Tahseel::gateway('checkoutcom')` - Hosted Payments Page | HMAC-SHA256 (hex) over the raw body in `Cko-Signature` | refund accepted async (202), completed by the `payment_refunded` webhook | not documented | MENA and worldwide; fixture-tested only, no live run yet |
 | **PayPal** | `Tahseel::gateway('paypal')` - Orders v2, approve-link redirect | PayPal's own `verify-webhook-signature` endpoint decides | refund, full or partial, addressed by the capture id | required second call after approval, full amount only | International; no EGP support; fixture-tested only, no live run yet |
 | **Stripe** | `Tahseel::gateway('stripe')` - hosted Checkout Sessions | HMAC-SHA256 of `{t}.{raw body}` in `Stripe-Signature`, constant-time, 5-minute replay tolerance | refund, full or partial, addressed by the payment intent id | not implemented | International; no merchant accounts in Egypt or most of the Gulf; fixture-tested only, no live run yet |
+| **Paystack** | `Tahseel::gateway('paystack')` - hosted checkout page | two documented schemes: `Paystack-Signature` (HMAC-SHA-512 of `{t}.{raw body}`, `whsec_` secret, 300s replay tolerance) and legacy `x-paystack-signature` (HMAC-SHA-512 of the raw body under the secret key) | refund queued async, pending until the `refund.processed` webhook | server-side `verifyTransactionStatus()` after the redirect | Nigeria, Ghana, South Africa, Kenya; NGN/GHS/ZAR/KES/USD; fixture-tested only, no live run yet |
 | **Manual** (Vodafone Cash, InstaPay) | `Tahseel::gateway('manual')` - a reference, a transfer to your wallet, a human decision | none: a human confirms in the panel | not applicable | not applicable | No merchant API to call; the panel stays closed until you name a Gate ability |
 | **Wallets, BNPL, Meeza, InstaPay** | through Paymob, Kashier or Geidea methods | - | - | - | None publishes a merchant API of its own; see [Wallets, BNPL, Meeza and InstaPay](#wallets-bnpl-meeza-and-instapay) |
 
@@ -275,6 +276,7 @@ $result->succeeded();   // true, false, or false while pending
 | Checkout.com | full or partial; accepted async, pending until the webhook | not implemented | the Checkout.com payment id |
 | PayPal | full (empty body) or partial, decimal-string amount | not implemented | the PayPal capture id, not the order id |
 | Stripe | full or partial, minor-unit amount | not implemented | the Stripe payment intent id |
+| Paystack | full or partial, minor-unit amount; queued, pending until the webhook | not implemented | the transaction reference |
 
 The details that bite:
 
@@ -552,6 +554,31 @@ Four Stripe details worth knowing:
 - **Availability is the real limit.** Stripe merchant accounts are not available in Egypt or most of the Gulf (the UAE is the exception on stripe.com/global). The driver serves the package's international audience; Egyptian merchants keep the local drivers.
 
 A refund addresses the payment intent id; an omitted amount refunds whatever is left, an amount is a partial refund in minor units. Fixture-tested only, no live Stripe account has run it yet.
+
+## Paystack
+
+Paystack is the third international driver and the package's first African specialist: a hosted checkout for Nigeria, Ghana, South Africa and Kenya (NGN, GHS, ZAR, KES, and USD for some businesses).
+
+```dotenv
+PAYSTACK_SECRET_KEY=sk_live_...                      # sk_test_... on the test side, same host
+PAYSTACK_WEBHOOK_SECRET=whsec_...                    # Developers -> API configuration
+PAYSTACK_CALLBACK_URL=https://your-app.test/checkout/done
+```
+
+```php
+$session = Tahseel::gateway('paystack')->createPayment($request);
+
+return redirect()->away($session->checkoutUrl);
+```
+
+Four Paystack details worth knowing:
+
+- **The email is the API's demand, not Tahseel's.** `POST /transaction/initialize` requires the customer's email, so the driver refuses a request without one instead of letting the API reject it.
+- **Two documented signature schemes, both honoured.** The current `Paystack-Signature` header carries `t=` and `v1=` entries; the expected value is HMAC-SHA-512 of `{t}.{raw body}` keyed by the dashboard's `whsec_` signing secret, with the documented 300-second replay tolerance. Webhooks still arriving with the legacy `x-paystack-signature` (plain HMAC-SHA-512 of the raw body under the API secret key) verify against the secret key instead.
+- **The reference is the handle.** Verification after the redirect is `GET /transaction/verify/{reference}`, exposed as `verifyTransactionStatus()`, and refunds address the same reference.
+- **A refund is a queue, not a verdict.** `POST /refund` answers 200 with the refund pending; the money settles when a `refund.processed` (or `refund.failed`) webhook lands, so the driver reports Pending and lets the webhook flip the state.
+
+Amounts are minor units again - `2500000` is 25,000.00 NGN. Fixture-tested only, no live Paystack account has run it yet.
 
 ## Manual payments: Vodafone Cash and InstaPay
 

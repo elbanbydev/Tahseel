@@ -1,0 +1,14 @@
+{
+  "event": "refund.processed",
+  "data": {
+    "id": 9874521,
+    "transaction": {
+      "id": 4099260516,
+      "reference": "ORDER-1042"
+    },
+    "amount": 2500000,
+    "currency": "NGN",
+    "status": "processed",
+    "created_at": "2026-12-03T19:20:05.000Z"
+  }
+}

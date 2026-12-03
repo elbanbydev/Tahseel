@@ -1,0 +1,11 @@
+{
+  "event": "charge.success",
+  "data": {
+    "id": 4099260516,
+    "status": "success",
+    "reference": "ORDER-1042",
+    "amount": 2500000,
+    "currency": "NGN",
+    "paid_at": "2026-12-03T19:04:11.000Z"
+  }
+}

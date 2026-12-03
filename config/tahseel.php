@@ -326,6 +326,32 @@ return [
             'idempotency_ttl' => (int) env('STRIPE_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'paystack' => [
+            // One host for test and live; the key itself (sk_test_ / sk_live_)
+            // decides which side you are on.
+            'base_url' => env('PAYSTACK_BASE_URL', 'https://api.paystack.co'),
+
+            // Dashboard -> Settings -> API Keys & Webhooks: the secret key,
+            // sent as a Bearer token on every call. Also the key behind the
+            // legacy x-paystack-signature webhook header.
+            'secret_key' => env('PAYSTACK_SECRET_KEY'),
+
+            // The signing secret (whsec_...) from Developers -> API
+            // configuration; it HMAC-SHA-512-signs "{t}.{raw body}" into the
+            // current Paystack-Signature webhook header.
+            'webhook_secret' => env('PAYSTACK_WEBHOOK_SECRET'),
+
+            // Seconds of clock drift/replay tolerance on the signed webhook
+            // timestamp; Paystack documents 300.
+            'webhook_tolerance' => (int) env('PAYSTACK_WEBHOOK_TOLERANCE', 300),
+
+            // Where the hosted checkout sends the payer afterwards.
+            'callback_url' => env('PAYSTACK_CALLBACK_URL'),
+
+            'timeout' => (int) env('PAYSTACK_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('PAYSTACK_IDEMPOTENCY_TTL', 86400),
+        ],
+
         /*
         | Manual payments: Vodafone Cash, InstaPay and anything else a customer
         | pays by transferring to you directly. No gateway and no keys: the
