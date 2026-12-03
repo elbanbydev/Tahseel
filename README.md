@@ -1,12 +1,18 @@
 # Tahseel (تحصيل)
 
+[![CI](https://github.com/elbanbydev/Tahseel/actions/workflows/ci.yml/badge.svg)](https://github.com/elbanbydev/Tahseel/actions/workflows/ci.yml)
+[![Packagist](https://img.shields.io/packagist/v/elbanbydev/tahseel)](https://packagist.org/packages/elbanbydev/tahseel)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
+
 A small, honest Laravel package for Egyptian payment gateways.
 
 بالعربي: [docs/ar/README.md](docs/ar/README.md) · [البداية السريعة](docs/ar/quickstart.md)
 
+New here? Start with the [quickstart](docs/quickstart.md).
+
 Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Four gateway drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers) and **Geidea** (checkout sessions on the hosted page). A fifth, **manual**, covers what no Egyptian wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel.
 
-> **Status: v0.2.1, EXPERIMENTAL pre-release. Do not take real money through it yet.**
+> **Status: v0.2.2, EXPERIMENTAL pre-release. Do not take real money through it yet.**
 >
 > What was run against a real provider test mode: **Kashier** (hosted checkout, redirect signature, and a refund) and **Paymob** (creating a payment session, and the HMAC of the real signed redirect). That is all. A successful Paymob payment, Paymob refund/void/capture, and any real webhook delivery were **not** reached (Paymob's fresh test merchant declined every test card).
 >
@@ -495,9 +501,29 @@ Refunds, voids and captures are separate optional contracts. Implement `Supports
 
 ## Testing
 
+### Testing your own checkout with `Tahseel::fake()`
+
+Your application's tests should not need gateway credentials or a network. `Tahseel::fake()` swaps every driver for a recording stand-in: `createPayment` answers with a session on a clearly fake URL, refunds, voids and captures answer success, and every call is recorded for assertions.
+
+```php
+use Tahseel\Facades\Tahseel;
+
+it('starts a Paymob payment for a new order', function () {
+    $fake = Tahseel::fake();
+
+    $this->post('/checkout', ['cart' => 'ORDER-77'])->assertRedirect();
+
+    $fake->assertCreated('paymob', fn ($request) => $request->reference === 'ORDER-77');
+});
+```
+
+The fake deliberately refuses to parse webhooks: only the real driver can verify a real signature. Test your webhook handling by posting a recorded fixture to the webhook route, like `tests/Feature/WebhookTest.php` does.
+
+### The package's own suite
+
 ```bash
 composer test        # Pest
-composer analyse     # Larastan, level 6, over src
+composer analyse     # Larastan, level 8, over src
 composer format      # Pint
 composer check       # all three
 ```
@@ -506,7 +532,7 @@ The suite runs offline: HTTP is faked and callbacks are recorded fixtures. The H
 
 `tests/Feature/JourneyTest.php` takes it further: it boots `mock/gateway.php` on port 8137 and drives all four gateways end to end. It creates a payment, pays it on the mock's checkout page, gets back the exact callback the gateway would send (signature included), posts it to the webhook route, asserts the event, and refunds where the gateway supports it. Run the mock by hand with `php -S 127.0.0.1:8099 mock/gateway.php` and open http://127.0.0.1:8099/; its header lists the env values that point each driver at it. It is a test tool, not a gateway: it holds no account and charges nothing.
 
-[docs/sandboxes.md](docs/sandboxes.md) records what each provider publishes about test accounts, test hosts and test card data, and says plainly which parts are still unverified.
+[docs/sandboxes.md](docs/sandboxes.md) records what each provider publishes about test accounts, test hosts and test card data, and says plainly which parts are still unverified. When something misbehaves, [docs/troubleshooting.md](docs/troubleshooting.md) lists the problems this package has actually met and what fixed each.
 
 `tests/Feature/SecurityAttackTest.php` is the attack pass: forged and replayed callbacks, tampered amounts, cross-gateway payloads, hostile URLs, idempotency races, panel authorization and uploads. The threat model it works from is [docs/threat-model.md](docs/threat-model.md), and what it found, what held and what risk remains is [docs/security-audit.md](docs/security-audit.md). Run it with `vendor/bin/pest --filter=SecurityAttackTest`. [docs/state-transitions.md](docs/state-transitions.md) is the state-transition table: every state a payment can pass through per driver, and what happens on late, repeated, out-of-order and contradictory callbacks.
 

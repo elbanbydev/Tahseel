@@ -36,9 +36,11 @@ final class SmokeCommand extends Command
 
     public function handle(TahseelManager $tahseel): int
     {
-        $gateway = (string) ($this->option('gateway') ?: $tahseel->getDefaultDriver());
+        $gatewayOption = $this->option('gateway');
+        $gateway = is_string($gatewayOption) && $gatewayOption !== '' ? $gatewayOption : $tahseel->getDefaultDriver();
         $config = $tahseel->configuration($gateway);
-        $endpoint = (string) ($config['base_url'] ?? '');
+        $baseUrl = $config['base_url'] ?? '';
+        $endpoint = is_string($baseUrl) ? $baseUrl : '';
 
         $this->line('Tahseel smoke test');
         $this->line('  gateway:  '.$gateway);
@@ -57,7 +59,12 @@ final class SmokeCommand extends Command
         }
 
         try {
-            $amount = Money::of((string) $this->option('amount'), (string) ($config['currency'] ?? 'EGP'));
+            $amountOption = $this->option('amount');
+            $currency = $config['currency'] ?? 'EGP';
+            $amount = Money::of(
+                is_scalar($amountOption) ? (string) $amountOption : '1.00',
+                is_string($currency) ? $currency : 'EGP',
+            );
         } catch (Throwable $e) {
             $this->error($e->getMessage());
 

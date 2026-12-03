@@ -2,6 +2,29 @@
 
 All notable changes to Tahseel are documented here. This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- The manual review panel now speaks Arabic: it follows the app's locale, and `TAHSEEL_MANUAL_PANEL_LOCALE=ar` forces an Arabic, right-to-left panel (headings, buttons, statuses and decision messages). Wording lives in publishable lang files (`tahseel-lang`).
+- Issue templates (bug report, gateway-behaviour correction) and a pull-request template on GitHub.
+
+### Fixed
+
+- The panel cut the list off at 200 payments with no way to see older ones; it now paginates (50 per page, filter and search kept across pages).
+- The README status line still named v0.2.1 after v0.2.2 shipped (English and Arabic).
+
+### Added (continued)
+
+- `tahseel:manual:prune-proofs {--days=30}` deletes stored receipts of decided (approved/rejected) manual payments older than the given age. A receipt is personal data; keeping it after the decision only widens the damage of a leak. Open payments are never touched.
+- `Tahseel::fake()` for a merchant's own tests: swaps every driver for a recording stand-in (no credentials, no network), with `assertCreated` / `assertRefunded` / `assertVoided` / `assertCaptured` / `assertNothingCreated`. It refuses to parse webhooks on purpose: only a real driver can verify a signature.
+- A troubleshooting guide ([docs/troubleshooting.md](docs/troubleshooting.md), and [docs/ar/troubleshooting.md](docs/ar/troubleshooting.md)) built from the problems this package has actually met: the v0.2.1 dedupe bug, declined Paymob sandbox cards, panel gating, expired-with-receipt payments, volatile idempotency stores and upgrade notes.
+- `tahseel:check` now also warns (without failing) about: a gateway base/callback URL that is not HTTPS, `APP_URL` over plain HTTP in production (callbacks would arrive unencrypted), the idempotency store sitting on a volatile cache driver (`array`/`null`, so a retried request could open a second payment), and manual receipts configured onto the `public` disk.
+
+### Changed
+
+- Static analysis now runs at PHPStan level 8 (was 6): the service provider resolves config, cache and events through their contracts instead of array access on the container, the smoke command no longer blind-casts mixed option values, the webhook guard's clock parsing checks the parser's result before reading it, and the dedupe TTL tolerates a non-numeric config value by falling back to the default instead of casting it.
+
 ## [0.2.2] - 2026-12-01 (experimental pre-release)
 
 Hardening from an offline security review of the v0.2.1 additions, plus a dedicated review of every payment state transition across all five drivers. **v0.2.1 had a real bug: the webhook dedupe key did not include the payment status, so the success callback was dropped as a "duplicate" for every gateway that reuses one transaction id (Fawry, and Paymob cash/wallet). Upgrade from v0.2.1.**

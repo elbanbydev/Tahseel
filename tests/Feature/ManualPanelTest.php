@@ -14,6 +14,7 @@ use Tahseel\Data\PaymentRequest;
 use Tahseel\Events\PaymentFailed;
 use Tahseel\Events\PaymentSucceeded;
 use Tahseel\Facades\Tahseel;
+use Tahseel\Gateways\Manual\ManualPayments;
 use Tahseel\Models\ManualPayment;
 use Tahseel\Tests\Support\TestUser;
 
@@ -234,4 +235,58 @@ it('refuses proof on a payment that was already decided', function () {
 it('answers 404 for proof against a reference nobody opened', function () {
     $this->postJson('/tahseel/manual/MAN-DOESNOTEXIST/proof', ['transfer_reference' => '123'])
         ->assertNotFound();
+});
+
+it('renders the panel in Arabic with RTL when the panel locale is ar', function () {
+    config()->set('tahseel.drivers.manual.panel.locale', 'ar');
+
+    openManualPayment();
+
+    $this->actingAs(adminUser())->get('/tahseel/manual/panel')
+        ->assertOk()
+        ->assertSee('lang="ar"', false)
+        ->assertSee('dir="rtl"', false)
+        ->assertSee('المدفوعات اليدوية')
+        ->assertSee('قبول')
+        ->assertDontSee('>Approve<', false);
+});
+
+it('keeps the panel in English by default and honours an app Arabic locale', function () {
+    openManualPayment();
+
+    $this->actingAs(adminUser())->get('/tahseel/manual/panel')
+        ->assertOk()
+        ->assertSee('lang="en"', false)
+        ->assertSee('>Approve<', false);
+
+    app()->setLocale('ar');
+
+    $this->actingAs(adminUser())->get('/tahseel/manual/panel')
+        ->assertOk()
+        ->assertSee('المدفوعات اليدوية');
+});
+
+it('flashes decisions in the panel locale', function () {
+    config()->set('tahseel.drivers.manual.panel.locale', 'ar');
+
+    $payment = openManualPayment();
+    app(ManualPayments::class)->submitProof($payment->reference, 'VOD-1234');
+    $payment->refresh();
+
+    $this->actingAs(adminUser())->post('/tahseel/manual/panel/'.$payment->reference.'/approve')
+        ->assertRedirect()
+        ->assertSessionHas('tahseel', 'تم قبول الدفعة.');
+});
+
+it('paginates the panel at fifty payments and keeps the filter on page two', function () {
+    foreach (range(1, 55) as $i) {
+        openManualPayment(sprintf('ORDER-PAGE-%03d', $i));
+    }
+
+    $first = $this->actingAs(adminUser())->get('/tahseel/manual/panel')->assertOk();
+    $first->assertSee('page=2', false);
+
+    $this->actingAs(adminUser())->get('/tahseel/manual/panel?status=open&page=2')
+        ->assertOk()
+        ->assertSee('ORDER-PAGE-005');
 });

@@ -64,6 +64,10 @@ final class CheckCommand extends Command
 
         $this->table(['driver', 'state', 'missing'], $rows);
 
+        foreach ($this->warnings($tahseel) as $warning) {
+            $this->warn($warning);
+        }
+
         if ($failures > 0) {
             $this->error('Fix the missing keys above before taking a payment. The README lists what each driver needs.');
 
@@ -73,5 +77,62 @@ final class CheckCommand extends Command
         $this->info('Every configured driver has the keys it needs.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Things that are not missing keys but would still bite in production.
+     * Warnings never fail the command; only missing keys do.
+     *
+     * @return list<string>
+     */
+    private function warnings(TahseelManager $tahseel): array
+    {
+        $warnings = [];
+
+        // A plain-HTTP base URL means card data and callbacks travel in clear.
+        foreach (DriverRequirements::names() as $driver) {
+            $config = $tahseel->configuration($driver);
+
+            foreach (['base_url', 'operation_base_url', 'callback_url'] as $key) {
+                $url = $config[$key] ?? null;
+
+                if (is_string($url) && $url !== '' && ! str_starts_with($url, 'https://')) {
+                    $warnings[] = sprintf('[%s] %s is not HTTPS (%s): traffic to or from the gateway would travel unencrypted.', $driver, $key, $url);
+                }
+            }
+        }
+
+        // Webhooks over plain HTTP can be read and replayed by anyone on the path.
+        if ((bool) config('tahseel.webhooks.enabled', true) && $this->laravel->environment('production')) {
+            $appUrl = config('app.url');
+
+            if (is_string($appUrl) && $appUrl !== '' && ! str_starts_with($appUrl, 'https://')) {
+                $warnings[] = sprintf('APP_URL is not HTTPS (%s) while the app is in production: gateway callbacks would arrive unencrypted.', $appUrl);
+            }
+        }
+
+        // A volatile cache store forgets idempotency keys between requests, so
+        // a retried checkout would open a second payment at the gateway.
+        if ((bool) config('tahseel.idempotency.enabled', true)) {
+            $store = config('tahseel.idempotency.store');
+            $store = is_string($store) && $store !== '' ? $store : (string) config('cache.default');
+            $driver = config('cache.stores.'.$store.'.driver');
+
+            if (in_array($driver, ['array', 'null'], true)) {
+                $warnings[] = sprintf('Idempotency uses the [%s] cache store, which forgets keys between requests: a retried request could open a second payment. Point tahseel.idempotency.store at a persistent store.', $store);
+            }
+        }
+
+        // Receipts on the public disk are downloadable by anyone who guesses the path.
+        $manual = (array) config('tahseel.drivers.manual', []);
+        if ((bool) ($manual['enabled'] ?? true)) {
+            $disk = is_array($manual['proof'] ?? null) ? ($manual['proof']['disk'] ?? 'local') : 'local';
+
+            if ($disk === 'public') {
+                $warnings[] = 'Manual payment receipts are stored on the [public] disk: customer receipts would be downloadable by URL. Use a private disk.';
+            }
+        }
+
+        return $warnings;
     }
 }

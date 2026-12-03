@@ -37,9 +37,10 @@ final readonly class ManualPanelController
         $view = 'tahseel::manual.index';
 
         return view($view, [
-            'payments' => $this->query($request)->limit(200)->get(),
+            'payments' => $this->query($request)->simplePaginate(50)->appends(['status' => $filter, 'q' => $this->search($request)]),
             'filter' => $filter,
             'search' => $this->search($request),
+            'locale' => $this->locale(),
             'tools' => [
                 'search' => (bool) config('tahseel.drivers.manual.panel.search', false),
                 'export' => (bool) config('tahseel.drivers.manual.panel.export', false),
@@ -127,6 +128,18 @@ final readonly class ManualPanelController
         return $query;
     }
 
+    /**
+     * The panel speaks the app's language unless the config names another
+     * one (TAHSEEL_MANUAL_PANEL_LOCALE). An unknown locale simply falls
+     * back to the package's English strings.
+     */
+    private function locale(): string
+    {
+        $locale = config('tahseel.drivers.manual.panel.locale');
+
+        return is_string($locale) && trim($locale) !== '' ? trim($locale) : app()->getLocale();
+    }
+
     private function filter(Request $request): string
     {
         $filter = (string) $request->query('status', 'open');
@@ -178,8 +191,8 @@ final readonly class ManualPanelController
         }
 
         return back()->with('tahseel', $result['changed']
-            ? 'Payment reopened; it is waiting again.'
-            : 'Nothing changed.');
+            ? trans('tahseel::panel.flash.reopened', [], $this->locale())
+            : trans('tahseel::panel.flash.nothing_changed', [], $this->locale()));
     }
 
     public function proof(string $reference): StreamedResponse
@@ -225,7 +238,7 @@ final readonly class ManualPanelController
         }
 
         return back()->with('tahseel', $result['changed']
-            ? ($approve ? 'Payment approved.' : 'Payment rejected.')
-            : 'That payment was already decided; nothing changed.');
+            ? trans('tahseel::panel.flash.'.($approve ? 'approved' : 'rejected'), [], $this->locale())
+            : trans('tahseel::panel.flash.already_decided', [], $this->locale()));
     }
 }
