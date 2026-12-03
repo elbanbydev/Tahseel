@@ -9,7 +9,7 @@ use Tahseel\Exceptions\InvalidPaymentRequestException;
 
 /**
  * An amount held in the currency's smallest unit (piastres for EGP), the way
- * every Egyptian gateway expects it.
+ * gateways expect it.
  */
 final readonly class Money implements JsonSerializable
 {
@@ -43,7 +43,7 @@ final readonly class Money implements JsonSerializable
         }
 
         // Twelve digits of major units is 999,999,999,999.99, far past any
-        // real Egyptian payment and still inside a 64-bit integer in minor
+        // real payment and still inside a 64-bit integer in minor
         // units. Anything longer is rejected instead of silently overflowing.
         if (strlen($matches[1]) > 12) {
             throw new InvalidPaymentRequestException(sprintf('Cannot read [%s] as a major-unit amount: it is too large.', $value));

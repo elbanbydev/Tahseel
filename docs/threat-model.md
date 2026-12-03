@@ -4,7 +4,7 @@ Written before the attack pass, so the tests that follow have something to be me
 
 ## What the package is
 
-A Laravel package that starts payments on four Egyptian gateways, receives their callbacks, and runs a manual transfer flow with a human approval panel. It is a library: the application that installs it owns the order, the customer and the money. That split decides most of what follows.
+A Laravel package that starts payments on gateways across Egypt and the Gulf, receives their callbacks, and runs a manual transfer flow with a human approval panel. It is a library: the application that installs it owns the order, the customer and the money. That split decides most of what follows.
 
 ## Assets, in the order an attacker wants them
 

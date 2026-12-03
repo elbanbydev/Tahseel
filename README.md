@@ -4,13 +4,13 @@
 [![Packagist](https://img.shields.io/packagist/v/elbanbydev/tahseel)](https://packagist.org/packages/elbanbydev/tahseel)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
 
-A small, honest Laravel package for Egyptian payment gateways.
+A small, honest Laravel package for payment gateways, wherever they are.
 
 بالعربي: [docs/ar/README.md](docs/ar/README.md) · [البداية السريعة](docs/ar/quickstart.md)
 
 New here? Start with the [quickstart](docs/quickstart.md).
 
-Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Four gateway drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers) and **Geidea** (checkout sessions on the hosted page). A fifth, **manual**, covers what no Egyptian wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The first Gulf drivers are included as well: **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks) and **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks) and **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks). All four are fixture-tested only, no live account has run them yet.
+Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Nine drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks) and **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks). A ninth, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers (MyFatoorah, Tap, HyperPay, Checkout.com) are fixture-tested only, no live account has run them yet.
 
 > **Status: v0.2.2, EXPERIMENTAL pre-release. Do not take real money through it yet.**
 >
@@ -37,7 +37,7 @@ Tahseel gives you one clean API for starting a payment, verifying the gateway's 
 
 ## Why
 
-Most Egyptian payment integrations are copy-pasted snippets: an intention call here, an HMAC check there, and a callback handler that trusts whatever arrives. Tahseel keeps the pieces separate and testable:
+Most payment-gateway integrations are copy-pasted snippets: an intention call here, an HMAC check there, and a callback handler that trusts whatever arrives. Tahseel keeps the pieces separate and testable:
 
 - **One request object, one session object.** Amounts are integers in piastres, never floats.
 - **Signature verification is not optional.** A callback is parsed only after its HMAC matches, compared in constant time.
