@@ -4,6 +4,10 @@ All notable changes to Tahseel are documented here. This project follows [Semant
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-03 (experimental pre-release)
+
+International expansion: the wording rebrand plus nine new gateways - MyFatoorah, Tap, HyperPay, Checkout.com, PayPal, Stripe, Paystack, Moyasar and Razorpay - taking the package from five drivers to fourteen, every one of them documented-signature-verified and fixture-tested.
+
 ### Added
 
 - **MyFatoorah driver** (`Tahseel::gateway('myfatoorah')`), the first Gulf gateway: SendPayment invoice links, signed webhook v2 events (payment and refund status) verified against the `myfatoorah-signature` header, refund requests, config + `MYFATOORAH_*` env vars, and 16 fixture tests. Fixture-tested only, no live account has run it yet.
