@@ -228,6 +228,30 @@ return [
             'idempotency_ttl' => (int) env('TAP_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'hyperpay' => [
+            // Test: https://eu-test.oppwa.com, live: https://eu-prod.oppwa.com.
+            'base_url' => env('HYPERPAY_BASE_URL', 'https://eu-prod.oppwa.com'),
+
+            // From HyperPay support / the back office: the channel's entity ID
+            // and the API user's Bearer access token.
+            'entity_id' => env('HYPERPAY_ENTITY_ID'),
+            'access_token' => env('HYPERPAY_ACCESS_TOKEN'),
+
+            // The 64-character hex secret of the webhook configured in the back
+            // office (Administration -> Webhooks). It is the AES-256-GCM key;
+            // the authentication tag is the webhook's signature.
+            'webhook_secret' => env('HYPERPAY_WEBHOOK_SECRET'),
+
+            // DB (debit, the default) or PA (pre-authorization).
+            'payment_type' => env('HYPERPAY_PAYMENT_TYPE', 'DB'),
+
+            // Where the widget sends the payer after paying.
+            'shopper_result_url' => env('HYPERPAY_SHOPPER_RESULT_URL'),
+
+            'timeout' => (int) env('HYPERPAY_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('HYPERPAY_IDEMPOTENCY_TTL', 86400),
+        ],
+
         /*
         | Manual payments: Vodafone Cash, InstaPay and anything else a customer
         | pays by transferring to you directly. No gateway and no keys: the

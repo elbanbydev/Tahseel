@@ -1,0 +1,13 @@
+{
+  "id": "8a82944a53e6a0150153eaf693584262",
+  "paymentType": "RF",
+  "paymentBrand": "MADA",
+  "amount": "250.00",
+  "currency": "SAR",
+  "merchantTransactionId": "ORDER-1042",
+  "result": {
+    "code": "000.100.112",
+    "description": "Request successfully processed in 'Merchant in Connector Test Mode'"
+  },
+  "timestamp": "2026-12-03 14:30:00+0000"
+}

@@ -21,6 +21,7 @@ final class DriverRequirements
         'geidea' => ['public_key', 'api_password', 'callback_url'],
         'myfatoorah' => ['api_key', 'webhook_secret'],
         'tap' => ['secret_key'],
+        'hyperpay' => ['entity_id', 'access_token', 'webhook_secret'],
     ];
 
     /**
@@ -53,6 +54,11 @@ final class DriverRequirements
         ],
         'tap' => [
             'secret_key' => 'TAP_SECRET_KEY',
+        ],
+        'hyperpay' => [
+            'entity_id' => 'HYPERPAY_ENTITY_ID',
+            'access_token' => 'HYPERPAY_ACCESS_TOKEN',
+            'webhook_secret' => 'HYPERPAY_WEBHOOK_SECRET',
         ],
     ];
 

@@ -10,7 +10,7 @@ A small, honest Laravel package for Egyptian payment gateways.
 
 New here? Start with the [quickstart](docs/quickstart.md).
 
-Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Four gateway drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers) and **Geidea** (checkout sessions on the hosted page). A fifth, **manual**, covers what no Egyptian wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The first Gulf drivers, **MyFatoorah** (invoice payment links + signed webhook v2) and **Tap** (hosted charges + `hashstring` webhooks), are included as well; both are fixture-tested only, no live account has run them yet.
+Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Four gateway drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers) and **Geidea** (checkout sessions on the hosted page). A fifth, **manual**, covers what no Egyptian wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The first Gulf drivers are included as well: **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks) and **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks). All three are fixture-tested only, no live account has run them yet.
 
 > **Status: v0.2.2, EXPERIMENTAL pre-release. Do not take real money through it yet.**
 >
@@ -30,6 +30,7 @@ Tahseel gives you one clean API for starting a payment, verifying the gateway's 
 | **Geidea** | `Tahseel::gateway('geidea')` - create session + hosted checkout | HMAC-SHA256 over the returned `order` | refund only | not documented | Hosted page; the methods your Geidea account enables |
 | **MyFatoorah** | `Tahseel::gateway('myfatoorah')` - SendPayment invoice links | HMAC-SHA256 (base64) in `myfatoorah-signature`, webhook v2 | refund request, completed by MyFatoorah's finance team | not documented | Kuwait, Saudi Arabia and the Gulf; fixture-tested only, no live run yet |
 | **Tap** | `Tahseel::gateway('tap')` - Charges API, hosted page (`src_all`) | HMAC-SHA256 (hex) in `hashstring`, amount formatted to the currency's ISO scale | refund, amount required | not documented | Saudi Arabia, Kuwait, UAE and the Gulf; fixture-tested only, no live run yet |
+| **HyperPay** | `Tahseel::gateway('hyperpay')` - server-to-server checkout + payment widget | AES-256-GCM encrypted body; the GCM tag is the signature | refund, amount required | not documented | Saudi Arabia and the Gulf; mada, cards; fixture-tested only, no live run yet |
 | **Manual** (Vodafone Cash, InstaPay) | `Tahseel::gateway('manual')` - a reference, a transfer to your wallet, a human decision | none: a human confirms in the panel | not applicable | not applicable | No merchant API to call; the panel stays closed until you name a Gate ability |
 | **Wallets, BNPL, Meeza, InstaPay** | through Paymob, Kashier or Geidea methods | - | - | - | None publishes a merchant API of its own; see [Wallets, BNPL, Meeza and InstaPay](#wallets-bnpl-meeza-and-instapay) |
 
@@ -267,6 +268,7 @@ $result->succeeded();   // true, false, or false while pending
 | Geidea | full or partial, amount required | not implemented | the Geidea order id |
 | MyFatoorah | full or partial; a request MyFatoorah reviews, so the result is pending until the REFUND_STATUS_CHANGED webhook | not implemented | the PaymentId, or the InvoiceId |
 | Tap | full or partial, amount required | not implemented | the Tap charge id |
+| HyperPay | full or partial, amount required | not implemented | the HyperPay payment id |
 
 The details that bite:
 
@@ -441,6 +443,31 @@ Three Tap details worth knowing:
 - **One secret key does everything.** It is the Bearer token on every API call and the key that signs webhooks, in the `hashstring` header.
 - **The signed amount is currency-formatted.** The `hashstring` recipe formats the amount to the currency's ISO 4217 scale before hashing: `2.00` for SAR but `2.000` for KWD, BHD, OMR and JOD, and a missing gateway reference keeps its label with an empty value. Tahseel rebuilds that string exactly; a naive verifier that hashes the raw JSON amount rejects every real KWD webhook.
 - **Refunds need the amount.** Tap's refund API takes a `charge_id` and an amount (there is no "refund whatever is left" call), and its reason is an enum: a free-text reason maps onto `requested_by_customer`.
+
+## HyperPay
+
+HyperPay is the big Saudi and Gulf acquirer behind mada. Its flow is a widget, not a redirect: a server-to-server call prepares a checkout, and your checkout page loads HyperPay's payment widget script with the checkout id.
+
+```dotenv
+HYPERPAY_BASE_URL=https://eu-prod.oppwa.com          # test: https://eu-test.oppwa.com
+HYPERPAY_ENTITY_ID=...
+HYPERPAY_ACCESS_TOKEN=...
+HYPERPAY_WEBHOOK_SECRET=...                          # 64-char hex, from the webhook you configure in the back office
+HYPERPAY_SHOPPER_RESULT_URL=https://your-app.test/checkout/done
+```
+
+```php
+$session = Tahseel::gateway('hyperpay')->createPayment($request);
+
+// HyperPay embeds a widget: the session's checkoutUrl is the widget script,
+// and intentionId is the checkout id your page's form uses.
+```
+
+Three HyperPay details worth knowing:
+
+- **The webhook is encrypted, and the encryption is the signature.** Every delivery is AES-256-GCM with the 64-character hex secret you configure on the webhook; the IV and authentication tag arrive in headers. A forged or tampered body fails to decrypt, so verification is `openssl_decrypt` or nothing. Configure the webhook in the back office (Administration -> Webhooks), test it there and activate it.
+- **Status comes from result codes, not a status word.** Tahseel maps the documented families: `000.000.*`, `000.100.1**`, `000.3**`, `000.6**` and the `000.400.0**`/`000.400.100` "review manually" codes are success; `000.200.**` and the two async-review groups are pending; everything else fails closed.
+- **Refunds are backoffice calls.** `POST /v1/payments/{id}` with `paymentType=RF` and an amount; there is no full-refund shortcut.
 
 ## Manual payments: Vodafone Cash and InstaPay
 
