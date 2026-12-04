@@ -221,6 +221,26 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
+        $app['config']->set('tahseel.drivers.tamara', [
+            'base_url' => 'https://api-sandbox.tamara.co',
+            'api_token' => 'tamara-api-token',
+            'notification_token' => 'tamara-notification-token',
+            'country_code' => 'SA',
+            'locale' => 'en_US',
+            'platform' => 'web',
+            'currency' => 'SAR',
+            'item_type' => 'Physical',
+            'success_url' => 'https://example.test/checkout/done',
+            'failure_url' => 'https://example.test/checkout/failed',
+            'cancel_url' => 'https://example.test/checkout/cancel',
+            'shipping_line1' => '3764 Al Urubah Rd',
+            'shipping_region' => 'As Sulimaniyah',
+            'shipping_city' => 'Riyadh',
+            'account_creation_date' => '31-01-2019',
+            'total_order_count' => 3,
+            'timeout' => 10,
+        ]);
+
         $app['config']->set('tahseel.drivers.tabby', [
             'base_url' => 'https://api.tabby.ai',
             'secret_key' => 'sk_test_0192a1b2c3d4',

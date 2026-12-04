@@ -477,6 +477,40 @@ return [
             'idempotency_ttl' => (int) env('PAYTABS_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'tamara' => [
+            // Tamara's sandbox is https://api-sandbox.tamara.co and its
+            // production API https://api.tamara.co.
+            'base_url' => env('TAMARA_BASE_URL', 'https://api.tamara.co'),
+
+            // The API token from Tamara's partner portal.
+            'api_token' => env('TAMARA_API_TOKEN'),
+
+            // The notification token, which is the HS256 secret Tamara signs
+            // its webhook JWTs with.
+            'notification_token' => env('TAMARA_NOTIFICATION_TOKEN'),
+
+            // Tamara operates in SA, AE, BH, KW and OM.
+            'country_code' => env('TAMARA_COUNTRY_CODE', 'SA'),
+            'locale' => env('TAMARA_LOCALE', 'en_US'),
+            'platform' => env('TAMARA_PLATFORM', 'web'),
+            'currency' => env('TAMARA_CURRENCY', 'SAR'),
+            'item_type' => env('TAMARA_ITEM_TYPE', 'Physical'),
+
+            'success_url' => env('TAMARA_SUCCESS_URL'),
+            'failure_url' => env('TAMARA_FAILURE_URL'),
+            'cancel_url' => env('TAMARA_CANCEL_URL'),
+
+            'shipping_line1' => env('TAMARA_SHIPPING_LINE1'),
+            'shipping_region' => env('TAMARA_SHIPPING_REGION'),
+            'shipping_city' => env('TAMARA_SHIPPING_CITY'),
+            'account_creation_date' => env('TAMARA_ACCOUNT_CREATION_DATE'),
+            'total_order_count' => (int) env('TAMARA_TOTAL_ORDER_COUNT', 0),
+
+            'timeout' => (int) env('TAMARA_TIMEOUT', 30),
+            'webhook_tolerance' => (int) env('TAMARA_WEBHOOK_TOLERANCE', 300),
+            'idempotency_ttl' => (int) env('TAMARA_IDEMPOTENCY_TTL', 86400),
+        ],
+
         'tabby' => [
             // Tabby's region decides the base URL: https://api.tabby.ai for
             // the UAE, https://api.tabby.sa for Saudi Arabia. Tabby's docs

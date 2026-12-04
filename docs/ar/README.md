@@ -1,7 +1,7 @@
 # تحصيل (Tahseel)
 
 باكدج Laravel صغير وواضح لبوابات الدفع، في مصر والخليج وأي مكان. **جديد هنا؟ ابدأ من [البداية السريعة](quickstart.md).**
- فيه لحد دلوقتي ستة وعشرين درايفر لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، **Geidea** (جلسات دفع على صفحتهم المستضافة)، **MyFatoorah** (روابط دفع الفواتير + webhook v2 موقّع)، **Tap** (صفحة دفع مستضافة + webhook بتوقيع `hashstring`)، **HyperPay** (ودجت COPYandPAY + webhook متشفّر AES-256-GCM)، **Checkout.com** (صفحة دفع مستضافة + webhook بتوقيع `Cko-Signature`)، **PayPal** (Orders v2 + تحقق `verify-webhook-signature`) و**Stripe** (Checkout Sessions + توقيع HMAC الموثّق في `Stripe-Signature`) و**Paystack** (صفحة دفع مستضافة لنيجيريا وغانا وجنوب أفريقيا وكينيا + نظامَي توقيع webhook موثّقين) و**Moyasar** (كروت سعودية ومدى وApple/Samsung Pay وSTC Pay على API واحد + webhooks بتوكن مشترك) و**Razorpay** (روابط دفع مستضافة للهند + HMAC-SHA-256 في كل حاجة) و**Mercado Pago** (صفحات Checkout Pro المستضافة لأمريكا اللاتينية + إشعارات موقّعة بالمانيفست) و**Mollie** (صفحة دفع مستضافة لأوروبا: iDEAL وBancontact وSEPA وKlarna وكروت وأكتر + webhooks مش موقّعة عمد، التحقق فيها بالجلب) و**Adyen** (جلسات Checkout مستضافة للشركات العالمية + webhooks قياسية موقّعة بـ HMAC) و**Flutterwave** (رابط دفع مستضاف في أفريقيا + webhooks بـ `verif-hash` بتتحقق تاني من الـ API) و**PayTabs** (صفحات دفع مستضافة في الخليج + webhooks بتوقيع على البودي الخام) **Klarna** (صفحات دفع مستضافة لأوروبا وأمريكا + callbacks بتوكن لمرة واحدة بتتحقق تاني من الـ API، مع خطوة تثبيت الأوردر الموثّقة) **Square** (روابط دفع مستضافة + إشعارات موقّعة على رابط الإشعار والبودي الخام) **Xendit** (جلسات دفع مستضافة في جنوب شرق آسيا + webhooks بتوكن `x-callback-token`) **Telr** (صفحات دفع مستضافة في الخليج + إشعارات موقّعة بـ SHA1) **Viva.com** (Smart Checkout في أوروبا + webhooks موقّعة بـ HMAC) و**PayU** (منصة PayU الأوروبية + إشعارات موقّعة بـ MD5) و**Tabby** (تقسيط في الإمارات والسعودية + capture واسترداد وwebhooks متأمّنة بهيدر). ودرايفر الخمسة وعشرين، **manual**، بيغطي الحاجة اللي مفيش محفظة بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة. الدرايفرات الخليجية وPayPal وStripe وPaystack وMoyasar وRazorpay وMercado Pago وMollie وAdyen وFlutterwave وPayTabs وKlarna وSquare وXendit وTelr وViva.com وPayU وTabby متجربين على بيانات مسجلة بس لحد دلوقتي، لسه ماتشغلوش على حساب حقيقي.
+ فيه لحد دلوقتي سبعة وعشرين درايفر لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، **Geidea** (جلسات دفع على صفحتهم المستضافة)، **MyFatoorah** (روابط دفع الفواتير + webhook v2 موقّع)، **Tap** (صفحة دفع مستضافة + webhook بتوقيع `hashstring`)، **HyperPay** (ودجت COPYandPAY + webhook متشفّر AES-256-GCM)، **Checkout.com** (صفحة دفع مستضافة + webhook بتوقيع `Cko-Signature`)، **PayPal** (Orders v2 + تحقق `verify-webhook-signature`) و**Stripe** (Checkout Sessions + توقيع HMAC الموثّق في `Stripe-Signature`) و**Paystack** (صفحة دفع مستضافة لنيجيريا وغانا وجنوب أفريقيا وكينيا + نظامَي توقيع webhook موثّقين) و**Moyasar** (كروت سعودية ومدى وApple/Samsung Pay وSTC Pay على API واحد + webhooks بتوكن مشترك) و**Razorpay** (روابط دفع مستضافة للهند + HMAC-SHA-256 في كل حاجة) و**Mercado Pago** (صفحات Checkout Pro المستضافة لأمريكا اللاتينية + إشعارات موقّعة بالمانيفست) و**Mollie** (صفحة دفع مستضافة لأوروبا: iDEAL وBancontact وSEPA وKlarna وكروت وأكتر + webhooks مش موقّعة عمد، التحقق فيها بالجلب) و**Adyen** (جلسات Checkout مستضافة للشركات العالمية + webhooks قياسية موقّعة بـ HMAC) و**Flutterwave** (رابط دفع مستضاف في أفريقيا + webhooks بـ `verif-hash` بتتحقق تاني من الـ API) و**PayTabs** (صفحات دفع مستضافة في الخليج + webhooks بتوقيع على البودي الخام) **Klarna** (صفحات دفع مستضافة لأوروبا وأمريكا + callbacks بتوكن لمرة واحدة بتتحقق تاني من الـ API، مع خطوة تثبيت الأوردر الموثّقة) **Square** (روابط دفع مستضافة + إشعارات موقّعة على رابط الإشعار والبودي الخام) **Xendit** (جلسات دفع مستضافة في جنوب شرق آسيا + webhooks بتوكن `x-callback-token`) **Telr** (صفحات دفع مستضافة في الخليج + إشعارات موقّعة بـ SHA1) **Viva.com** (Smart Checkout في أوروبا + webhooks موقّعة بـ HMAC) و**PayU** (منصة PayU الأوروبية + إشعارات موقّعة بـ MD5) **Tabby** (تقسيط في الإمارات والسعودية + capture واسترداد وwebhooks متأمّنة بهيدر) و**Tamara** (تقسيط في السعودية والخليج + إشعارات متأمّنة بـ JWT مع خطوة authorise الموثّقة). ودرايفر الخمسة وعشرين، **manual**، بيغطي الحاجة اللي مفيش محفظة بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة. الدرايفرات الخليجية وPayPal وStripe وPaystack وMoyasar وRazorpay وMercado Pago وMollie وAdyen وFlutterwave وPayTabs وKlarna وSquare وXendit وTelr وViva.com وPayU وTabby وTamara متجربين على بيانات مسجلة بس لحد دلوقتي، لسه ماتشغلوش على حساب حقيقي.
 
 > **الحالة: 0.3.0، نسخة تجريبية (EXPERIMENTAL). ماتستلمش فلوس حقيقية بيها لسه.**
 >
@@ -40,6 +40,7 @@
 | **Viva.com** | `Tahseel::gateway('viva')` — أمر دفع Smart Checkout (`POST /checkout/v2/orders`) | HMAC-SHA-256 بنظام hex على البودي الخام في `Viva-Signature-256`، و`Viva-Signature` بـ SHA-1 كبديل موثّق، مقارنة ثابتة الزمن؛ ومعرّف الحدث وحالة العملية `StatusId` لازم يتفقوا وإلا الإشعار بيترفض | مش ملفوف: Viva موثّقة الاسترداد على منتج منفصل، فالدرايفر مابيدّعيهوش | مفيش: وثائق Viva بتقول أكّد بـ `OrderCode` و`TransactionId` و`StatusId` و`Amount`، وده اللي الدرايفر بيتحقق منه | أوروبا (Viva.com مُحصّل يوناني بانتشار أوروبي واسع)؛ الوحدة الصغرى؛ `F` منتهية، `A`/`C` معلّقة، `R` مستردة؛ متجرب على بيانات مسجلة بس لسه |
 | **PayU** | `Tahseel::gateway('payu')` — أمر PayU Global وتحويل (`POST /api/v2_1/orders`) | MD5 على البودي الخام متوصّل بالمفتاح التاني للـ POS، في `OpenPayu-Signature`، مقارنة ثابتة الزمن؛ وأي خوارزمية الدرايفر ماتأسّسش عليها بتترفض مش بتتخمّن | كامل (من غير مبلغ) أو جزئي، المبلغ بأصغر وحدة، برقم الأمر بتاع PayU؛ وأي حاجة PayU ماتقولهاش صريحة تفضل pending | مفيش: الإشعار الموقّع هو الحالة | أوروبا (PayU Global على secure.payu.com — مش PayU India)؛ المبالغ بأصغر وحدة كنصوص؛ `PENDING` و`WAITING_FOR_CONFIRMATION` معلّقة، وبس `COMPLETED` مدفوعة؛ متجرب على بيانات مسجلة بس لسه |
 | **Tabby** | `Tahseel::gateway('tabby')` — جلسة checkout مستضافة (`POST /api/v2/checkout`) | Tabby مابتوقّعش البودي: بتسجّل هيدر باسمك وقيمة من عندك، والدرايفر بيقارنها بزمن ثابت زي ما وثائق Tabby بتقول | كامل أو جزئي، المبلغ مطلوب (Tabby ماعندهاش استرداد كامل من غير مبلغ)، برقم الدفع بتاع Tabby | `POST /api/v2/payments/{id}/captures`؛ وبس الدفعة المتعمولها capture بتبقى `CLOSED` وبتتسوّى | الإمارات والسعودية (base URL حسب المنطقة: api.tabby.ai / api.tabby.sa)؛ المبالغ نصوص عشرية بـ AED أو SAR؛ `AUTHORIZED` معلّقة وبس `CLOSED` مدفوعة؛ متجرب على بيانات مسجلة بس لسه |
+| **Tamara** | `Tahseel::gateway('tamara')` — جلسة checkout مستضافة (`POST /checkout`) | JWT بـ HS256 متوقّع بمفتاح الإشعارات بتاعك، وبييجي في `Authorization: Bearer` وكمان في query parameter اسمه `tamaraToken`؛ الدرايفر بيتحقق من التوقيع بنفسه، ويتشيك على الانتهاء، ويرفض أي خوارزمية غير HS256 | كامل أو جزئي، المبلغ مطلوب، برقم `order_id` بتاع Tamara | مش متغلّف: capture عند Tamara نداء موثّق بيطلب أصناف الأمر معاه، فاللي الدرايفر بيعمله هو `authorise()` | السعودية والإمارات والبحرين والكويت وعُمان؛ المبالغ بوحدات رئيسية في `{amount, currency}`؛ `approved` معلّقة و`authorised` مدفوعة؛ `authorise()` هي الخطوة الموثّقة بعد إشعار الموافقة؛ متجرب على بيانات مسجلة بس لسه |
 | **يدوي** (فودافون كاش، إنستاباي) | `Tahseel::gateway('manual')` — مرجع، تحويل على محفظتك، وقرار من حد من فريقك | مفيش: التأكيد من اللوحة | مش منطبق | مش منطبق | مفيش API تجار تكلّمه؛ واللوحة مقفولة لحد ما تحدد Gate ability |
 | **محافظ وتقسيط وميزة وإنستاباي** | عن طريق وسائل Paymob أو Kashier أو Geidea | - | - | - | مفيش API تجار معلن لأي منهم، شوف القسم تحت |
 
@@ -260,6 +261,7 @@ $result->succeeded();
 | Xendit | كامل أو جزئي، المبلغ بأصغر وحدة ومطلوب؛ `PENDING` لحد ما webhook الاسترداد يحسمها | مش مدعوم | رقم `payment_id` بتاع Xendit اللي webhook الجلسة بيجيبه |
 | PayU | كامل (من غير مبلغ، زي ما موثّق) أو جزئي، المبلغ بأصغر وحدة | مش مدعوم | رقم الأمر بتاع PayU |
 | Tabby | كامل أو جزئي، المبلغ مطلوب | مش مدعوم | رقم الدفع بتاع Tabby |
+| Tamara | كامل أو جزئي، المبلغ مطلوب | مش مدعوم | رقم الأمر بتاع Tamara |
 
 التفاصيل اللي بتوجع:
 
@@ -951,6 +953,36 @@ header('Location: '.$session->checkoutUrl);
 - **المبالغ نصوص عشرية مش أصغر وحدة.** `"340.00"` يعني 340 درهم، والعملات الموثّقة `AED` و`SAR`. والاسترداد دايمًا بيحمل مبلغه: Tabby ماعندهاش استرداد كامل من غير مبلغ، فالطلب من غير مبلغ بيترفض قبل ما أي نداء يتبعت.
 
 متجرب على بيانات مسجلة بس، مفيش حساب Tabby حقيقي شغّال لسه.
+
+## Tamara
+
+Tamara هو الداريفر الدولي الثامن عشر وتاني واحد للتقسيط، للسعودية والإمارات والبحرين والكويت وعُمان. الـ checkout مستضاف، بس في خطوة Tabby ماعندهاش: بعد ما Tamara توافق على الأمر، لازم تأكّده انت قبل ما يتحسب مدفوع.
+
+```dotenv
+TAMARA_BASE_URL=https://api.tamara.co          # ساندبوكس: https://api-sandbox.tamara.co
+TAMARA_API_TOKEN=...
+TAMARA_NOTIFICATION_TOKEN=...                  # مفتاح HS256 اللي Tamara بتوقّع بيه الـ webhooks
+TAMARA_COUNTRY_CODE=SA
+TAMARA_LOCALE=en_US
+TAMARA_SUCCESS_URL=https://your-app.test/checkout/done
+TAMARA_FAILURE_URL=https://your-app.test/checkout/failed
+TAMARA_CANCEL_URL=https://your-app.test/checkout/cancel
+```
+
+```php
+$session = Tahseel::gateway('tamara')->createPayment($request);
+
+header('Location: '.$session->checkoutUrl);
+```
+
+أربع تفاصيل مهمة في Tamara:
+
+- **الإشعارات JWT مش توقيع على البودي.** Tamara بتبعت `tamaraToken` في `Authorization: Bearer` وكمان في query parameter اسمه `tamaraToken`. ده JWT بـ HS256 متوقّع بمفتاح الإشعارات بتاعك. الدرايفر بيتحقق من التوقيع بـ `hash_hmac` ومقارنة ثابتة الزمن، ويتشيك على الانتهاء، ويرفض أي خوارزمية تانية بدل ما يقبل توكن من غير توقيع.
+- **`approved` مش مدفوعة.** وثائق Tamara صريحة إن الأمر بيبقى مدفوع عند `authorised`، وإنك بتنده `POST /orders/{order_id}/authorise` بعد إشعار الموافقة (إلا لو الـ auto-authorisation شغّال على حسابك). الدرايفر بيرجّع `approved` معلّقة وبيكشف النداء ده كـ `authorise()`، فمفيش حاجة بتتسلّم قبل ما يتعمل.
+- **المبالغ بوحدات رئيسية في object.** `{"amount": 300, "currency": "SAR"}`، بمنزلتين عشريتين افتراضيًا و3 لـ BHD وKWD وOMR. والعملات اللي Tamara بتشتغل بيها، و`country_code` واحد من `SA` و`AE` و`BH` و`KW` و`OM`.
+- **الـ capture مش متغلّف.** نداء الـ capture عند Tamara بيطلب أصناف الأمر معاه. ده سطح أكبر من اللي الدرايفر بيدّعيه، فسايبه لنداء بتعمله انت على الـ API الموثّق، والـ README بيقول كده بدل ما يدّعي غير كده. والاسترداد بيطلب مبلغه: Tamara ماعندهاش استرداد كامل من غير مبلغ.
+
+متجرب على بيانات مسجلة بس، مفيش حساب Tamara حقيقي شغّال لسه.
 
 ## الدفع اليدوي: فودافون كاش وإنستاباي
 

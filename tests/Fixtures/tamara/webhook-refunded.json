@@ -1,0 +1,14 @@
+{
+  "order_id": "4fdb781f-5e13-4ae2-9dc6-3ee49e3878a3",
+  "order_reference_id": "order-1001",
+  "order_number": "90001860",
+  "event_type": "order_refunded",
+  "data": {
+    "refund_id": "c172e227-903a-4091-b57f-695b6a5a3681",
+    "capture_id": "14c594f8-84ec-4f45-8fec-6ef1e2fde2ff",
+    "refunded_amount": {
+      "amount": 300,
+      "currency": "SAR"
+    }
+  }
+}
