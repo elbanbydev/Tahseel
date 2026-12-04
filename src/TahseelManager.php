@@ -41,6 +41,7 @@ use Tahseel\Gateways\Square\SquareGateway;
 use Tahseel\Gateways\Stripe\StripeGateway;
 use Tahseel\Gateways\Tap\TapGateway;
 use Tahseel\Gateways\Telr\TelrGateway;
+use Tahseel\Gateways\Viva\VivaGateway;
 use Tahseel\Gateways\Xendit\XenditGateway;
 
 /**
@@ -209,6 +210,11 @@ class TahseelManager extends Manager
     protected function createAdyenDriver(): Gateway
     {
         return new AdyenGateway($this->configuration(AdyenGateway::NAME), $this->idempotencyStore());
+    }
+
+    protected function createVivaDriver(): Gateway
+    {
+        return new VivaGateway($this->configuration(VivaGateway::NAME), $this->idempotencyStore());
     }
 
     protected function createTelrDriver(): Gateway
