@@ -221,6 +221,20 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
+        $app['config']->set('tahseel.drivers.viva', [
+            'base_url' => 'https://api.vivapayments.com',
+            'accounts_url' => 'https://accounts.vivapayments.com',
+            'client_id' => 'viva-client-id',
+            'client_secret' => 'viva-client-secret',
+            'source_code' => '8362',
+            'webhook_secret' => 'viva-webhook-secret',
+            'checkout_url' => 'https://www.vivapayments.com/web/checkout',
+            'request_language' => 'en-GB',
+            'payment_timeout' => 0,
+            'currency' => 'EUR',
+            'timeout' => 10,
+        ]);
+
         $app['config']->set('tahseel.drivers.telr', [
             'base_url' => 'https://secure.telr.com/gateway',
             'store' => 1234,

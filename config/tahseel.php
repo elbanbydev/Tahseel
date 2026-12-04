@@ -477,6 +477,34 @@ return [
             'idempotency_ttl' => (int) env('PAYTABS_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'viva' => [
+            // Production: https://api.vivapayments.com. Demo:
+            // https://demo-api.vivapayments.com.
+            'base_url' => env('VIVA_BASE_URL', 'https://api.vivapayments.com'),
+
+            // Production: https://accounts.vivapayments.com. Demo:
+            // https://demo-accounts.vivapayments.com.
+            'accounts_url' => env('VIVA_ACCOUNTS_URL', 'https://accounts.vivapayments.com'),
+
+            // Smart Checkout client credentials.
+            'client_id' => env('VIVA_CLIENT_ID'),
+            'client_secret' => env('VIVA_CLIENT_SECRET'),
+
+            // The 4-digit payment source code from the Viva banking app.
+            'source_code' => env('VIVA_SOURCE_CODE'),
+
+            // The webhook signing secret, and the checkout page host.
+            'webhook_secret' => env('VIVA_WEBHOOK_SECRET'),
+            'checkout_url' => env('VIVA_CHECKOUT_URL', 'https://www.vivapayments.com/web/checkout'),
+
+            'request_language' => env('VIVA_REQUEST_LANGUAGE'),
+            'payment_timeout' => (int) env('VIVA_PAYMENT_TIMEOUT', 0),
+            'currency' => env('VIVA_CURRENCY', 'EUR'),
+
+            'timeout' => (int) env('VIVA_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('VIVA_IDEMPOTENCY_TTL', 86400),
+        ],
+
         'telr' => [
             'base_url' => env('TELR_BASE_URL', 'https://secure.telr.com/gateway'),
 

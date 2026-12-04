@@ -1,0 +1,11 @@
+{
+  "Url": "https://example.test/tahseel/webhooks/viva",
+  "EventTypeId": 1798,
+  "EventData": {
+    "Amount": 9500,
+    "OrderCode": 2271655739472609,
+    "StatusId": "E",
+    "TransactionId": "997ab1e3-e6ce-45c9-970d-4d902f27ce71",
+    "CurrencyCode": "978"
+  }
+}
