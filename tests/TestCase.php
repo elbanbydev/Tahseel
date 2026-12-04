@@ -211,6 +211,16 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
+        $app['config']->set('tahseel.drivers.paytabs', [
+            'base_url' => 'https://secure-egypt.paytabs.com',
+            'profile_id' => '987654',
+            'server_key' => 'SGJNZ96JLG-JDMKHGRWT9-RWRK2KJNRJ',
+            'callback_url' => 'https://example.test/tahseel/webhooks/paytabs',
+            'return_url' => 'https://example.test/checkout/done',
+            'currency' => 'EGP',
+            'timeout' => 10,
+        ]);
+
         $app['config']->set('tahseel.drivers.geidea', [
             'base_url' => 'https://api.merchant.geidea.net',
             'checkout_url' => 'https://www.merchant.geidea.net/hpp/checkout/?{sessionId}',

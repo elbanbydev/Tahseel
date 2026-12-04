@@ -1,0 +1,39 @@
+{
+  "tran_ref": "TST2231901382893",
+  "merchant_id": 31237,
+  "profile_id": 81784,
+  "cart_id": "ORDER-6112",
+  "cart_description": "Description of the items/services",
+  "cart_currency": "EGP",
+  "cart_amount": "500.00",
+  "tran_currency": "EGP",
+  "tran_total": "500.00",
+  "tran_type": "Sale",
+  "tran_class": "ECom",
+  "customer_details": {
+    "name": "Mohammed EL Rayes",
+    "email": "mohammed.elrayes@paytabs.com",
+    "street1": "Unknown",
+    "city": "Cairo",
+    "state": "C",
+    "country": "EG",
+    "ip": "156.221.253.233"
+  },
+  "payment_result": {
+    "response_status": "A",
+    "response_code": "G39059",
+    "response_message": "Authorised",
+    "cvv_result": " ",
+    "avs_result": " ",
+    "transaction_time": "2022-11-15T19:04:19Z"
+  },
+  "payment_info": {
+    "payment_method": "Visa",
+    "card_type": "Credit",
+    "card_scheme": "Visa",
+    "payment_description": "4111 11## #### 1111",
+    "expiryMonth": 12,
+    "expiryYear": 2022
+  },
+  "ipn_trace": "IPNS0004.6373E2B3.00010F2F"
+}
