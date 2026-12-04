@@ -477,6 +477,35 @@ return [
             'idempotency_ttl' => (int) env('PAYTABS_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'square' => [
+            // Live: https://connect.squareup.com. Sandbox:
+            // https://connect.squareupsandbox.com.
+            'base_url' => env('SQUARE_BASE_URL', 'https://connect.squareup.com'),
+
+            // Developer Console -> your application -> Access token.
+            'access_token' => env('SQUARE_ACCESS_TOKEN'),
+
+            // The location the payment link belongs to.
+            'location_id' => env('SQUARE_LOCATION_ID'),
+
+            // Square answers in the shape of the version you name, so pin it.
+            'square_version' => env('SQUARE_VERSION', '2026-11-18'),
+
+            // Webhooks -> your subscription: the signature key and the exact
+            // notification URL. The URL is part of the signed content, so it
+            // has to match what you registered byte for byte.
+            'signature_key' => env('SQUARE_SIGNATURE_KEY'),
+            'notification_url' => env('SQUARE_NOTIFICATION_URL'),
+
+            'return_url' => env('SQUARE_RETURN_URL'),
+
+            // Used when a callback carries no amount of its own.
+            'currency' => env('SQUARE_CURRENCY', 'USD'),
+
+            'timeout' => (int) env('SQUARE_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('SQUARE_IDEMPOTENCY_TTL', 86400),
+        ],
+
         'klarna' => [
             // Playground: https://api.playground.klarna.com. Live:
             // https://api.klarna.com.
