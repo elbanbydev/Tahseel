@@ -40,6 +40,7 @@ use Tahseel\Gateways\Razorpay\RazorpayGateway;
 use Tahseel\Gateways\Square\SquareGateway;
 use Tahseel\Gateways\Stripe\StripeGateway;
 use Tahseel\Gateways\Tap\TapGateway;
+use Tahseel\Gateways\Telr\TelrGateway;
 use Tahseel\Gateways\Xendit\XenditGateway;
 
 /**
@@ -208,6 +209,11 @@ class TahseelManager extends Manager
     protected function createAdyenDriver(): Gateway
     {
         return new AdyenGateway($this->configuration(AdyenGateway::NAME), $this->idempotencyStore());
+    }
+
+    protected function createTelrDriver(): Gateway
+    {
+        return new TelrGateway($this->configuration(TelrGateway::NAME), $this->idempotencyStore());
     }
 
     protected function createXenditDriver(): Gateway
