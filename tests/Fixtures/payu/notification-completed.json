@@ -1,0 +1,21 @@
+{
+  "order": {
+    "orderId": "LDLW5N7MF4140324GUEST000P01",
+    "extOrderId": "ORDER-6112",
+    "orderCreateDate": "2026-12-04T12:00:00",
+    "notifyUrl": "https://example.test/tahseel/webhooks/payu",
+    "customerIp": "127.0.0.1",
+    "merchantPosId": "145227",
+    "description": "Order ORDER-6112",
+    "currencyCode": "PLN",
+    "totalAmount": "9500",
+    "status": "COMPLETED"
+  },
+  "localReceiptDateTime": "2026-12-04T12:58:14.828+01:00",
+  "properties": [
+    {
+      "name": "PAYMENT_ID",
+      "value": "151471228"
+    }
+  ]
+}

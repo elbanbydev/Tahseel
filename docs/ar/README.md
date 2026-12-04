@@ -1,7 +1,7 @@
 # تحصيل (Tahseel)
 
 باكدج Laravel صغير وواضح لبوابات الدفع، في مصر والخليج وأي مكان. **جديد هنا؟ ابدأ من [البداية السريعة](quickstart.md).**
- فيه لحد دلوقتي أربعة وعشرين درايفر لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، **Geidea** (جلسات دفع على صفحتهم المستضافة)، **MyFatoorah** (روابط دفع الفواتير + webhook v2 موقّع)، **Tap** (صفحة دفع مستضافة + webhook بتوقيع `hashstring`)، **HyperPay** (ودجت COPYandPAY + webhook متشفّر AES-256-GCM)، **Checkout.com** (صفحة دفع مستضافة + webhook بتوقيع `Cko-Signature`)، **PayPal** (Orders v2 + تحقق `verify-webhook-signature`) و**Stripe** (Checkout Sessions + توقيع HMAC الموثّق في `Stripe-Signature`) و**Paystack** (صفحة دفع مستضافة لنيجيريا وغانا وجنوب أفريقيا وكينيا + نظامَي توقيع webhook موثّقين) و**Moyasar** (كروت سعودية ومدى وApple/Samsung Pay وSTC Pay على API واحد + webhooks بتوكن مشترك) و**Razorpay** (روابط دفع مستضافة للهند + HMAC-SHA-256 في كل حاجة) و**Mercado Pago** (صفحات Checkout Pro المستضافة لأمريكا اللاتينية + إشعارات موقّعة بالمانيفست) و**Mollie** (صفحة دفع مستضافة لأوروبا: iDEAL وBancontact وSEPA وKlarna وكروت وأكتر + webhooks مش موقّعة عمد، التحقق فيها بالجلب) و**Adyen** (جلسات Checkout مستضافة للشركات العالمية + webhooks قياسية موقّعة بـ HMAC) و**Flutterwave** (رابط دفع مستضاف في أفريقيا + webhooks بـ `verif-hash` بتتحقق تاني من الـ API) و**PayTabs** (صفحات دفع مستضافة في الخليج + webhooks بتوقيع على البودي الخام) **Klarna** (صفحات دفع مستضافة لأوروبا وأمريكا + callbacks بتوكن لمرة واحدة بتتحقق تاني من الـ API، مع خطوة تثبيت الأوردر الموثّقة) **Square** (روابط دفع مستضافة + إشعارات موقّعة على رابط الإشعار والبودي الخام) **Xendit** (جلسات دفع مستضافة في جنوب شرق آسيا + webhooks بتوكن `x-callback-token`) **Telr** (صفحات دفع مستضافة في الخليج + إشعارات موقّعة بـ SHA1) و**Viva.com** (Smart Checkout في أوروبا + webhooks موقّعة بـ HMAC). ودرايفر الأربعة وعشرين، **manual**، بيغطي الحاجة اللي مفيش محفظة بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة. الدرايفرات الخليجية وPayPal وStripe وPaystack وMoyasar وRazorpay وMercado Pago وMollie وAdyen وFlutterwave وPayTabs وKlarna وSquare وXendit وTelr وViva.com متجربين على بيانات مسجلة بس لحد دلوقتي، لسه ماتشغلوش على حساب حقيقي.
+ فيه لحد دلوقتي خمسة وعشرين درايفر لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، **Geidea** (جلسات دفع على صفحتهم المستضافة)، **MyFatoorah** (روابط دفع الفواتير + webhook v2 موقّع)، **Tap** (صفحة دفع مستضافة + webhook بتوقيع `hashstring`)، **HyperPay** (ودجت COPYandPAY + webhook متشفّر AES-256-GCM)، **Checkout.com** (صفحة دفع مستضافة + webhook بتوقيع `Cko-Signature`)، **PayPal** (Orders v2 + تحقق `verify-webhook-signature`) و**Stripe** (Checkout Sessions + توقيع HMAC الموثّق في `Stripe-Signature`) و**Paystack** (صفحة دفع مستضافة لنيجيريا وغانا وجنوب أفريقيا وكينيا + نظامَي توقيع webhook موثّقين) و**Moyasar** (كروت سعودية ومدى وApple/Samsung Pay وSTC Pay على API واحد + webhooks بتوكن مشترك) و**Razorpay** (روابط دفع مستضافة للهند + HMAC-SHA-256 في كل حاجة) و**Mercado Pago** (صفحات Checkout Pro المستضافة لأمريكا اللاتينية + إشعارات موقّعة بالمانيفست) و**Mollie** (صفحة دفع مستضافة لأوروبا: iDEAL وBancontact وSEPA وKlarna وكروت وأكتر + webhooks مش موقّعة عمد، التحقق فيها بالجلب) و**Adyen** (جلسات Checkout مستضافة للشركات العالمية + webhooks قياسية موقّعة بـ HMAC) و**Flutterwave** (رابط دفع مستضاف في أفريقيا + webhooks بـ `verif-hash` بتتحقق تاني من الـ API) و**PayTabs** (صفحات دفع مستضافة في الخليج + webhooks بتوقيع على البودي الخام) **Klarna** (صفحات دفع مستضافة لأوروبا وأمريكا + callbacks بتوكن لمرة واحدة بتتحقق تاني من الـ API، مع خطوة تثبيت الأوردر الموثّقة) **Square** (روابط دفع مستضافة + إشعارات موقّعة على رابط الإشعار والبودي الخام) **Xendit** (جلسات دفع مستضافة في جنوب شرق آسيا + webhooks بتوكن `x-callback-token`) **Telr** (صفحات دفع مستضافة في الخليج + إشعارات موقّعة بـ SHA1) **Viva.com** (Smart Checkout في أوروبا + webhooks موقّعة بـ HMAC) و**PayU** (منصة PayU الأوروبية + إشعارات موقّعة بـ MD5). ودرايفر الخمسة وعشرين، **manual**، بيغطي الحاجة اللي مفيش محفظة بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة. الدرايفرات الخليجية وPayPal وStripe وPaystack وMoyasar وRazorpay وMercado Pago وMollie وAdyen وFlutterwave وPayTabs وKlarna وSquare وXendit وTelr وViva.com وPayU متجربين على بيانات مسجلة بس لحد دلوقتي، لسه ماتشغلوش على حساب حقيقي.
 
 > **الحالة: 0.3.0، نسخة تجريبية (EXPERIMENTAL). ماتستلمش فلوس حقيقية بيها لسه.**
 >
@@ -38,6 +38,7 @@
 | **Xendit** | `Tahseel::gateway('xendit')` — جلسة دفع بوضع `PAYMENT_LINK` (`POST /sessions`) | مفيش HMAC: توكن الـ callback من الداشبورد بيرجع زي ما هو في هيدر `x-callback-token`، بيتقارن بزمن ثابت، ومجموعة حالات الجلسة الموثّقة مقفولة، فأي حالة برّاها بتترفض مش بتتخمّن | استرداد بمبلغ مطلوب، برقم `payment_id` بتاع Xendit؛ `PENDING` لحد ما webhook الاسترداد يحسمها | مفيش: توكن الـ callback هو التوثيق الموثّق | إندونيسيا والفلبين وماليزيا وتايلاند وفييتنام وسنغافورة؛ المبالغ بأصغر وحدة؛ متجرب على بيانات مسجلة بس لسه |
 | **Telr** | `Tahseel::gateway('telr')` — صفحة دفع مستضافة (`POST /gateway/order.json` بالطريقة `create`) | SHA1 على المفتاح السري وبعده حقول العملية الموثّقة، متوصّلة بنقطتين، في `tran_check`، مقارنة ثابتة الزمن؛ والقيم المرمّزة بتتفك قبل الحساب، والحقل الغايب بيساهم بقيمة فاضية، زي ما الوثائق بتقول بالحرف | مش ملفوف: Telr موثّقة الاسترداد على منتج تاني، فالدرايفر مابيدّعيهوش | تحقق من السيرفر بـ `fetchPaymentStatus()` عن طريق الطريقة الموثّقة `check` | الإمارات والسعودية والخليج؛ المبالغ بالوحدة الكبرى كنص عشري؛ و`H` (مفوّض ومعلّق) بترجع pending مش مدفوعة؛ متجرب على بيانات مسجلة بس لسه |
 | **Viva.com** | `Tahseel::gateway('viva')` — أمر دفع Smart Checkout (`POST /checkout/v2/orders`) | HMAC-SHA-256 بنظام hex على البودي الخام في `Viva-Signature-256`، و`Viva-Signature` بـ SHA-1 كبديل موثّق، مقارنة ثابتة الزمن؛ ومعرّف الحدث وحالة العملية `StatusId` لازم يتفقوا وإلا الإشعار بيترفض | مش ملفوف: Viva موثّقة الاسترداد على منتج منفصل، فالدرايفر مابيدّعيهوش | مفيش: وثائق Viva بتقول أكّد بـ `OrderCode` و`TransactionId` و`StatusId` و`Amount`، وده اللي الدرايفر بيتحقق منه | أوروبا (Viva.com مُحصّل يوناني بانتشار أوروبي واسع)؛ الوحدة الصغرى؛ `F` منتهية، `A`/`C` معلّقة، `R` مستردة؛ متجرب على بيانات مسجلة بس لسه |
+| **PayU** | `Tahseel::gateway('payu')` — أمر PayU Global وتحويل (`POST /api/v2_1/orders`) | MD5 على البودي الخام متوصّل بالمفتاح التاني للـ POS، في `OpenPayu-Signature`، مقارنة ثابتة الزمن؛ وأي خوارزمية الدرايفر ماتأسّسش عليها بتترفض مش بتتخمّن | كامل (من غير مبلغ) أو جزئي، المبلغ بأصغر وحدة، برقم الأمر بتاع PayU؛ وأي حاجة PayU ماتقولهاش صريحة تفضل pending | مفيش: الإشعار الموقّع هو الحالة | أوروبا (PayU Global على secure.payu.com — مش PayU India)؛ المبالغ بأصغر وحدة كنصوص؛ `PENDING` و`WAITING_FOR_CONFIRMATION` معلّقة، وبس `COMPLETED` مدفوعة؛ متجرب على بيانات مسجلة بس لسه |
 | **يدوي** (فودافون كاش، إنستاباي) | `Tahseel::gateway('manual')` — مرجع، تحويل على محفظتك، وقرار من حد من فريقك | مفيش: التأكيد من اللوحة | مش منطبق | مش منطبق | مفيش API تجار تكلّمه؛ واللوحة مقفولة لحد ما تحدد Gate ability |
 | **محافظ وتقسيط وميزة وإنستاباي** | عن طريق وسائل Paymob أو Kashier أو Geidea | - | - | - | مفيش API تجار معلن لأي منهم، شوف القسم تحت |
 
@@ -256,6 +257,7 @@ $result->succeeded();
 | Klarna | كامل أو جزئي، المبلغ بالوحدة الصغرى ومطلوب؛ فوري على أوردر متحصّل | مش مدعوم | رقم الأوردر بتاع Klarna من `placeOrder()`، مش مرجعك |
 | Square | كامل أو جزئي، المبلغ بالوحدة الصغرى ومطلوب؛ `PENDING` لحد ما Square توافق | مش مدعوم | رقم الدفع بتاع Square |
 | Xendit | كامل أو جزئي، المبلغ بأصغر وحدة ومطلوب؛ `PENDING` لحد ما webhook الاسترداد يحسمها | مش مدعوم | رقم `payment_id` بتاع Xendit اللي webhook الجلسة بيجيبه |
+| PayU | كامل (من غير مبلغ، زي ما موثّق) أو جزئي، المبلغ بأصغر وحدة | مش مدعوم | رقم الأمر بتاع PayU |
 
 التفاصيل اللي بتوجع:
 
@@ -886,6 +888,37 @@ header('Location: '.$session->checkoutUrl);
 - **`F` منتهية، وبس `F` فلوس.** الحالات الموثّقة: `F` منتهية، `A` نشطة، `C` متحصّلة، `E` خطأ، `R` مستردة، `X` ملغية: `F` مدفوعة، `A` و`C` معلّقة، `R` مستردة، `E` و`X` فشل، وأي حاجة تانية بتترفض. والمبالغ بتيجي بالوحدة الصغرى والعملة كود ISO رقمي (`978` يعني يورو)، والدرايفر بيحوّله قبل ما يبني `Money`.
 
 الاسترداد مش ملفوف: Viva موثّقة على منتج منفصل والدرايفر ماتأسّسش عليه. متجرب على بيانات مسجلة بس، مفيش حساب Viva حقيقي شغّال لسه.
+
+## PayU
+
+PayU هو الداريفر الدولي السادس عشر، على المنصة الأوروبية secure.payu.com. ده PayU Global مش PayU India، اللي منتج تاني و API تاني: لو انت على المنصة الهندية، الداريفر ده مش بتاعك.
+
+```dotenv
+PAYU_BASE_URL=https://secure.payu.com        # ساندبوكس: https://secure.snd.payu.com
+PAYU_CLIENT_ID=...                           # من الـ POS في لوحة الإدارة
+PAYU_CLIENT_SECRET=...
+PAYU_POS_ID=145227
+PAYU_SECOND_KEY=...                          # المفتاح التاني للـ POS اللي بيوقّع الإشعارات
+PAYU_NOTIFY_URL=https://your-app.test/tahseel/webhooks/payu
+PAYU_CONTINUE_URL=https://your-app.test/checkout/done
+PAYU_CUSTOMER_IP=127.0.0.1
+PAYU_LANGUAGE=en
+```
+
+```php
+$session = Tahseel::gateway('payu')->createPayment($request);
+
+header('Location: '.$session->checkoutUrl);
+```
+
+أربع تفاصيل مهمة في PayU:
+
+- **التوكن محتاج فورم.** `POST /pl/standard/user/oauth/authorize` بـ `grant_type=client_credentials`، والـ client id والسيكرت في البودي، ومعاهم نوع المحتوى form: وثائق PayU صريحة إنه من غيرهم النداء بيرجع 401. الدرايفر بيجيب التوكن مرة لكل نسخة وبيعيد استخدامه.
+- **الإشعارات موقّعة بالمفتاح التاني للـ POS.** هيدر `OpenPayu-Signature` بيحمل `signature=<md5>;algorithm=MD5;content=DOCUMENT`، والتوقيع MD5 على البودي الخام متوصّل بالمفتاح التاني ده. الدرايفر بيقرا الهيدر، بيقارن بزمن ثابت، بيرفض أي بودي مش شايف بايتاته الخام، وبيرفض أي خوارزمية ماتأسّسش عليها بدل ما يقرّبها.
+- **بس `COMPLETED` فلوس.** الحالات الموثّقة `PENDING` و`WAITING_FOR_CONFIRMATION` و`COMPLETED` و`CANCELED`: الاتنين الأولانيين معلّقة، و`CANCELED` فشل، وأي حاجة تانية بتترفض. ومرجعك بيمشي كـ `extOrderId` ويرجع في الإشعار.
+- **المبالغ بأصغر وحدة في العملة كنصوص.** `"9500"` يعني 95.00 زلوتي. والاسترداد بيسيب المبلغ برّه للاسترداد الكامل وبيبعته للجزئي، زي ما PayU موثّقة بالحرف؛ ولما رد PayU مايقولش إن الاسترداد نهائي، الدرايفر بيرجّع pending بدل ما يدّعي إن فلوس اتحركت.
+
+متجرب على بيانات مسجلة بس، مفيش حساب PayU حقيقي شغّال لسه.
 
 ## الدفع اليدوي: فودافون كاش وإنستاباي
 

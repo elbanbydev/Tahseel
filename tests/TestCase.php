@@ -221,6 +221,20 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
+        $app['config']->set('tahseel.drivers.payu', [
+            'base_url' => 'https://secure.payu.com',
+            'client_id' => '460718',
+            'client_secret' => '22f4175da9f0f72bcce976dd8bd7504f',
+            'pos_id' => '145227',
+            'second_key' => 'payu-second-key',
+            'notify_url' => 'https://example.test/tahseel/webhooks/payu',
+            'continue_url' => 'https://example.test/checkout/done',
+            'customer_ip' => '127.0.0.1',
+            'language' => 'en',
+            'currency' => 'PLN',
+            'timeout' => 10,
+        ]);
+
         $app['config']->set('tahseel.drivers.viva', [
             'base_url' => 'https://api.vivapayments.com',
             'accounts_url' => 'https://accounts.vivapayments.com',
