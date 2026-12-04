@@ -1,7 +1,7 @@
 # تحصيل (Tahseel)
 
 باكدج Laravel صغير وواضح لبوابات الدفع، في مصر والخليج وأي مكان. **جديد هنا؟ ابدأ من [البداية السريعة](quickstart.md).**
- فيه لحد دلوقتي سطاشر درايفر لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، **Geidea** (جلسات دفع على صفحتهم المستضافة)، **MyFatoorah** (روابط دفع الفواتير + webhook v2 موقّع)، **Tap** (صفحة دفع مستضافة + webhook بتوقيع `hashstring`)، **HyperPay** (ودجت COPYandPAY + webhook متشفّر AES-256-GCM)، **Checkout.com** (صفحة دفع مستضافة + webhook بتوقيع `Cko-Signature`)، **PayPal** (Orders v2 + تحقق `verify-webhook-signature`) و**Stripe** (Checkout Sessions + توقيع HMAC الموثّق في `Stripe-Signature`) و**Paystack** (صفحة دفع مستضافة لنيجيريا وغانا وجنوب أفريقيا وكينيا + نظامَي توقيع webhook موثّقين) و**Moyasar** (كروت سعودية ومدى وApple/Samsung Pay وSTC Pay على API واحد + webhooks بتوكن مشترك) و**Razorpay** (روابط دفع مستضافة للهند + HMAC-SHA-256 في كل حاجة) و**Mercado Pago** (صفحات Checkout Pro المستضافة لأمريكا اللاتينية + إشعارات موقّعة بالمانيفست) و**Mollie** (صفحة دفع مستضافة لأوروبا: iDEAL وBancontact وSEPA وKlarna وكروت وأكتر + webhooks مش موقّعة عمد، التحقق فيها بالجلب) و**Adyen** (جلسات Checkout مستضافة للشركات العالمية + webhooks قياسية موقّعة بـ HMAC). ودرايفر سبعتاشر، **manual**، بيغطي الحاجة اللي مفيش محفظة بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة. الدرايفرات الخليجية وPayPal وStripe وPaystack وMoyasar وRazorpay وMercado Pago وMollie وAdyen متجربين على بيانات مسجلة بس لحد دلوقتي، لسه ماتشغلوش على حساب حقيقي.
+ فيه لحد دلوقتي تمانتاشر درايفر لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، **Geidea** (جلسات دفع على صفحتهم المستضافة)، **MyFatoorah** (روابط دفع الفواتير + webhook v2 موقّع)، **Tap** (صفحة دفع مستضافة + webhook بتوقيع `hashstring`)، **HyperPay** (ودجت COPYandPAY + webhook متشفّر AES-256-GCM)، **Checkout.com** (صفحة دفع مستضافة + webhook بتوقيع `Cko-Signature`)، **PayPal** (Orders v2 + تحقق `verify-webhook-signature`) و**Stripe** (Checkout Sessions + توقيع HMAC الموثّق في `Stripe-Signature`) و**Paystack** (صفحة دفع مستضافة لنيجيريا وغانا وجنوب أفريقيا وكينيا + نظامَي توقيع webhook موثّقين) و**Moyasar** (كروت سعودية ومدى وApple/Samsung Pay وSTC Pay على API واحد + webhooks بتوكن مشترك) و**Razorpay** (روابط دفع مستضافة للهند + HMAC-SHA-256 في كل حاجة) و**Mercado Pago** (صفحات Checkout Pro المستضافة لأمريكا اللاتينية + إشعارات موقّعة بالمانيفست) و**Mollie** (صفحة دفع مستضافة لأوروبا: iDEAL وBancontact وSEPA وKlarna وكروت وأكتر + webhooks مش موقّعة عمد، التحقق فيها بالجلب) و**Adyen** (جلسات Checkout مستضافة للشركات العالمية + webhooks قياسية موقّعة بـ HMAC) و**Flutterwave** (رابط دفع مستضاف في أفريقيا + webhooks بـ `verif-hash` بتتحقق تاني من الـ API). ودرايفر تمانتاشر، **manual**، بيغطي الحاجة اللي مفيش محفظة بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة. الدرايفرات الخليجية وPayPal وStripe وPaystack وMoyasar وRazorpay وMercado Pago وMollie وAdyen وFlutterwave متجربين على بيانات مسجلة بس لحد دلوقتي، لسه ماتشغلوش على حساب حقيقي.
 
 > **الحالة: 0.3.0، نسخة تجريبية (EXPERIMENTAL). ماتستلمش فلوس حقيقية بيها لسه.**
 >
@@ -31,6 +31,7 @@
 | **Mercado Pago** | `Tahseel::gateway('mercadopago')` — صفحات Checkout Pro مستضافة | HMAC-SHA-256 على المانيفست الموثّق `id:{data.id};request-id:{x-request-id};ts:{ts};` في هيدر `x-signature`، مقارنة ثابتة الزمن، سماحية ٣٠٠ ثانية؛ الإشعار مجرد إشارة، والدرايفر بيجيب الدفع للحقيقة | استرداد كامل (بودي فاضي) أو جزئي، المبلغ بالوحدة الكبرى العشرية؛ وبيتبعت هيدر `X-Idempotency-Key` الموثّق | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | أمريكا اللاتينية (الأرجنتين/البرازيل/المكسيك/تشيلي/كولومبيا/بيرو/أوروجواي)؛ متجرب على بيانات مسجلة بس لسه |
 | **Mollie** | `Tahseel::gateway('mollie')` — صفحة دفع مستضافة | مش موقّع عمد: الـ webhook بيحمل بس رقم الدفع، والنموذج الأمني الموثّق هو الجلب الموثّق اللي بييجي بعده، فمكالمة مزيّفة مستحيل تعلّم أي حاجة إنها مدفوعة | استرداد كامل أو جزئي؛ كائن المبلغ مطلوب في كل استرداد | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | أوروبا؛ اليورو أولاً، iDEAL وBancontact وSEPA وKlarna وكروت وأكتر؛ متجرب على بيانات مسجلة بس لسه |
 | **Adyen** | `Tahseel::gateway('adyen')` — جلسات Checkout مستضافة | HMAC-SHA-256 على الحمولة الموثّقة المتصلة بنقطتين، بمفتاح HMAC بعد فك ترميزه من hex، base64 في `additionalData.hmacSignature`؛ كل عنصر بيتأكد قبل ما أي عنصر يتقرأ | استرداد آسنكروني: بيتأكد الاستلام، وpending لحد webhook `REFUND`؛ المبلغ مطلوب | مفيش: Adyen بيحسم الحالة بالـ webhook | شركات عالمية؛ المبالغ بأصغر وحدة؛ متجرب على بيانات مسجلة بس لسه |
+| **Flutterwave** | `Tahseel::gateway('flutterwave')` — رابط دفع مستضاف (`POST /v3/payments`) | مفيش HMAC: الـ secret hash بتاع الداشبورد بيرجع زي ما هو في `verif-hash` وبيتقارن بزمن ثابت، وبعدين `GET /v3/transactions/{id}/verify` هو اللي بيحسم الحقيقة، فمكالمة مزيّفة مستحيل تعلّم حاجة إنها مدفوعة | استرداد كامل (من غير مبلغ) أو جزئي، بالوحدة الكبرى؛ `completed` يعني بدأ، و`completed-*` بس هي اللي خلصت | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | نيجيريا وغانا وكينيا وجنوب أفريقيا وأكتر من أفريقيا؛ الوحدة الكبرى؛ متجرب على بيانات مسجلة بس لسه |
 | **يدوي** (فودافون كاش، إنستاباي) | `Tahseel::gateway('manual')` — مرجع، تحويل على محفظتك، وقرار من حد من فريقك | مفيش: التأكيد من اللوحة | مش منطبق | مش منطبق | مفيش API تجار تكلّمه؛ واللوحة مقفولة لحد ما تحدد Gate ability |
 | **محافظ وتقسيط وميزة وإنستاباي** | عن طريق وسائل Paymob أو Kashier أو Geidea | - | - | - | مفيش API تجار معلن لأي منهم، شوف القسم تحت |
 
@@ -244,6 +245,7 @@ $result->succeeded();
 | Mercado Pago | كامل (بودي فاضي) أو جزئي، المبلغ بالوحدة الكبرى العشرية | مش مدعوم | رقم الدفع الرقمي |
 | Mollie | كامل أو جزئي، المبلغ بالوحدة الكبرى كنص عشري بخانتين؛ المبلغ مطلوب في كل استرداد | مش مدعوم | الـ payment id (tr_...) بتاع Mollie |
 | Adyen | كامل أو جزئي، المبلغ بأصغر وحدة ومطلوب؛ بيتأكد الاستلام، وpending لحد webhook REFUND | مش مدعوم | الـ pspReference بتاع الدفع |
+| Flutterwave | كامل (من غير مبلغ) أو جزئي، المبلغ بالوحدة الكبرى؛ `completed` مستني الصرف و`completed-*` خلص | مش مدعوم | رقم العملية (`data.id`)؛ ورقم الاسترداد نفسه بيرجع للمتابعة |
 
 التفاصيل اللي بتوجع:
 
@@ -670,6 +672,33 @@ return redirect()->away($session->checkoutUrl); // رابط صفحة الدفع 
 - **الاسترداد آسنكروني.** `POST /v71/payments/{pspReference}/refunds` (مع هيدر `Idempotency-Key` الموثّق) بيأكد الاستلام بس؛ النتيجة بتيجي في webhook `REFUND`، فالاسترداد بيفضل pending لحد ما ييجي. المبلغ مطلوب في كل استرداد، مفيش استرداد كامل ببودي فاضي، وAdyen بيحسم الحالة بالـ webhook فمفيش `fetchPaymentStatus()` هنا.
 
 متجرب على بيانات مسجلة بس، مفيش حساب Adyen حقيقي شغّال لسه.
+
+## Flutterwave
+
+Flutterwave هو تاسع درايفر دولي ومتخصص أفريقيا بعد الأربع دول بتوع Paystack (نيجيريا وغانا وكينيا وجنوب أفريقيا وأوغندا ورواندا وتنزانيا وغرب أفريقيا الفرانكوفونية)، على منتج Checkout المستضاف بتاعه.
+
+```dotenv
+FLUTTERWAVE_SECRET_KEY=FLWSECK-...                         # FLWSECK_TEST-... على جانب التجربة، نفس الهوست
+FLUTTERWAVE_SECRET_HASH=...                                # Dashboard -> Settings -> Webhooks
+FLUTTERWAVE_REDIRECT_URL=https://your-app.test/checkout/done
+FLUTTERWAVE_PAYMENT_OPTIONS=card, ussd, mobilemoneyghana   # اختياري
+```
+
+```php
+$session = Tahseel::gateway('flutterwave')->createPayment($request);
+
+header('Location: '.$session->checkoutUrl);
+```
+
+أربع تفاصيل مهمة في Flutterwave:
+
+- **الوحدة الكبرى تاني.** زي Mercado Pago وMollie، المبلغ الموثّق بالوحدة الكبرى: `7500` يعني 7,500 نيرة، في الدفع والاسترداد بالظبط. المبالغ الصحيحة بتتبعت أرقام صحيحة واللي فيها كسور بتتبعت كنص عشري، فمفيش مبلغ بيتقرّب من خلال float.
+- **الـ webhook بيثبت مين بعت، والـ API بيثبت إيه اللي حصل.** مفيش HMAC: Flutterwave بيرجّع الـ secret hash اللي ظبطته في الداشبورد زي ما هو في هيدر `verif-hash`. الدرايفر بيقارنه مقارنة ثابتة الزمن وبعدين بيقرا العملية تاني بـ `GET /v3/transactions/{id}/verify`، وده اللي التوثيق بيقوله قبل ما تدّي قيمة. الدفع الفاشل بييجي كمان كـ `charge.completed`، فالحالة بتتقرا من البيانات مش من اسم الحدث.
+- **استرداد مكتوب عليه `completed` مش معناه خلص.** المفردات الموثّقة صريحة: `completed` يعني الاسترداد بدأ ومستني الصرف؛ بس `completed-mpgs` و`completed-bank-transfer` و`completed-momo` و`completed-offline` و`completed-preauth` خلصوا فعلًا وبيتحوّلوا لـ refunded. أي حاجة تانية بتفضل pending، و`failed` فشل.
+- **إشعارات الاسترداد شكل تاني.** بتيجي ككائن PascalCase مسطّح من غير حقل `event`، وبتتحسم بنفس الطريقة: `GET /v3/refunds/{id}`. ومفيهاش عملة، فالمبلغ بيوصف بعملة `FLUTTERWAVE_CURRENCY` (الافتراضي NGN).
+
+الاسترداد بياخد رقم العملية (`data.id`)؛ ولو مابعتش مبلغ يبقى استرداد كامل. متجرب على بيانات مسجلة بس، مفيش حساب Flutterwave حقيقي شغّال لسه.
+
 
 ## الدفع اليدوي: فودافون كاش وإنستاباي
 

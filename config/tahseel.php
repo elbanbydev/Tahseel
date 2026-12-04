@@ -420,6 +420,39 @@ return [
             'idempotency_ttl' => (int) env('ADYEN_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'flutterwave' => [
+            // One host for test and live; the key prefix (FLWSECK_TEST- /
+            // FLWSECK-) decides which side you are on.
+            'base_url' => env('FLUTTERWAVE_BASE_URL', 'https://api.flutterwave.com/v3'),
+
+            // Dashboard -> Settings -> API Keys: the secret key, sent as a
+            // Bearer token on every call.
+            'secret_key' => env('FLUTTERWAVE_SECRET_KEY'),
+
+            // Dashboard -> Settings -> Webhooks: the secret hash. Flutterwave
+            // echoes it verbatim in the verif-hash header; it is the only
+            // thing in the request that proves the sender, so it is required.
+            'secret_hash' => env('FLUTTERWAVE_SECRET_HASH'),
+
+            // Where the hosted page sends the customer back.
+            'redirect_url' => env('FLUTTERWAVE_REDIRECT_URL'),
+
+            // Optional: the payment methods to show, comma-separated
+            // ("card, ussd, mobilemoneyghana"). Empty means Flutterwave's
+            // own default for the account and currency.
+            'payment_options' => env('FLUTTERWAVE_PAYMENT_OPTIONS'),
+
+            // Optional: the title on the hosted page.
+            'title' => env('FLUTTERWAVE_TITLE'),
+
+            // Refund notifications carry no currency, so this labels their
+            // amount. Payments and verifications always bring their own.
+            'currency' => env('FLUTTERWAVE_CURRENCY', 'NGN'),
+
+            'timeout' => (int) env('FLUTTERWAVE_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('FLUTTERWAVE_IDEMPOTENCY_TTL', 86400),
+        ],
+
         'mollie' => [
             // One host for test and live; the key prefix (test_ /
             // live_) decides which side you are on.
