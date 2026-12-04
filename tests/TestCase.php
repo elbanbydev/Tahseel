@@ -221,6 +221,26 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
+        $app['config']->set('tahseel.drivers.tabby', [
+            'base_url' => 'https://api.tabby.ai',
+            'secret_key' => 'sk_test_0192a1b2c3d4',
+            'merchant_code' => 'merchant-ae',
+            'webhook_auth_header' => 'X-Auth-Key',
+            'webhook_auth_value' => 'tabby-webhook-secret',
+            'lang' => 'en',
+            'currency' => 'AED',
+            'item_category' => 'Shoes',
+            'success_url' => 'https://example.test/checkout/done',
+            'cancel_url' => 'https://example.test/checkout/cancel',
+            'failure_url' => 'https://example.test/checkout/failed',
+            'shipping_city' => 'Dubai',
+            'shipping_address' => 'Sheikh Zayed Rd',
+            'shipping_zip' => '00000',
+            'buyer_registered_since' => '2024-03-01T00:00:00Z',
+            'buyer_loyalty_level' => 0,
+            'timeout' => 10,
+        ]);
+
         $app['config']->set('tahseel.drivers.payu', [
             'base_url' => 'https://secure.payu.com',
             'client_id' => '460718',

@@ -477,6 +477,42 @@ return [
             'idempotency_ttl' => (int) env('PAYTABS_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'tabby' => [
+            // Tabby's region decides the base URL: https://api.tabby.ai for
+            // the UAE, https://api.tabby.sa for Saudi Arabia. Tabby's docs
+            // warn that a cross-region call can answer 404 or 403.
+            'base_url' => env('TABBY_BASE_URL', 'https://api.tabby.ai'),
+
+            // The secret key from the Tabby merchant dashboard.
+            'secret_key' => env('TABBY_SECRET_KEY'),
+
+            // The merchant code Tabby gave you.
+            'merchant_code' => env('TABBY_MERCHANT_CODE'),
+
+            // Tabby has no webhook signature: you register a header of your
+            // own with a value you choose, and that header is the whole
+            // documented check. Set both here.
+            'webhook_auth_header' => env('TABBY_WEBHOOK_AUTH_HEADER', 'X-Auth-Key'),
+            'webhook_auth_value' => env('TABBY_WEBHOOK_AUTH_VALUE'),
+
+            'lang' => env('TABBY_LANG', 'en'),
+            'currency' => env('TABBY_CURRENCY', 'AED'),
+            'item_category' => env('TABBY_ITEM_CATEGORY', 'General'),
+
+            'success_url' => env('TABBY_SUCCESS_URL'),
+            'cancel_url' => env('TABBY_CANCEL_URL'),
+            'failure_url' => env('TABBY_FAILURE_URL'),
+
+            'shipping_city' => env('TABBY_SHIPPING_CITY'),
+            'shipping_address' => env('TABBY_SHIPPING_ADDRESS'),
+            'shipping_zip' => env('TABBY_SHIPPING_ZIP'),
+            'buyer_registered_since' => env('TABBY_BUYER_REGISTERED_SINCE'),
+            'buyer_loyalty_level' => (int) env('TABBY_BUYER_LOYALTY_LEVEL', 0),
+
+            'timeout' => (int) env('TABBY_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('TABBY_IDEMPOTENCY_TTL', 86400),
+        ],
+
         'payu' => [
             // PayU Global (Europe): https://secure.payu.com. Sandbox:
             // https://secure.snd.payu.com.

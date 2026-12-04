@@ -1,0 +1,17 @@
+{
+  "id": "3b0a1c2e-0000-4000-8000-000000000002",
+  "created_at": "2026-12-04T10:00:00Z",
+  "amount": "340.00",
+  "currency": "AED",
+  "status": "closed",
+  "captures": [
+    {
+      "id": "capture-1",
+      "amount": "340.00"
+    }
+  ],
+  "refunds": [],
+  "order": {
+    "reference_id": "order-1001"
+  }
+}

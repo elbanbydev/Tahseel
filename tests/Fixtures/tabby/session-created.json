@@ -1,0 +1,23 @@
+{
+  "id": "3b0a1c2e-0000-4000-8000-000000000001",
+  "status": "created",
+  "payment": {
+    "id": "3b0a1c2e-0000-4000-8000-000000000002",
+    "status": "CREATED",
+    "amount": "340.00",
+    "currency": "AED",
+    "order": {
+      "reference_id": "order-1001"
+    }
+  },
+  "configuration": {
+    "available_products": {
+      "installments": [
+        {
+          "web_url": "https://checkout.tabby.ai/pay/3b0a1c2e-0000-4000-8000-000000000002",
+          "type": "installments"
+        }
+      ]
+    }
+  }
+}

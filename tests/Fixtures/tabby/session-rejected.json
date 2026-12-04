@@ -1,0 +1,9 @@
+{
+  "status": "rejected",
+  "payment": {
+    "id": "3b0a1c2e-0000-4000-8000-000000000003",
+    "status": "REJECTED",
+    "amount": "340.00",
+    "currency": "AED"
+  }
+}
