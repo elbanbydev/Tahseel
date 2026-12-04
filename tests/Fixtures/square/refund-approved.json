@@ -1,0 +1,12 @@
+{
+  "refund": {
+    "id": "bP9mAsEMYPUGjjGNaNO5ZDVyLhSZY_KlWP8IC1557ddwc9QWTKrCVU6m0JXDz15R2Qym5eQfR",
+    "status": "APPROVED",
+    "amount_money": {
+      "amount": 9500,
+      "currency": "USD"
+    },
+    "payment_id": "bP9mAsEMYPUGjjGNaNO5ZDVyLhSZY",
+    "created_at": "2026-12-04T03:23:19.116Z"
+  }
+}

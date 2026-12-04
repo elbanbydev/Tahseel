@@ -1,0 +1,24 @@
+{
+  "payment_link": {
+    "id": "PKVT6XGJZXYUP3NZ",
+    "version": 1,
+    "description": "",
+    "order_id": "o4b7saqp4HzhNttf5AJxC0Srjd4F",
+    "url": "https://square.link/u/EXAMPLE",
+    "long_url": "https://checkout.square.site/EXAMPLE",
+    "created_at": "2022-04-25T23:58:01Z"
+  },
+  "related_resources": {
+    "orders": [
+      {
+        "id": "o4b7saqp4HzhNttf5AJxC0Srjd4F",
+        "location_id": "L88917AVBK2S5",
+        "state": "DRAFT",
+        "total_money": {
+          "amount": 9500,
+          "currency": "USD"
+        }
+      }
+    ]
+  }
+}

@@ -221,6 +221,18 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
+        $app['config']->set('tahseel.drivers.square', [
+            'base_url' => 'https://connect.squareup.com',
+            'access_token' => 'sandbox-access-token',
+            'location_id' => 'L88917AVBK2S5',
+            'square_version' => '2026-11-18',
+            'signature_key' => 'asdf1234',
+            'notification_url' => 'https://example.test/tahseel/webhooks/square',
+            'return_url' => 'https://example.test/checkout/done',
+            'currency' => 'USD',
+            'timeout' => 10,
+        ]);
+
         $app['config']->set('tahseel.drivers.klarna', [
             'base_url' => 'https://api.playground.klarna.com',
             'order_management_url' => null,
