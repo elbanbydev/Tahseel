@@ -200,6 +200,17 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
+        $app['config']->set('tahseel.drivers.flutterwave', [
+            'base_url' => 'https://api.flutterwave.com/v3',
+            'secret_key' => 'FLWSECK_TEST-test_secret_key',
+            'secret_hash' => 'test_flutterwave_secret_hash',
+            'redirect_url' => 'https://example.test/checkout/done',
+            'payment_options' => null,
+            'title' => null,
+            'currency' => 'NGN',
+            'timeout' => 10,
+        ]);
+
         $app['config']->set('tahseel.drivers.geidea', [
             'base_url' => 'https://api.merchant.geidea.net',
             'checkout_url' => 'https://www.merchant.geidea.net/hpp/checkout/?{sessionId}',

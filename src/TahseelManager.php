@@ -21,6 +21,7 @@ use Tahseel\Exceptions\UnsupportedOperationException;
 use Tahseel\Gateways\Adyen\AdyenGateway;
 use Tahseel\Gateways\CheckoutCom\CheckoutComGateway;
 use Tahseel\Gateways\Fawry\FawryGateway;
+use Tahseel\Gateways\Flutterwave\FlutterwaveGateway;
 use Tahseel\Gateways\Geidea\GeideaGateway;
 use Tahseel\Gateways\HyperPay\HyperPayGateway;
 use Tahseel\Gateways\Kashier\KashierGateway;
@@ -133,6 +134,11 @@ class TahseelManager extends Manager
     protected function createKashierDriver(): Gateway
     {
         return new KashierGateway($this->configuration(KashierGateway::NAME), $this->idempotencyStore());
+    }
+
+    protected function createFlutterwaveDriver(): Gateway
+    {
+        return new FlutterwaveGateway($this->configuration(FlutterwaveGateway::NAME), $this->idempotencyStore());
     }
 
     protected function createGeideaDriver(): Gateway

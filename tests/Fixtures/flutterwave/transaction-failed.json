@@ -1,0 +1,28 @@
+{
+  "status": "success",
+  "message": "Transaction fetched successfully",
+  "data": {
+    "id": 408136545,
+    "tx_ref": "ORDER-6113",
+    "flw_ref": "NETFLIX/SM31570678271",
+    "amount": 100000,
+    "currency": "NGN",
+    "charged_amount": 100000,
+    "app_fee": 1400,
+    "merchant_fee": 0,
+    "processor_response": "invalid token supplied",
+    "auth_model": "PIN",
+    "narration": "CARD Transaction ",
+    "status": "failed",
+    "payment_type": "card",
+    "created_at": "2021-04-16T14:52:37.000Z",
+    "account_id": 82913,
+    "customer": {
+      "id": 255128611,
+      "name": "Ahmed Elbanby",
+      "phone_number": null,
+      "email": "ahmed@example.com",
+      "created_at": "2021-04-16T14:52:37.000Z"
+    }
+  }
+}

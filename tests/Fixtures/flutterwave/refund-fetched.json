@@ -1,0 +1,16 @@
+{
+  "status": "success",
+  "message": "Refund fetched",
+  "data": {
+    "id": 89074,
+    "amount_refunded": 5000,
+    "status": "completed-mpgs",
+    "flw_ref": "ZRIR3520596614954",
+    "comment": null,
+    "settlement_id": "735099",
+    "meta": "{\"source\":\"ledgerbalance\",\"isPartialRefund\":true}",
+    "created_at": "2021-05-12T23:19:11.000Z",
+    "account_id": 35308,
+    "transaction_id": 8784082
+  }
+}
