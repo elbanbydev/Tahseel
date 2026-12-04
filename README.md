@@ -10,7 +10,7 @@ A small, honest Laravel package for payment gateways, wherever they are.
 
 New here? Start with the [quickstart](docs/quickstart.md).
 
-Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Twenty-five drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks), **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks), **PayPal** (Orders v2 + `verify-webhook-signature`), **Stripe** (Checkout Sessions + the documented `Stripe-Signature` HMAC), **Paystack** (hosted checkout for Nigeria, Ghana, South Africa and Kenya + two documented webhook schemes) **Moyasar** (Saudi cards, mada, Apple/Samsung Pay and STC Pay over one API + shared-token webhooks) **Razorpay** (hosted Payment Links for India + HMAC-SHA-256 everything), **Mercado Pago** (Checkout Pro hosted pages for Latin America + manifest-signed notifications) and **Mollie** (hosted checkout for Europe - iDEAL, Bancontact, SEPA, Klarna, cards and more + deliberately unsigned webhooks verified by fetch) and **Adyen** (hosted Checkout sessions for global enterprise + HMAC-signed Standard webhooks) **Flutterwave** (hosted checkout across Africa + `verif-hash` webhooks re-checked through the API) and **PayTabs** (hosted payment pages across the Gulf + raw-body `Signature` callbacks) **Klarna** (hosted payment pages for Europe and the US + one-time-token callbacks re-checked through the API, with the documented place-order step) **Square** (hosted payment links + notifications signed over the notification URL and raw body) **Xendit** (hosted Payment Sessions across South-East Asia + `x-callback-token` webhooks) **Telr** (hosted payment pages across the Gulf + SHA1-signed transaction advice) **Viva.com** (Smart Checkout across Europe + HMAC-signed webhooks) and **PayU** (the European PayU platform + MD5-signed notifications). Another, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers, PayPal, Stripe, Paystack, Moyasar, Razorpay, Mercado Pago, Mollie, Adyen, Flutterwave, PayTabs, Klarna, Square, Xendit, Telr, Viva.com and PayU are fixture-tested only, no live account has run them yet.
+Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Twenty-six drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks), **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks), **PayPal** (Orders v2 + `verify-webhook-signature`), **Stripe** (Checkout Sessions + the documented `Stripe-Signature` HMAC), **Paystack** (hosted checkout for Nigeria, Ghana, South Africa and Kenya + two documented webhook schemes) **Moyasar** (Saudi cards, mada, Apple/Samsung Pay and STC Pay over one API + shared-token webhooks) **Razorpay** (hosted Payment Links for India + HMAC-SHA-256 everything), **Mercado Pago** (Checkout Pro hosted pages for Latin America + manifest-signed notifications) and **Mollie** (hosted checkout for Europe - iDEAL, Bancontact, SEPA, Klarna, cards and more + deliberately unsigned webhooks verified by fetch) and **Adyen** (hosted Checkout sessions for global enterprise + HMAC-signed Standard webhooks) **Flutterwave** (hosted checkout across Africa + `verif-hash` webhooks re-checked through the API) and **PayTabs** (hosted payment pages across the Gulf + raw-body `Signature` callbacks) **Klarna** (hosted payment pages for Europe and the US + one-time-token callbacks re-checked through the API, with the documented place-order step) **Square** (hosted payment links + notifications signed over the notification URL and raw body) **Xendit** (hosted Payment Sessions across South-East Asia + `x-callback-token` webhooks) **Telr** (hosted payment pages across the Gulf + SHA1-signed transaction advice) **Viva.com** (Smart Checkout across Europe + HMAC-signed webhooks) **PayU** (the European PayU platform + MD5-signed notifications) and **Tabby** (BNPL checkout across the UAE and Saudi Arabia + capture, refunds and header-authenticated webhooks). Another, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers, PayPal, Stripe, Paystack, Moyasar, Razorpay, Mercado Pago, Mollie, Adyen, Flutterwave, PayTabs, Klarna, Square, Xendit, Telr, Viva.com, PayU and Tabby are fixture-tested only, no live account has run them yet.
 
 > **Status: v0.3.0, EXPERIMENTAL pre-release. Do not take real money through it yet.**
 >
@@ -48,6 +48,7 @@ Tahseel gives you one clean API for starting a payment, verifying the gateway's 
 | **Telr** | `Tahseel::gateway('telr')` - hosted payment page (`POST /gateway/order.json`, method `create`) | SHA1 of the secret key followed by the documented transaction fields, colon-joined, in `tran_check`, constant-time; percent-encoded values decoded first, a missing field contributing an empty value, exactly as the docs say | not wrapped: Telr documents refunds on a different product surface, so the driver does not claim them | server-side `fetchPaymentStatus()` through the documented `check` method | UAE, Saudi Arabia and the wider Gulf; MAJOR-unit decimal strings; `H` (authorised, on hold) is pending, not paid; fixture-tested only, no live run yet |
 | **Viva.com** | `Tahseel::gateway('viva')` - Smart Checkout payment order (`POST /checkout/v2/orders`) | hex HMAC-SHA-256 of the raw body in `Viva-Signature-256`, with the documented SHA-1 `Viva-Signature` as a fallback, constant-time; the event id and the transaction's own `StatusId` have to agree or the notification is refused | not wrapped: Viva documents refunds on a separate product surface, so the driver does not claim them | none: Viva's docs say to confirm with `OrderCode` plus `TransactionId`, `StatusId` and `Amount`, which the driver checks | Europe (Viva.com is a Greek acquirer with a wide European footprint); MINOR units; `F` is finished, `A`/`C` are pending, `R` is refunded; fixture-tested only, no live run yet |
 | **PayU** | `Tahseel::gateway('payu')` - PayU Global order + redirect (`POST /api/v2_1/orders`) | MD5 of the raw body concatenated with the POS's second key, in `OpenPayu-Signature`, constant-time; an algorithm the driver has not been grounded in is refused rather than approximated | full (no amount) or partial, lowest-currency-unit amount, addressed by PayU's order id; anything PayU does not spell out stays pending | none: the signed notification is the state | Europe (PayU Global, secure.payu.com - not PayU India); lowest-unit amounts as strings; PENDING and WAITING_FOR_CONFIRMATION are pending, only COMPLETED is paid; fixture-tested only, no live run yet |
+| **Tabby** | `Tahseel::gateway('tabby')` - hosted checkout session (`POST /api/v2/checkout`) | Tabby has no body signature: you register a custom header with your own secret and the driver compares it in constant time, as Tabby's docs prescribe | full or partial, amount required (Tabby has no amount-less full refund), addressed by Tabby's payment id | `POST /api/v2/payments/{id}/captures`; only a captured payment is `CLOSED` and settles | UAE and Saudi Arabia (region-pinned base URL: api.tabby.ai / api.tabby.sa); DECIMAL string amounts in AED or SAR; `AUTHORIZED` is pending, only `CLOSED` is paid; fixture-tested only, no live run yet |
 | **Manual** (Vodafone Cash, InstaPay) | `Tahseel::gateway('manual')` - a reference, a transfer to your wallet, a human decision | none: a human confirms in the panel | not applicable | not applicable | No merchant API to call; the panel stays closed until you name a Gate ability |
 | **Wallets, BNPL, Meeza, InstaPay** | through Paymob, Kashier or Geidea methods | - | - | - | None publishes a merchant API of its own; see [Wallets, BNPL, Meeza and InstaPay](#wallets-bnpl-meeza-and-instapay) |
 
@@ -301,6 +302,7 @@ $result->succeeded();   // true, false, or false while pending
 | Square | full or partial, MINOR-unit amount required; `PENDING` until Square approves it | not implemented | the Square payment id |
 | Xendit | full or partial, smallest-unit amount required; `PENDING` until the refund webhook settles it | not implemented | Xendit's `payment_id`, which the session webhook carries |
 | PayU | full (no amount, as documented) or partial, lowest-unit amount | not implemented | the PayU order id |
+| Tabby | full or partial, amount required | not implemented | Tabby's payment id |
 
 The details that bite:
 
@@ -966,6 +968,36 @@ Four PayU details worth knowing:
 - **Amounts are the lowest currency unit, as strings.** `"9500"` is 95.00 PLN. A refund omits the amount for a full refund and sends it for a partial one, exactly as PayU documents; when PayU's answer does not say the refund is final, the driver reports pending rather than claiming money has moved.
 
 Fixture-tested only, no PayU account has run it yet.
+
+## Tabby
+
+Tabby is the seventeenth international driver and the first buy-now-pay-later one: the customer is redirected to Tabby's hosted checkout, approved or declined there, and you capture the payment afterwards. Tabby operates in the UAE and Saudi Arabia, and its docs say every call has to go to the base URL of your own region.
+
+```dotenv
+TABBY_BASE_URL=https://api.tabby.ai           # Saudi Arabia: https://api.tabby.sa
+TABBY_SECRET_KEY=sk_test_...                  # or sk_... in production
+TABBY_MERCHANT_CODE=merchant-ae
+TABBY_WEBHOOK_AUTH_HEADER=X-Auth-Key
+TABBY_WEBHOOK_AUTH_VALUE=...                  # the value you registered with Tabby
+TABBY_SUCCESS_URL=https://your-app.test/checkout/done
+TABBY_CANCEL_URL=https://your-app.test/checkout/cancel
+TABBY_FAILURE_URL=https://your-app.test/checkout/failed
+```
+
+```php
+$session = Tahseel::gateway('tabby')->createPayment($request);
+
+header('Location: '.$session->checkoutUrl);
+```
+
+Four Tabby details worth knowing:
+
+- **Tabby does not sign its webhooks, and the driver does not pretend otherwise.** Tabby's documented check is a custom header you choose when you register the webhook (`X-Auth-Key` with your own value). The driver compares that header with the configured value in constant time and refuses anything else. That is the whole documented authentication, so nothing stronger is claimed.
+- **`AUTHORIZED` is not money.** Tabby authorises, and only a captured payment becomes `CLOSED` and settles to you. The driver reports `AUTHORIZED` as pending, implements capture (`POST /api/v2/payments/{id}/captures`) and reports `CLOSED` as paid. Tabby may auto-capture after 21 days, which is a reason to capture, not a reason to skip it.
+- **Statuses arrive in two spellings.** Webhooks send lowercase (`authorized`), the retrieve endpoint answers uppercase (`AUTHORIZED`). Both are read. The documented set is closed - `CREATED`, `AUTHORIZED`, `CLOSED`, `REJECTED`, `EXPIRED` - and anything else is refused.
+- **Amounts are decimal strings, not minor units.** `"340.00"` is 340 dirhams, and the documented currencies are `AED` and `SAR`. A refund always carries its amount: Tabby has no amount-less full refund, so a refund request without one is refused before a request is made.
+
+Fixture-tested only, no Tabby account has run it yet.
 
 ## Manual payments: Vodafone Cash and InstaPay
 
