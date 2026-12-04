@@ -1,7 +1,7 @@
 # تحصيل (Tahseel)
 
 باكدج Laravel صغير وواضح لبوابات الدفع، في مصر والخليج وأي مكان. **جديد هنا؟ ابدأ من [البداية السريعة](quickstart.md).**
- فيه لحد دلوقتي تمانتاشر درايفر لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، **Geidea** (جلسات دفع على صفحتهم المستضافة)، **MyFatoorah** (روابط دفع الفواتير + webhook v2 موقّع)، **Tap** (صفحة دفع مستضافة + webhook بتوقيع `hashstring`)، **HyperPay** (ودجت COPYandPAY + webhook متشفّر AES-256-GCM)، **Checkout.com** (صفحة دفع مستضافة + webhook بتوقيع `Cko-Signature`)، **PayPal** (Orders v2 + تحقق `verify-webhook-signature`) و**Stripe** (Checkout Sessions + توقيع HMAC الموثّق في `Stripe-Signature`) و**Paystack** (صفحة دفع مستضافة لنيجيريا وغانا وجنوب أفريقيا وكينيا + نظامَي توقيع webhook موثّقين) و**Moyasar** (كروت سعودية ومدى وApple/Samsung Pay وSTC Pay على API واحد + webhooks بتوكن مشترك) و**Razorpay** (روابط دفع مستضافة للهند + HMAC-SHA-256 في كل حاجة) و**Mercado Pago** (صفحات Checkout Pro المستضافة لأمريكا اللاتينية + إشعارات موقّعة بالمانيفست) و**Mollie** (صفحة دفع مستضافة لأوروبا: iDEAL وBancontact وSEPA وKlarna وكروت وأكتر + webhooks مش موقّعة عمد، التحقق فيها بالجلب) و**Adyen** (جلسات Checkout مستضافة للشركات العالمية + webhooks قياسية موقّعة بـ HMAC) و**Flutterwave** (رابط دفع مستضاف في أفريقيا + webhooks بـ `verif-hash` بتتحقق تاني من الـ API). ودرايفر تمانتاشر، **manual**، بيغطي الحاجة اللي مفيش محفظة بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة. الدرايفرات الخليجية وPayPal وStripe وPaystack وMoyasar وRazorpay وMercado Pago وMollie وAdyen وFlutterwave متجربين على بيانات مسجلة بس لحد دلوقتي، لسه ماتشغلوش على حساب حقيقي.
+ فيه لحد دلوقتي تسعتاشر درايفر لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، **Geidea** (جلسات دفع على صفحتهم المستضافة)، **MyFatoorah** (روابط دفع الفواتير + webhook v2 موقّع)، **Tap** (صفحة دفع مستضافة + webhook بتوقيع `hashstring`)، **HyperPay** (ودجت COPYandPAY + webhook متشفّر AES-256-GCM)، **Checkout.com** (صفحة دفع مستضافة + webhook بتوقيع `Cko-Signature`)، **PayPal** (Orders v2 + تحقق `verify-webhook-signature`) و**Stripe** (Checkout Sessions + توقيع HMAC الموثّق في `Stripe-Signature`) و**Paystack** (صفحة دفع مستضافة لنيجيريا وغانا وجنوب أفريقيا وكينيا + نظامَي توقيع webhook موثّقين) و**Moyasar** (كروت سعودية ومدى وApple/Samsung Pay وSTC Pay على API واحد + webhooks بتوكن مشترك) و**Razorpay** (روابط دفع مستضافة للهند + HMAC-SHA-256 في كل حاجة) و**Mercado Pago** (صفحات Checkout Pro المستضافة لأمريكا اللاتينية + إشعارات موقّعة بالمانيفست) و**Mollie** (صفحة دفع مستضافة لأوروبا: iDEAL وBancontact وSEPA وKlarna وكروت وأكتر + webhooks مش موقّعة عمد، التحقق فيها بالجلب) و**Adyen** (جلسات Checkout مستضافة للشركات العالمية + webhooks قياسية موقّعة بـ HMAC) و**Flutterwave** (رابط دفع مستضاف في أفريقيا + webhooks بـ `verif-hash` بتتحقق تاني من الـ API) و**PayTabs** (صفحات دفع مستضافة في الخليج + webhooks بتوقيع على البودي الخام). ودرايفر تسعتاشر، **manual**، بيغطي الحاجة اللي مفيش محفظة بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة. الدرايفرات الخليجية وPayPal وStripe وPaystack وMoyasar وRazorpay وMercado Pago وMollie وAdyen وFlutterwave وPayTabs متجربين على بيانات مسجلة بس لحد دلوقتي، لسه ماتشغلوش على حساب حقيقي.
 
 > **الحالة: 0.3.0، نسخة تجريبية (EXPERIMENTAL). ماتستلمش فلوس حقيقية بيها لسه.**
 >
@@ -32,6 +32,7 @@
 | **Mollie** | `Tahseel::gateway('mollie')` — صفحة دفع مستضافة | مش موقّع عمد: الـ webhook بيحمل بس رقم الدفع، والنموذج الأمني الموثّق هو الجلب الموثّق اللي بييجي بعده، فمكالمة مزيّفة مستحيل تعلّم أي حاجة إنها مدفوعة | استرداد كامل أو جزئي؛ كائن المبلغ مطلوب في كل استرداد | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | أوروبا؛ اليورو أولاً، iDEAL وBancontact وSEPA وKlarna وكروت وأكتر؛ متجرب على بيانات مسجلة بس لسه |
 | **Adyen** | `Tahseel::gateway('adyen')` — جلسات Checkout مستضافة | HMAC-SHA-256 على الحمولة الموثّقة المتصلة بنقطتين، بمفتاح HMAC بعد فك ترميزه من hex، base64 في `additionalData.hmacSignature`؛ كل عنصر بيتأكد قبل ما أي عنصر يتقرأ | استرداد آسنكروني: بيتأكد الاستلام، وpending لحد webhook `REFUND`؛ المبلغ مطلوب | مفيش: Adyen بيحسم الحالة بالـ webhook | شركات عالمية؛ المبالغ بأصغر وحدة؛ متجرب على بيانات مسجلة بس لسه |
 | **Flutterwave** | `Tahseel::gateway('flutterwave')` — رابط دفع مستضاف (`POST /v3/payments`) | مفيش HMAC: الـ secret hash بتاع الداشبورد بيرجع زي ما هو في `verif-hash` وبيتقارن بزمن ثابت، وبعدين `GET /v3/transactions/{id}/verify` هو اللي بيحسم الحقيقة، فمكالمة مزيّفة مستحيل تعلّم حاجة إنها مدفوعة | استرداد كامل (من غير مبلغ) أو جزئي، بالوحدة الكبرى؛ `completed` يعني بدأ، و`completed-*` بس هي اللي خلصت | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | نيجيريا وغانا وكينيا وجنوب أفريقيا وأكتر من أفريقيا؛ الوحدة الكبرى؛ متجرب على بيانات مسجلة بس لسه |
+| **PayTabs** | `Tahseel::gateway('paytabs')` — صفحة دفع مستضافة (`POST /payment/request`) | HMAC-SHA-256 بنظام hex على البودي الخام الكامل للـ callback بمفتاح الـ Server Key بتاع البروفايل، في هيدر `Signature`، مقارنة ثابتة الزمن؛ مجموعة الحالات الموثّقة مقفولة، فأي كود برّاها بيترفض مش بيتخمّن | استرداد بمبلغ مطلوب، برقم `tran_ref` الأصلي؛ و`P` يعني استرداد يدوي لسه pending | تحقق من السيرفر بـ `fetchPaymentStatus()` عن طريق `POST /payment/query` | السعودية والإمارات ومصر وعمان والأردن والكويت وقطر والمغرب والعراق؛ الوحدة الكبرى؛ متجرب على بيانات مسجلة بس لسه |
 | **يدوي** (فودافون كاش، إنستاباي) | `Tahseel::gateway('manual')` — مرجع، تحويل على محفظتك، وقرار من حد من فريقك | مفيش: التأكيد من اللوحة | مش منطبق | مش منطبق | مفيش API تجار تكلّمه؛ واللوحة مقفولة لحد ما تحدد Gate ability |
 | **محافظ وتقسيط وميزة وإنستاباي** | عن طريق وسائل Paymob أو Kashier أو Geidea | - | - | - | مفيش API تجار معلن لأي منهم، شوف القسم تحت |
 
@@ -246,6 +247,7 @@ $result->succeeded();
 | Mollie | كامل أو جزئي، المبلغ بالوحدة الكبرى كنص عشري بخانتين؛ المبلغ مطلوب في كل استرداد | مش مدعوم | الـ payment id (tr_...) بتاع Mollie |
 | Adyen | كامل أو جزئي، المبلغ بأصغر وحدة ومطلوب؛ بيتأكد الاستلام، وpending لحد webhook REFUND | مش مدعوم | الـ pspReference بتاع الدفع |
 | Flutterwave | كامل (من غير مبلغ) أو جزئي، المبلغ بالوحدة الكبرى؛ `completed` مستني الصرف و`completed-*` خلص | مش مدعوم | رقم العملية (`data.id`)؛ ورقم الاسترداد نفسه بيرجع للمتابعة |
+| PayTabs | كامل أو جزئي، المبلغ بالوحدة الكبرى ومطلوب؛ على عملية sale أو capture متأكدة بس؛ `P` يعني استرداد يدوي لسه pending | مش مدعوم | الـ `tran_ref` الأصلي؛ و`tran_ref` بتاع الاسترداد بيرجع |
 
 التفاصيل اللي بتوجع:
 
@@ -698,6 +700,33 @@ header('Location: '.$session->checkoutUrl);
 - **إشعارات الاسترداد شكل تاني.** بتيجي ككائن PascalCase مسطّح من غير حقل `event`، وبتتحسم بنفس الطريقة: `GET /v3/refunds/{id}`. ومفيهاش عملة، فالمبلغ بيوصف بعملة `FLUTTERWAVE_CURRENCY` (الافتراضي NGN).
 
 الاسترداد بياخد رقم العملية (`data.id`)؛ ولو مابعتش مبلغ يبقى استرداد كامل. متجرب على بيانات مسجلة بس، مفيش حساب Flutterwave حقيقي شغّال لسه.
+
+## PayTabs
+
+PayTabs هو عاشر درايفر دولي ومعالج الخليج نفسه: مرخّص محليًا في السعودية والإمارات ومصر وعمان والأردن والكويت وقطر والمغرب والعراق، فهو اللي تاجر خليجي يقدر يفتح حساب معاه فعلًا، في وقت Stripe مالهاش حسابات تجار في مصر ولا معظم الخليج.
+
+```dotenv
+PAYTABS_PROFILE_ID=987654
+PAYTABS_SERVER_KEY=...                              # Dashboard -> Developers -> Key management
+PAYTABS_BASE_URL=https://secure-egypt.paytabs.com    # هوست المنطقة بتاعتك؛ الغلط منه بيفشل التوثيق
+PAYTABS_CALLBACK_URL=https://your-app.test/tahseel/webhooks/paytabs
+PAYTABS_RETURN_URL=https://your-app.test/checkout/done
+```
+
+```php
+$session = Tahseel::gateway('paytabs')->createPayment($request);
+
+header('Location: '.$session->checkoutUrl);
+```
+
+أربع تفاصيل مهمة في PayTabs:
+
+- **المنطقة جزء من بيانات الاعتماد.** كل نداء بيروح لهوست البروفايل بتاعك (`secure-egypt`، `secure-saudi`، `secure-oman`، وغيرها)؛ نفس المفتاح على هوست منطقة تانية بيفشل التوثيق. دي إعدادات، مش ثابت في الكود.
+- **الـ callback موقّع على البودي الخام.** هيدر `Signature` هو HMAC-SHA-256 بنظام hex على نفس البايتات اللي PayTabs بعتها، بمفتاح الـ Server Key. صفحة الرجوع في المتصفح موقّعة بطريقة تانية (الحقول مرتّبة ومُرمّزة ومتجاهلة الفاضي)، فالدرايفر بيوفّر `verifyReturnSignature()` للعرض بس، ولسه الـ callback هو الدليل الوحيد.
+- **الـ hold والـ pending مش مدفوع.** المجموعة الموثّقة: `A` متأكد، `H` محجوز لمراجعة مكافحة الغش، `P` معلّق (وسائل كاش، أو استرداد بمعالجة يدوية)، `V` ملغي، `E` خطأ، `D` مرفوض، `X` منتهي. اللي بينجح هو `A` بس؛ و`H` و`P` بييجوا pending، وأي كود برّا المجموعة بيترفض مش بيتخمّن.
+- **الاسترداد محتاج مبلغ.** مفيش نداء "استرد كل حاجة": ابعت `Money`، ومايزيدش عن العملية الأصلية. و`P` في الاسترداد معناها إن PayTabs بيعالجها يدوي.
+
+الدفع والاسترداد بيحملوا `tran_ref` بتاع PayTabs؛ ومرجعك بيمشي معاهم كـ `cart_id`. متجرب على بيانات مسجلة بس، مفيش حساب PayTabs حقيقي شغّال لسه.
 
 
 ## الدفع اليدوي: فودافون كاش وإنستاباي

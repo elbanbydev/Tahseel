@@ -10,7 +10,7 @@ A small, honest Laravel package for payment gateways, wherever they are.
 
 New here? Start with the [quickstart](docs/quickstart.md).
 
-Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Eighteen drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks), **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks), **PayPal** (Orders v2 + `verify-webhook-signature`), **Stripe** (Checkout Sessions + the documented `Stripe-Signature` HMAC), **Paystack** (hosted checkout for Nigeria, Ghana, South Africa and Kenya + two documented webhook schemes) **Moyasar** (Saudi cards, mada, Apple/Samsung Pay and STC Pay over one API + shared-token webhooks) **Razorpay** (hosted Payment Links for India + HMAC-SHA-256 everything), **Mercado Pago** (Checkout Pro hosted pages for Latin America + manifest-signed notifications) and **Mollie** (hosted checkout for Europe - iDEAL, Bancontact, SEPA, Klarna, cards and more + deliberately unsigned webhooks verified by fetch) and **Adyen** (hosted Checkout sessions for global enterprise + HMAC-signed Standard webhooks) and **Flutterwave** (hosted checkout across Africa + `verif-hash` webhooks re-checked through the API). Another, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers, PayPal, Stripe, Paystack, Moyasar, Razorpay, Mercado Pago, Mollie, Adyen and Flutterwave are fixture-tested only, no live account has run them yet.
+Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Nineteen drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks), **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks), **PayPal** (Orders v2 + `verify-webhook-signature`), **Stripe** (Checkout Sessions + the documented `Stripe-Signature` HMAC), **Paystack** (hosted checkout for Nigeria, Ghana, South Africa and Kenya + two documented webhook schemes) **Moyasar** (Saudi cards, mada, Apple/Samsung Pay and STC Pay over one API + shared-token webhooks) **Razorpay** (hosted Payment Links for India + HMAC-SHA-256 everything), **Mercado Pago** (Checkout Pro hosted pages for Latin America + manifest-signed notifications) and **Mollie** (hosted checkout for Europe - iDEAL, Bancontact, SEPA, Klarna, cards and more + deliberately unsigned webhooks verified by fetch) and **Adyen** (hosted Checkout sessions for global enterprise + HMAC-signed Standard webhooks) **Flutterwave** (hosted checkout across Africa + `verif-hash` webhooks re-checked through the API) and **PayTabs** (hosted payment pages across the Gulf + raw-body `Signature` callbacks). Another, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers, PayPal, Stripe, Paystack, Moyasar, Razorpay, Mercado Pago, Mollie, Adyen, Flutterwave and PayTabs are fixture-tested only, no live account has run them yet.
 
 > **Status: v0.3.0, EXPERIMENTAL pre-release. Do not take real money through it yet.**
 >
@@ -41,6 +41,7 @@ Tahseel gives you one clean API for starting a payment, verifying the gateway's 
 | **Mollie** | `Tahseel::gateway('mollie')` - hosted checkout page | deliberately unsigned: the webhook carries only the payment id, and the documented security model is the authenticated fetch that follows - a fake call can never mark anything paid | refund, full or partial; the amount object is required on every refund | server-side `fetchPaymentStatus()` after the return | Europe; EUR-first, iDEAL/Bancontact/SEPA/Klarna/cards and more; fixture-tested only, no live run yet |
 | **Adyen** | `Tahseel::gateway('adyen')` - hosted Checkout sessions | HMAC-SHA-256 of the documented colon-joined payload, keyed by the hex-decoded HMAC key, base64 in `additionalData.hmacSignature`; every item verified before any is parsed | refund async: acknowledged, pending until the `REFUND` webhook; amount required | none: Adyen settles status by webhook | Global enterprise; MINOR units; fixture-tested only, no live run yet |
 | **Flutterwave** | `Tahseel::gateway('flutterwave')` - hosted checkout link (`POST /v3/payments`) | no HMAC: the dashboard's secret hash comes back verbatim in `verif-hash`, compared in constant time, and then the documented `GET /v3/transactions/{id}/verify` decides the truth - a forged call cannot mark anything paid | refund, full (no amount) or partial, in MAJOR units; `completed` means initiated, only `completed-*` is finished | server-side `fetchPaymentStatus()` after the return | Nigeria, Ghana, Kenya, South Africa and more of Africa; MAJOR units; fixture-tested only, no live run yet |
+| **PayTabs** | `Tahseel::gateway('paytabs')` - hosted payment page (`POST /payment/request`) | hex HMAC-SHA-256 of the whole raw callback body under the profile's Server Key, in a `Signature` header, constant-time; the documented status set is closed, so an unknown code is refused rather than guessed | refund, amount required, addressed by the original `tran_ref`; `P` is a manual refund still pending | server-side `fetchPaymentStatus()` via `POST /payment/query` | Saudi Arabia, UAE, Egypt, Oman, Jordan, Kuwait, Qatar, Morocco, Iraq; MAJOR units; fixture-tested only, no live run yet |
 | **Manual** (Vodafone Cash, InstaPay) | `Tahseel::gateway('manual')` - a reference, a transfer to your wallet, a human decision | none: a human confirms in the panel | not applicable | not applicable | No merchant API to call; the panel stays closed until you name a Gate ability |
 | **Wallets, BNPL, Meeza, InstaPay** | through Paymob, Kashier or Geidea methods | - | - | - | None publishes a merchant API of its own; see [Wallets, BNPL, Meeza and InstaPay](#wallets-bnpl-meeza-and-instapay) |
 
@@ -289,6 +290,7 @@ $result->succeeded();   // true, false, or false while pending
 | Mollie | full or partial, MAJOR-unit 2-decimal string; the amount is required on every refund | not implemented | the Mollie payment id (tr_...) |
 | Adyen | partial or full, MINOR-unit amount required; acknowledged, pending until the REFUND webhook | not implemented | the payment pspReference |
 | Flutterwave | full (no amount) or partial, MAJOR-unit amount; `completed` is pending disbursement, `completed-*` is done | not implemented | the transaction id (`data.id`); the refund's own id comes back for polling |
+| PayTabs | full or partial, MAJOR-unit amount required; only on an authorised sale or capture; `P` means a manual refund is pending | not implemented | the original `tran_ref`; the refund's own `tran_ref` comes back |
 
 The details that bite:
 
@@ -745,6 +747,33 @@ Four Flutterwave details worth knowing:
 - **Refund notifications are a different shape.** They arrive as a flat PascalCase object with no `event` field, and are settled the same way: `GET /v3/refunds/{id}`. They carry no currency, so the amount is labelled with `FLUTTERWAVE_CURRENCY` (NGN by default).
 
 Refunds take the transaction id (`data.id`); omit the amount for a full refund. Fixture-tested only, no live Flutterwave account has run it yet.
+
+## PayTabs
+
+PayTabs is the tenth international driver and the Gulf's own processor: licensed locally in Saudi Arabia, the UAE, Egypt, Oman, Jordan, Kuwait, Qatar, Morocco and Iraq, so it is the one a Gulf merchant can onboard with where Stripe has no account.
+
+```dotenv
+PAYTABS_PROFILE_ID=987654
+PAYTABS_SERVER_KEY=...                              # Dashboard -> Developers -> Key management
+PAYTABS_BASE_URL=https://secure-egypt.paytabs.com    # your region's host; the wrong one fails authentication
+PAYTABS_CALLBACK_URL=https://your-app.test/tahseel/webhooks/paytabs
+PAYTABS_RETURN_URL=https://your-app.test/checkout/done
+```
+
+```php
+$session = Tahseel::gateway('paytabs')->createPayment($request);
+
+header('Location: '.$session->checkoutUrl);
+```
+
+Four PayTabs details worth knowing:
+
+- **The region is part of the credential.** Every call goes to your profile's own host (`secure-egypt`, `secure-saudi`, `secure-oman`, and so on); the same key against another region's host fails authentication. It is configuration, never a constant.
+- **The callback is signed over the raw body.** The `Signature` header is the hex HMAC-SHA-256 of the exact bytes PayTabs sent, keyed by the Server Key. The browser return post is signed differently - sorted, URL-encoded, non-empty fields - so the driver offers `verifyReturnSignature()` for display, and still treats only the callback as proof.
+- **Hold and pending are not paid.** The documented set is `A` authorised, `H` on hold for anti-fraud review, `P` pending (cash methods, or a refund the finance team processes by hand), `V` voided, `E` error, `D` declined, `X` expired. Only `A` succeeds; `H` and `P` come through as pending, and a code outside the set is refused rather than guessed.
+- **Refunds need an amount.** There is no "refund everything" call: pass `Money`, and it must not exceed the original transaction. A `P` on a refund means PayTabs is processing it by hand.
+
+Payments and refunds carry PayTabs' own `tran_ref`; your reference rides along as the `cart_id`. Fixture-tested only, no live PayTabs account has run it yet.
 
 
 ## Manual payments: Vodafone Cash and InstaPay

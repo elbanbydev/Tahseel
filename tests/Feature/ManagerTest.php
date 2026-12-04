@@ -22,8 +22,8 @@ it('resolves drivers through the container', function () {
 });
 
 it('names an unknown driver clearly', function () {
-    Tahseel::gateway('paytabs');
-})->throws(InvalidArgumentException::class, 'Driver [paytabs] not supported.');
+    Tahseel::gateway('notagateway');
+})->throws(InvalidArgumentException::class, 'Driver [notagateway] not supported.');
 
 it('lets an application register its own gateway', function () {
     Tahseel::extend('fake', fn (): Gateway => new class implements Gateway

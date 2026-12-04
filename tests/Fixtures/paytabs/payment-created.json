@@ -1,0 +1,17 @@
+{
+  "tran_ref": "TST2231901382893",
+  "tran_type": "Sale",
+  "cart_id": "ORDER-6112",
+  "cart_description": "Description of the items/services",
+  "cart_currency": "EGP",
+  "cart_amount": "500.00",
+  "tran_currency": "",
+  "tran_total": "0",
+  "callback": "https://example.test/tahseel/webhooks/paytabs",
+  "return": "https://example.test/checkout/done",
+  "redirect_url": "https://secure-egypt.paytabs.com/payment/page/59801A2682E4BE2CF1C51795B97FF7075AC8939FC94067FFE7D46BD2",
+  "serviceId": 2,
+  "profileId": 81784,
+  "merchantId": 31237,
+  "trace": "PMNT0403.6373DF3F.000622E1"
+}

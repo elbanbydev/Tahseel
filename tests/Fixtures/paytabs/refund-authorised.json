@@ -1,0 +1,15 @@
+{
+  "tran_ref": "TST2111100150559",
+  "previous_tran_ref": "TST2231901382893",
+  "tran_type": "Refund",
+  "cart_id": "ORDER-6112",
+  "cart_description": "refund reason",
+  "cart_currency": "EGP",
+  "cart_amount": "500.00",
+  "payment_result": {
+    "response_status": "A",
+    "response_code": "G97111",
+    "response_message": "Authorised",
+    "transaction_time": "2021-04-21T09:25:11Z"
+  }
+}

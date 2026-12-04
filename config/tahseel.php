@@ -453,6 +453,30 @@ return [
             'idempotency_ttl' => (int) env('FLUTTERWAVE_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'paytabs' => [
+            // PayTabs runs one host per region and the wrong one fails
+            // authentication even with a correct key. Egypt is the
+            // default; Saudi, UAE, Oman, Jordan, Kuwait, Qatar, Morocco
+            // and Iraq have their own (secure-saudi.paytabs.com, ...).
+            'base_url' => env('PAYTABS_BASE_URL', 'https://secure-egypt.paytabs.com'),
+
+            // Dashboard -> Developers -> Key management: the profile id and
+            // its Server Key. The key goes in an Authorization header.
+            'profile_id' => env('PAYTABS_PROFILE_ID'),
+            'server_key' => env('PAYTABS_SERVER_KEY'),
+
+            // The server-to-server callback (IPN) URL, whose body is signed
+            // with the Server Key, and the browser return URL.
+            'callback_url' => env('PAYTABS_CALLBACK_URL'),
+            'return_url' => env('PAYTABS_RETURN_URL'),
+
+            // Only labels an amount whose payload carried no currency.
+            'currency' => env('PAYTABS_CURRENCY', 'EGP'),
+
+            'timeout' => (int) env('PAYTABS_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('PAYTABS_IDEMPOTENCY_TTL', 86400),
+        ],
+
         'mollie' => [
             // One host for test and live; the key prefix (test_ /
             // live_) decides which side you are on.
