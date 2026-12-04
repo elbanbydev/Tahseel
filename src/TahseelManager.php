@@ -36,6 +36,7 @@ use Tahseel\Gateways\Paymob\PaymobGateway;
 use Tahseel\Gateways\PayPal\PayPalGateway;
 use Tahseel\Gateways\Paystack\PaystackGateway;
 use Tahseel\Gateways\PayTabs\PayTabsGateway;
+use Tahseel\Gateways\PayU\PayUGateway;
 use Tahseel\Gateways\Razorpay\RazorpayGateway;
 use Tahseel\Gateways\Square\SquareGateway;
 use Tahseel\Gateways\Stripe\StripeGateway;
@@ -210,6 +211,11 @@ class TahseelManager extends Manager
     protected function createAdyenDriver(): Gateway
     {
         return new AdyenGateway($this->configuration(AdyenGateway::NAME), $this->idempotencyStore());
+    }
+
+    protected function createPayuDriver(): Gateway
+    {
+        return new PayUGateway($this->configuration(PayUGateway::NAME), $this->idempotencyStore());
     }
 
     protected function createVivaDriver(): Gateway

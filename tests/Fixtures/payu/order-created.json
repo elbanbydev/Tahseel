@@ -1,0 +1,8 @@
+{
+  "status": {
+    "statusCode": "SUCCESS"
+  },
+  "redirectUri": "https://secure.payu.com/pay/?orderId=LDLW5N7MF4140324GUEST000P01&token=abc",
+  "orderId": "LDLW5N7MF4140324GUEST000P01",
+  "extOrderId": "ORDER-6112"
+}

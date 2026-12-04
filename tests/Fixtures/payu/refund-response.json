@@ -1,0 +1,8 @@
+{
+  "refund": {
+    "refundId": "1000027649",
+    "status": "SUCCESS",
+    "amount": "9500",
+    "currencyCode": "PLN"
+  }
+}

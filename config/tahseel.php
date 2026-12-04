@@ -477,6 +477,29 @@ return [
             'idempotency_ttl' => (int) env('PAYTABS_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'payu' => [
+            // PayU Global (Europe): https://secure.payu.com. Sandbox:
+            // https://secure.snd.payu.com.
+            'base_url' => env('PAYU_BASE_URL', 'https://secure.payu.com'),
+
+            // From the POS in the management panel.
+            'client_id' => env('PAYU_CLIENT_ID'),
+            'client_secret' => env('PAYU_CLIENT_SECRET'),
+            'pos_id' => env('PAYU_POS_ID'),
+
+            // The POS's second key, which signs notifications.
+            'second_key' => env('PAYU_SECOND_KEY'),
+
+            'notify_url' => env('PAYU_NOTIFY_URL'),
+            'continue_url' => env('PAYU_CONTINUE_URL'),
+            'customer_ip' => env('PAYU_CUSTOMER_IP', '127.0.0.1'),
+            'language' => env('PAYU_LANGUAGE', 'en'),
+            'currency' => env('PAYU_CURRENCY', 'PLN'),
+
+            'timeout' => (int) env('PAYU_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('PAYU_IDEMPOTENCY_TTL', 86400),
+        ],
+
         'viva' => [
             // Production: https://api.vivapayments.com. Demo:
             // https://demo-api.vivapayments.com.
