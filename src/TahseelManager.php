@@ -25,6 +25,7 @@ use Tahseel\Gateways\Flutterwave\FlutterwaveGateway;
 use Tahseel\Gateways\Geidea\GeideaGateway;
 use Tahseel\Gateways\HyperPay\HyperPayGateway;
 use Tahseel\Gateways\Kashier\KashierGateway;
+use Tahseel\Gateways\Klarna\KlarnaGateway;
 use Tahseel\Gateways\Manual\ManualGateway;
 use Tahseel\Gateways\Manual\ManualPayments;
 use Tahseel\Gateways\MercadoPago\MercadoPagoGateway;
@@ -205,6 +206,11 @@ class TahseelManager extends Manager
     protected function createAdyenDriver(): Gateway
     {
         return new AdyenGateway($this->configuration(AdyenGateway::NAME), $this->idempotencyStore());
+    }
+
+    protected function createKlarnaDriver(): Gateway
+    {
+        return new KlarnaGateway($this->configuration(KlarnaGateway::NAME), $this->idempotencyStore());
     }
 
     protected function createPaytabsDriver(): Gateway

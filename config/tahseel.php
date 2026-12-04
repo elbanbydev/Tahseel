@@ -477,6 +477,41 @@ return [
             'idempotency_ttl' => (int) env('PAYTABS_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'klarna' => [
+            // Playground: https://api.playground.klarna.com. Live:
+            // https://api.klarna.com.
+            'base_url' => env('KLARNA_BASE_URL', 'https://api.playground.klarna.com'),
+
+            // The Order Management API host (captures and refunds). Same
+            // host as the above unless Klarna tells you otherwise.
+            'order_management_url' => env('KLARNA_ORDER_MANAGEMENT_URL'),
+
+            // Merchant portal -> Settings -> API credentials: the API
+            // username and password, sent as HTTP Basic on every call.
+            'username' => env('KLARNA_USERNAME'),
+            'password' => env('KLARNA_PASSWORD'),
+
+            // The market and language the session is created for.
+            'purchase_country' => env('KLARNA_PURCHASE_COUNTRY', 'SE'),
+            'locale' => env('KLARNA_LOCALE', 'en-SE'),
+            'currency' => env('KLARNA_CURRENCY', 'SEK'),
+
+            // Where the hosted page sends the customer back, and the URL
+            // Klarna posts status updates to.
+            'return_url' => env('KLARNA_RETURN_URL'),
+            'callback_url' => env('KLARNA_CALLBACK_URL'),
+
+            // The documented way to authenticate a status callback: a
+            // one-time token per session, echoed back in the URL. Required.
+            'callback_token' => env('KLARNA_CALLBACK_TOKEN'),
+
+            // Optional: the order notification URL sent with placeOrder().
+            'notification_url' => env('KLARNA_NOTIFICATION_URL'),
+
+            'timeout' => (int) env('KLARNA_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('KLARNA_IDEMPOTENCY_TTL', 86400),
+        ],
+
         'mollie' => [
             // One host for test and live; the key prefix (test_ /
             // live_) decides which side you are on.

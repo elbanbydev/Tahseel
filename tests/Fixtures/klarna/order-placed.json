@@ -1,0 +1,8 @@
+{
+  "order_id": "3eaeb557-5e30-47f8-b840-b8d987f5945d",
+  "redirect_url": "https://payments.klarna.com/redirect/3eaeb557-5e30-47f8-b840-b8d987f5945d",
+  "fraud_status": "ACCEPTED",
+  "authorized_payment_method": {
+    "type": "invoice"
+  }
+}

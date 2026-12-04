@@ -221,6 +221,21 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
+        $app['config']->set('tahseel.drivers.klarna', [
+            'base_url' => 'https://api.playground.klarna.com',
+            'order_management_url' => null,
+            'username' => 'merchant-username',
+            'password' => 'merchant-password',
+            'purchase_country' => 'SE',
+            'locale' => 'en-SE',
+            'currency' => 'SEK',
+            'return_url' => 'https://example.test/checkout/done',
+            'callback_url' => 'https://example.test/tahseel/webhooks/klarna',
+            'callback_token' => 'one-time-callback-token',
+            'notification_url' => null,
+            'timeout' => 10,
+        ]);
+
         $app['config']->set('tahseel.drivers.geidea', [
             'base_url' => 'https://api.merchant.geidea.net',
             'checkout_url' => 'https://www.merchant.geidea.net/hpp/checkout/?{sessionId}',

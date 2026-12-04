@@ -1,0 +1,14 @@
+{
+  "session_id": "068df369-13a7-4d47-a564-62f8408bb760",
+  "client_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjAwMDAwMDAwMDAtMDAwMDAtMDAwMC0wMDAwMDAwMC0wMDAwIn0.signature",
+  "payment_method_categories": [
+    {
+      "identifier": "klarna",
+      "name": "Pay with Klarna",
+      "asset_urls": {
+        "descriptive": "https://x.klarnacdn.net/payment-method/assets/badges/generic/klarna.svg",
+        "standard": "https://x.klarnacdn.net/payment-method/assets/badges/generic/klarna.svg"
+      }
+    }
+  ]
+}
