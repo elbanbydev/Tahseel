@@ -477,6 +477,31 @@ return [
             'idempotency_ttl' => (int) env('PAYTABS_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'xendit' => [
+            'base_url' => env('XENDIT_BASE_URL', 'https://api.xendit.co'),
+
+            // Dashboard -> Settings -> Developers -> API keys. Sent as the
+            // Basic auth username with an empty password.
+            'secret_key' => env('XENDIT_SECRET_KEY'),
+
+            // The documented API version header.
+            'api_version' => env('XENDIT_API_VERSION', '2024-11-11'),
+
+            // Dashboard -> Settings -> Developers -> Webhooks: the callback
+            // token Xendit echoes in the x-callback-token header.
+            'callback_token' => env('XENDIT_CALLBACK_TOKEN'),
+
+            // The market and currency a session defaults to.
+            'country' => env('XENDIT_COUNTRY', 'ID'),
+            'currency' => env('XENDIT_CURRENCY', 'IDR'),
+
+            'return_url' => env('XENDIT_RETURN_URL'),
+            'cancel_url' => env('XENDIT_CANCEL_URL'),
+
+            'timeout' => (int) env('XENDIT_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('XENDIT_IDEMPOTENCY_TTL', 86400),
+        ],
+
         'square' => [
             // Live: https://connect.squareup.com. Sandbox:
             // https://connect.squareupsandbox.com.

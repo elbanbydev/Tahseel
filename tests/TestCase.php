@@ -221,6 +221,18 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
+        $app['config']->set('tahseel.drivers.xendit', [
+            'base_url' => 'https://api.xendit.co',
+            'secret_key' => 'xnd_development_secret_key',
+            'api_version' => '2024-11-11',
+            'callback_token' => 'xendit-callback-token',
+            'country' => 'ID',
+            'currency' => 'IDR',
+            'return_url' => 'https://example.test/checkout/done',
+            'cancel_url' => 'https://example.test/checkout/cancelled',
+            'timeout' => 10,
+        ]);
+
         $app['config']->set('tahseel.drivers.square', [
             'base_url' => 'https://connect.squareup.com',
             'access_token' => 'sandbox-access-token',
