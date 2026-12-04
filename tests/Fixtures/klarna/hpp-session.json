@@ -1,0 +1,7 @@
+{
+  "session_id": "9cbc9884-1fdb-45a8-9694-9340340d0436",
+  "redirect_url": "https://pay.klarna.com/eu/hpp/payments/2OCkffK",
+  "session_url": "https://api.playground.klarna.com/hpp/v1/sessions/9cbc9884-1fdb-45a8-9694-9340340d0436",
+  "qr_code_url": "https://pay.klarna.com/eu/hpp/payments/9cbc9884-1fdb-45a8-9694-9340340d0436/qr",
+  "expires_at": "2026-12-04T09:22:05.563Z"
+}

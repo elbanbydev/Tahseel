@@ -10,7 +10,7 @@ A small, honest Laravel package for payment gateways, wherever they are.
 
 New here? Start with the [quickstart](docs/quickstart.md).
 
-Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Nineteen drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks), **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks), **PayPal** (Orders v2 + `verify-webhook-signature`), **Stripe** (Checkout Sessions + the documented `Stripe-Signature` HMAC), **Paystack** (hosted checkout for Nigeria, Ghana, South Africa and Kenya + two documented webhook schemes) **Moyasar** (Saudi cards, mada, Apple/Samsung Pay and STC Pay over one API + shared-token webhooks) **Razorpay** (hosted Payment Links for India + HMAC-SHA-256 everything), **Mercado Pago** (Checkout Pro hosted pages for Latin America + manifest-signed notifications) and **Mollie** (hosted checkout for Europe - iDEAL, Bancontact, SEPA, Klarna, cards and more + deliberately unsigned webhooks verified by fetch) and **Adyen** (hosted Checkout sessions for global enterprise + HMAC-signed Standard webhooks) **Flutterwave** (hosted checkout across Africa + `verif-hash` webhooks re-checked through the API) and **PayTabs** (hosted payment pages across the Gulf + raw-body `Signature` callbacks). Another, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers, PayPal, Stripe, Paystack, Moyasar, Razorpay, Mercado Pago, Mollie, Adyen, Flutterwave and PayTabs are fixture-tested only, no live account has run them yet.
+Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Twenty drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks), **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks), **PayPal** (Orders v2 + `verify-webhook-signature`), **Stripe** (Checkout Sessions + the documented `Stripe-Signature` HMAC), **Paystack** (hosted checkout for Nigeria, Ghana, South Africa and Kenya + two documented webhook schemes) **Moyasar** (Saudi cards, mada, Apple/Samsung Pay and STC Pay over one API + shared-token webhooks) **Razorpay** (hosted Payment Links for India + HMAC-SHA-256 everything), **Mercado Pago** (Checkout Pro hosted pages for Latin America + manifest-signed notifications) and **Mollie** (hosted checkout for Europe - iDEAL, Bancontact, SEPA, Klarna, cards and more + deliberately unsigned webhooks verified by fetch) and **Adyen** (hosted Checkout sessions for global enterprise + HMAC-signed Standard webhooks) **Flutterwave** (hosted checkout across Africa + `verif-hash` webhooks re-checked through the API) and **PayTabs** (hosted payment pages across the Gulf + raw-body `Signature` callbacks) and **Klarna** (hosted payment pages for Europe and the US + one-time-token callbacks re-checked through the API, with the documented place-order step). Another, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers, PayPal, Stripe, Paystack, Moyasar, Razorpay, Mercado Pago, Mollie, Adyen, Flutterwave, PayTabs and Klarna are fixture-tested only, no live account has run them yet.
 
 > **Status: v0.3.0, EXPERIMENTAL pre-release. Do not take real money through it yet.**
 >
@@ -42,6 +42,7 @@ Tahseel gives you one clean API for starting a payment, verifying the gateway's 
 | **Adyen** | `Tahseel::gateway('adyen')` - hosted Checkout sessions | HMAC-SHA-256 of the documented colon-joined payload, keyed by the hex-decoded HMAC key, base64 in `additionalData.hmacSignature`; every item verified before any is parsed | refund async: acknowledged, pending until the `REFUND` webhook; amount required | none: Adyen settles status by webhook | Global enterprise; MINOR units; fixture-tested only, no live run yet |
 | **Flutterwave** | `Tahseel::gateway('flutterwave')` - hosted checkout link (`POST /v3/payments`) | no HMAC: the dashboard's secret hash comes back verbatim in `verif-hash`, compared in constant time, and then the documented `GET /v3/transactions/{id}/verify` decides the truth - a forged call cannot mark anything paid | refund, full (no amount) or partial, in MAJOR units; `completed` means initiated, only `completed-*` is finished | server-side `fetchPaymentStatus()` after the return | Nigeria, Ghana, Kenya, South Africa and more of Africa; MAJOR units; fixture-tested only, no live run yet |
 | **PayTabs** | `Tahseel::gateway('paytabs')` - hosted payment page (`POST /payment/request`) | hex HMAC-SHA-256 of the whole raw callback body under the profile's Server Key, in a `Signature` header, constant-time; the documented status set is closed, so an unknown code is refused rather than guessed | refund, amount required, addressed by the original `tran_ref`; `P` is a manual refund still pending | server-side `fetchPaymentStatus()` via `POST /payment/query` | Saudi Arabia, UAE, Egypt, Oman, Jordan, Kuwait, Qatar, Morocco, Iraq; MAJOR units; fixture-tested only, no live run yet |
+| **Klarna** | `Tahseel::gateway('klarna')` - payment session + hosted page (`POST /payments/v1/sessions`, then `POST /hpp/v1/sessions`) | no HMAC: the documented one-time token in the `status_update` URL is compared in constant time, then the session is re-read through the API, so a forged call can never mark anything paid | refund, amount required, addressed by Klarna's own order id; there is no full-refund default | `placeOrder()` after the customer authorises: an authorization is not money | Europe and the US; BNPL and pay-now; MINOR units; fixture-tested only, no live run yet |
 | **Manual** (Vodafone Cash, InstaPay) | `Tahseel::gateway('manual')` - a reference, a transfer to your wallet, a human decision | none: a human confirms in the panel | not applicable | not applicable | No merchant API to call; the panel stays closed until you name a Gate ability |
 | **Wallets, BNPL, Meeza, InstaPay** | through Paymob, Kashier or Geidea methods | - | - | - | None publishes a merchant API of its own; see [Wallets, BNPL, Meeza and InstaPay](#wallets-bnpl-meeza-and-instapay) |
 
@@ -291,6 +292,7 @@ $result->succeeded();   // true, false, or false while pending
 | Adyen | partial or full, MINOR-unit amount required; acknowledged, pending until the REFUND webhook | not implemented | the payment pspReference |
 | Flutterwave | full (no amount) or partial, MAJOR-unit amount; `completed` is pending disbursement, `completed-*` is done | not implemented | the transaction id (`data.id`); the refund's own id comes back for polling |
 | PayTabs | full or partial, MAJOR-unit amount required; only on an authorised sale or capture; `P` means a manual refund is pending | not implemented | the original `tran_ref`; the refund's own `tran_ref` comes back |
+| Klarna | full or partial, MINOR-unit amount required; synchronous against a captured order | not implemented | Klarna's own order id from `placeOrder()`, not your reference |
 
 The details that bite:
 
@@ -776,6 +778,37 @@ Four PayTabs details worth knowing:
 Payments and refunds carry PayTabs' own `tran_ref`; your reference rides along as the `cart_id`. Fixture-tested only, no live PayTabs account has run it yet.
 
 
+## Klarna
+
+Klarna is the eleventh international driver and the BNPL specialist: Sweden and the Nordics, most of Europe, the UK and the US. It is also the only driver where a completed payment page is not the end of the story. Klarna documents a third step, placing the order, and until that call the customer has authorised but nothing has been charged.
+
+```dotenv
+KLARNA_BASE_URL=https://api.playground.klarna.com    # https://api.klarna.com for live
+KLARNA_USERNAME=...                                   # Merchant portal -> Settings -> API credentials
+KLARNA_PASSWORD=...
+KLARNA_PURCHASE_COUNTRY=SE
+KLARNA_LOCALE=en-SE
+KLARNA_CURRENCY=SEK
+KLARNA_RETURN_URL=https://your-app.test/checkout/done
+KLARNA_CALLBACK_URL=https://your-app.test/tahseel/webhooks/klarna
+KLARNA_CALLBACK_TOKEN=...                             # a long random string you generate
+```
+
+```php
+$session = Tahseel::gateway('klarna')->createPayment($request);
+
+header('Location: '.$session->checkoutUrl);
+```
+
+Four Klarna details worth knowing:
+
+- **An authorization is not money.** `createPayment()` creates the payment session and the hosted page built on it, and returns the redirect. When the customer comes back on the `success` url, Klarna has put an `authorization_token` there, and you must call `placeOrder($token, $request)` within 60 minutes. That call creates the order you are paid against, and its `order_id` is the only handle a refund takes. `placeOrder()` returns an `OperationResult`: `REJECTED` fails, `PENDING` stays pending, anything else succeeds. There is no `fetchPaymentStatus()` and no webhook that replaces this step, so the driver says so rather than pretending a redirect is a sale.
+- **The callback is authenticated by a one-time token, not a signature.** Klarna posts `{event_id, session}` to your `status_update` url and documents no HMAC. The documented scheme is a one-time secret per session carried in that url: set `KLARNA_CALLBACK_TOKEN`, the driver appends it to the `status_update` url, compares it in constant time, then re-reads the session through the authenticated API. A post without the right token is refused before any API call, and a post with the right token still cannot invent a status, because the API read decides. The session carries no amount, so `WebhookEvent` reports `0`: compare amounts from `placeOrder()`, never from the callback.
+- **Minor units, and a market you name.** `9500` is 95.00 SEK. The session also carries `purchase_country` and `locale`, because Klarna prices the installments per market: set them to the market you actually sell into, not to the default.
+- **Refunds need an amount and Klarna's order id.** `refunded_amount` is required and must not exceed what was captured, and the order is addressed by the `order_id` that `placeOrder()` returned, not by your reference. The documented `Klarna-Idempotency-Key` header is sent, so a retried refund stays one refund.
+
+Payments and refunds carry Klarna's own ids; your reference rides along as `merchant_reference1`. Fixture-tested only, no Klarna account has run it yet.
+
 ## Manual payments: Vodafone Cash and InstaPay
 
 Vodafone Cash and InstaPay publish no merchant API, so the honest way to accept them is the way Egyptian shops already do it: the customer transfers to your wallet or InstaPay handle, quotes a reference, and you confirm the money arrived. Tahseel ships that as a driver named `manual`.
@@ -870,7 +903,7 @@ Being explicit, so nobody discovers it in production:
 - **No capture on Kashier.** Refund and void are wrapped; capture is not.
 - **No Fawry card or wallet payments.** Reference numbers only, for the reasons above.
 - **No Geidea voids or saved cards.** Refund is wrapped; Geidea documents a void only for pre-authorised, uncaptured payments and publishes no endpoint recipe for it, so it is not guessed.
-- **Four drivers.** PayTabs, Meeza, PaySky and the rest are not here yet.
+- **No Klarna capture or order reads.** Klarna's Order Management API also captures and reads orders; Tahseel wraps refunds only, and the place-order step is left to `placeOrder()`.
 - **Null handling in HMAC is a best guess.** Paymob does not document how it stringifies a `null` field. Tahseel treats `null` as an empty string, the PHP default. If a callback with a null signed field ever fails verification, capture the raw payload and check it against Paymob's HMAC troubleshooter.
 - **No automatic retries.** A timeout surfaces as a `GatewayException` that says the outcome is unknown. Retry a create-payment call with the same idempotency key; do not blind-retry a refund.
 
