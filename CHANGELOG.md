@@ -4,6 +4,14 @@ All notable changes to Tahseel are documented here. This project follows [Semant
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [0.4.0] - 2026-12-04
+
+Thirteen more gateways since 0.3.0, taking the package from fourteen drivers to twenty-seven (twenty-six gateways plus manual transfers), every one of them verified against its published documentation and fixture-tested. The package is still experimental: only Kashier and Paymob have ever run against a real provider account, and the README says so driver by driver.
+
+New in this release: Flutterwave, PayTabs, Klarna, Square, Xendit, Telr, Viva.com, PayU, Adyen, Mercado Pago, Mollie, Tabby and Tamara. The three gateway conventions that vary per provider - minor versus major units, refund-full semantics, and the webhook authentication scheme - are each handled the way that provider documents them rather than assumed, and every driver states in the README what it does not wrap.
+
 ### Added
 
 - **Tamara driver** (`Tahseel::gateway('tamara')`), the eighteenth international driver and the second buy-now-pay-later one, for Saudi Arabia, the UAE, Bahrain, Kuwait and Oman: hosted checkout session via `POST /checkout` with major-unit `{amount, currency}` objects, consumer, items, risk assessment and the three merchant redirect urls; notifications authenticated the way Tamara documents it - an HS256 JWT signed with the merchant's notification token, arriving both as `Authorization: Bearer` and as the `tamaraToken` query parameter, verified in the driver with a constant-time compare, an expiry check and a refusal of any other algorithm; the documented event set mapped and an unknown event refused; `approved` reported pending and `authorised` paid, with the documented `authorise()` call exposed as `authorise()`; refunds through `/payments/simplified-refund/{orderId}` requiring their amount; config + `TAMARA_*` env vars, and 16 fixture tests. Capture is not wrapped, and the README says why. Fixture-tested only, no live account has run it yet.
