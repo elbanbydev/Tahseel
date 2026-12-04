@@ -1,10 +1,30 @@
 # Changelog
 
-All notable changes to Tahseel are documented here. This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+All notable changes to Paykit (called Tahseel up to 0.4.0) are documented here. This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
 Nothing yet.
+
+## [0.5.0] - 2026-12-05
+
+**Tahseel is now Paykit.** Same code, same drivers, same behaviour; only the name changed. This is a breaking release for anyone who installed `elbanbydev/tahseel`, because every public name moved. Entries below this one keep the old names as they were written at the time.
+
+### Upgrading from Tahseel 0.4.x
+
+1. `composer remove elbanbydev/tahseel && composer require elbanbydev/paykit`. The old package is not updated any more.
+2. Replace the namespace: `Tahseel\` becomes `Paykit\` (`use Tahseel\...` statements, the `Tahseel` facade and alias, `TahseelManager`, `TahseelException`, `FakeTahseelManager`, `TahseelServiceProvider`).
+3. Config: publish `config/paykit.php` and move your values over from `config/tahseel.php`, then delete the old file. The config key is `paykit.*`, not `tahseel.*`.
+4. Env vars: every `TAHSEEL_*` variable is now `PAYKIT_*` (for example `PAYKIT_GATEWAY`, `PAYKIT_WEBHOOKS_PATH`, `PAYKIT_MANUAL_PANEL_LOCALE`). Gateway credential variables such as `PAYMOB_*` and `STRIPE_*` are unchanged. The old names are not read as a fallback.
+5. **Webhook URLs move** from `/tahseel/webhooks/{gateway}` to `/paykit/webhooks/{gateway}`. Either update the URL in each gateway dashboard, or keep the old URL by setting `PAYKIT_WEBHOOKS_PATH=tahseel/webhooks/{gateway}`. Do this before deploying or webhooks will return 404. The manual-transfer routes move the same way (`tahseel/manual` to `paykit/manual`, override with `PAYKIT_MANUAL_PROOF_PATH`), and so do the route names (`tahseel.*` to `paykit.*`) and the view namespace (`tahseel::` to `paykit::`).
+6. Artisan commands: `tahseel:check`, `tahseel:smoke`, `tahseel:manual:expire`, `tahseel:manual:prune-proofs` are now `paykit:*`. Update your scheduler entries.
+7. Database: run `php artisan migrate`. The manual-transfer tables `tahseel_manual_payments` and `tahseel_manual_events` are renamed in place to `paykit_manual_payments` and `paykit_manual_events` with their rows kept. Back up first.
+8. Cache: keys prefixed `tahseel:` (idempotency records, webhook replay markers) are not carried over. In-flight idempotency keys and replay protection restart empty; a webhook redelivered across the upgrade can be processed once more.
+9. Published views or translations under `resources/views/vendor/tahseel` need to move to `resources/views/vendor/paykit` (same for `lang/vendor`).
+
+### Changed
+
+- Package renamed from `elbanbydev/tahseel` to `elbanbydev/paykit`, repository renamed to `elbanbydev/paykit`, README, EN and AR docs, CI badge and issue templates updated. The Arabic docs no longer carry the Arabic product name.
 
 ## [0.4.0] - 2026-12-04
 

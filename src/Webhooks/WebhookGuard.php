@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Webhooks;
+namespace Paykit\Webhooks;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Cache\Repository;
-use Tahseel\Data\WebhookEvent;
+use Paykit\Data\WebhookEvent;
 use Throwable;
 
 /**
@@ -31,7 +31,7 @@ final readonly class WebhookGuard
             return false;
         }
 
-        return ! $this->store($config)->add('tahseel:webhook:'.$this->key($event), true, $this->ttl($config));
+        return ! $this->store($config)->add('paykit:webhook:'.$this->key($event), true, $this->ttl($config));
     }
 
     /**
@@ -54,7 +54,7 @@ final readonly class WebhookGuard
         }
 
         $store = $this->store($config);
-        $key = 'tahseel:webhook:last:'.$event->gateway.':'.$reference;
+        $key = 'paykit:webhook:last:'.$event->gateway.':'.$reference;
         $ttl = $this->ttl($config);
 
         $decide = function () use ($store, $key, $occurredAt, $ttl): bool {
@@ -144,7 +144,7 @@ final readonly class WebhookGuard
      */
     private function config(): array
     {
-        $config = config('tahseel.webhooks');
+        $config = config('paykit.webhooks');
 
         return is_array($config) ? $config : [];
     }

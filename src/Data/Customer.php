@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Data;
+namespace Paykit\Data;
 
-use Tahseel\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
 
 /**
  * The payer. Paymob requires billing data on every intention, so unused

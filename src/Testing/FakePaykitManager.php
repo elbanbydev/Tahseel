@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Testing;
+namespace Paykit\Testing;
 
 use Closure;
+use Paykit\Contracts\Gateway;
+use Paykit\Data\CaptureRequest;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Data\VoidRequest;
+use Paykit\PaykitManager;
 use PHPUnit\Framework\AssertionFailedError;
-use Tahseel\Contracts\Gateway;
-use Tahseel\Data\CaptureRequest;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Data\VoidRequest;
-use Tahseel\TahseelManager;
 
 /**
- * Swapped in by Tahseel::fake(). Every gateway name resolves to a FakeGateway
+ * Swapped in by Paykit::fake(). Every gateway name resolves to a FakeGateway
  * that records its calls, so a merchant's own test can assert "my checkout
  * asked Paymob for exactly this payment" without any credentials or network.
  */
-final class FakeTahseelManager extends TahseelManager
+final class FakePaykitManager extends PaykitManager
 {
     /** @var array<string, FakeGateway> */
     private array $fakes = [];

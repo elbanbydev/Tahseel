@@ -2,31 +2,31 @@
 
 declare(strict_types=1);
 
-use Tahseel\Contracts\Gateway;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\PaymentSession;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Paymob\PaymobGateway;
-use Tahseel\TahseelManager;
+use Paykit\Contracts\Gateway;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\PaymentSession;
+use Paykit\Data\WebhookEvent;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Paymob\PaymobGateway;
+use Paykit\PaykitManager;
 
 it('uses paymob as the default driver', function () {
-    expect(Tahseel::getDefaultDriver())->toBe('paymob')
-        ->and(config('tahseel.default'))->toBe('paymob');
+    expect(Paykit::getDefaultDriver())->toBe('paymob')
+        ->and(config('paykit.default'))->toBe('paymob');
 });
 
 it('resolves drivers through the container', function () {
-    expect(app('tahseel'))->toBeInstanceOf(TahseelManager::class)
-        ->and(app(TahseelManager::class))->toBeInstanceOf(TahseelManager::class)
-        ->and(Tahseel::gateway('paymob'))->toBeInstanceOf(PaymobGateway::class);
+    expect(app('paykit'))->toBeInstanceOf(PaykitManager::class)
+        ->and(app(PaykitManager::class))->toBeInstanceOf(PaykitManager::class)
+        ->and(Paykit::gateway('paymob'))->toBeInstanceOf(PaymobGateway::class);
 });
 
 it('names an unknown driver clearly', function () {
-    Tahseel::gateway('notagateway');
+    Paykit::gateway('notagateway');
 })->throws(InvalidArgumentException::class, 'Driver [notagateway] not supported.');
 
 it('lets an application register its own gateway', function () {
-    Tahseel::extend('fake', fn (): Gateway => new class implements Gateway
+    Paykit::extend('fake', fn (): Gateway => new class implements Gateway
     {
         public function name(): string
         {
@@ -44,5 +44,5 @@ it('lets an application register its own gateway', function () {
         }
     });
 
-    expect(Tahseel::gateway('fake')->name())->toBe('fake');
+    expect(Paykit::gateway('fake')->name())->toBe('fake');
 });

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Tahseel\Data\Money;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
+use Paykit\Data\Money;
+use Paykit\Exceptions\InvalidPaymentRequestException;
 
 it('keeps amounts in the smallest currency unit', function () {
     expect(Money::minor(25050, 'EGP')->toMinor())->toBe(25050)

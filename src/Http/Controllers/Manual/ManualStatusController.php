@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Http\Controllers\Manual;
+namespace Paykit\Http\Controllers\Manual;
 
 use Illuminate\Http\JsonResponse;
-use Tahseel\Exceptions\ManualPaymentNotFoundException;
-use Tahseel\Gateways\Manual\ManualPayments;
+use Paykit\Exceptions\ManualPaymentNotFoundException;
+use Paykit\Gateways\Manual\ManualPayments;
 
 /**
  * The customer's page can poll this to show "waiting", "under review", "paid".

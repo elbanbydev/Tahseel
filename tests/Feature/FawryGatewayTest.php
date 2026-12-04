@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\LineItem;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\UnsupportedOperationException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Fawry\FawryGateway;
-use Tahseel\Gateways\Fawry\FawrySignature;
+use Paykit\Data\Customer;
+use Paykit\Data\LineItem;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\UnsupportedOperationException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Fawry\FawryGateway;
+use Paykit\Gateways\Fawry\FawrySignature;
 
 const FAWRY_CHARGE_SIG = '11d31c7dc3417c806a4d8fd7fe4aaf3b19b77fdd28fa8c89f49c0afd32a73f2e';
 const FAWRY_NOTIFY_SIG = '35799c17b3a793f07272e6ac8e9663bbf55b991d8e52f482b80335d5502506fd';
@@ -38,8 +38,8 @@ function fawryRequest(): PaymentRequest
 }
 
 it('resolves the fawry driver by name', function () {
-    expect(Tahseel::gateway('fawry'))->toBeInstanceOf(FawryGateway::class)
-        ->and(Tahseel::gateway('fawry')->name())->toBe('fawry');
+    expect(Paykit::gateway('fawry'))->toBeInstanceOf(FawryGateway::class)
+        ->and(Paykit::gateway('fawry')->name())->toBe('fawry');
 });
 
 it('creates a reference number the customer pays with at any Fawry outlet', function () {
@@ -47,7 +47,7 @@ it('creates a reference number the customer pays with at any Fawry outlet', func
         'atfawry.fawrystaging.com/*' => Http::response($this->fixture('fawry/charge-reference.json'), 200),
     ]);
 
-    $session = Tahseel::gateway('fawry')->createPayment(fawryRequest());
+    $session = Paykit::gateway('fawry')->createPayment(fawryRequest());
 
     expect($session->gateway)->toBe('fawry')
         ->and($session->paymentReference)->toBe('9001234567')
@@ -67,7 +67,7 @@ it('creates a reference number the customer pays with at any Fawry outlet', func
             && $request['customerProfileId'] === '42'
             && $request['customerMobile'] === '01070645696'
             && $request['signature'] === FAWRY_CHARGE_SIG
-            && $request['orderWebHookUrl'] === 'https://example.test/tahseel/webhooks/fawry'
+            && $request['orderWebHookUrl'] === 'https://example.test/paykit/webhooks/fawry'
             && $request['chargeItems'] === [[
                 'itemId' => 'Pro plan',
                 'description' => 'Pro plan',
@@ -82,7 +82,7 @@ it('leaves the signature valid when there is no customer profile id', function (
         'atfawry.fawrystaging.com/*' => Http::response($this->fixture('fawry/charge-reference.json'), 200),
     ]);
 
-    Tahseel::gateway('fawry')->createPayment(new PaymentRequest(
+    Paykit::gateway('fawry')->createPayment(new PaymentRequest(
         reference: 'ORDER-1043',
         amount: Money::minor(1999, 'EGP'),
         customer: new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '01070645696'),
@@ -103,7 +103,7 @@ it('leaves the signature valid when there is no customer profile id', function (
 it('refuses a payment method it does not implement instead of guessing', function () {
     Http::fake();
 
-    expect(fn () => Tahseel::gateway('fawry')->createPayment(fawryRequest()->withMethod('card')))
+    expect(fn () => Paykit::gateway('fawry')->createPayment(fawryRequest()->withMethod('card')))
         ->toThrow(UnsupportedOperationException::class);
 
     Http::assertNothingSent();
@@ -115,7 +115,7 @@ it('turns a Fawry rejection into a GatewayException', function () {
     ]);
 
     try {
-        Tahseel::gateway('fawry')->createPayment(fawryRequest());
+        Paykit::gateway('fawry')->createPayment(fawryRequest());
         $this->fail('Expected a GatewayException.');
     } catch (GatewayException $exception) {
         expect($exception->statusCode)->toBe(400)
@@ -125,14 +125,14 @@ it('turns a Fawry rejection into a GatewayException', function () {
 });
 
 it('refuses to run without a Fawry secure key', function () {
-    config()->set('tahseel.drivers.fawry.secure_key', null);
+    config()->set('paykit.drivers.fawry.secure_key', null);
 
-    expect(fn () => Tahseel::gateway('fawry')->createPayment(fawryRequest()))
+    expect(fn () => Paykit::gateway('fawry')->createPayment(fawryRequest()))
         ->toThrow(ConfigurationException::class);
 });
 
 it('verifies a paid notification', function () {
-    $event = Tahseel::gateway('fawry')->verifyAndParseWebhook($this->fixture('fawry/notification-paid.json'));
+    $event = Paykit::gateway('fawry')->verifyAndParseWebhook($this->fixture('fawry/notification-paid.json'));
 
     expect($event->status)->toBe(PaymentStatus::Succeeded)
         ->and($event->reference)->toBe('ORDER-1042')
@@ -145,18 +145,18 @@ it('maps an expired notification to a failure', function () {
     $payload['orderStatus'] = 'EXPIRED';
     $payload['messageSignature'] = FawrySignature::notification($payload, '259af31fc2f74453b3a55739b21ae9ef');
 
-    expect(Tahseel::gateway('fawry')->verifyAndParseWebhook($payload)->status)->toBe(PaymentStatus::Failed);
+    expect(Paykit::gateway('fawry')->verifyAndParseWebhook($payload)->status)->toBe(PaymentStatus::Failed);
 });
 
 it('rejects a notification whose signature does not match', function () {
     $payload = $this->fixture('fawry/notification-paid.json');
     $payload['paymentAmount'] = 1.0;
 
-    Tahseel::gateway('fawry')->verifyAndParseWebhook($payload);
+    Paykit::gateway('fawry')->verifyAndParseWebhook($payload);
 })->throws(InvalidSignatureException::class);
 
 it('accepts a form-encoded Fawry notification through the endpoint', function () {
-    $this->post('/tahseel/webhooks/fawry', $this->fixture('fawry/notification-paid.json'))
+    $this->post('/paykit/webhooks/fawry', $this->fixture('fawry/notification-paid.json'))
         ->assertOk()
         ->assertJson(['status' => 'ok']);
 });
@@ -165,5 +165,5 @@ it('rejects an unsigned Fawry notification at the endpoint', function () {
     $payload = $this->fixture('fawry/notification-paid.json');
     unset($payload['messageSignature']);
 
-    $this->post('/tahseel/webhooks/fawry', $payload)->assertStatus(401);
+    $this->post('/paykit/webhooks/fawry', $payload)->assertStatus(401);
 });

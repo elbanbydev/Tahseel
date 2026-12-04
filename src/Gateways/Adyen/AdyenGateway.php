@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\Adyen;
+namespace Paykit\Gateways\Adyen;
 
-use Tahseel\Contracts\Gateway;
-use Tahseel\Contracts\IdempotencyStore;
-use Tahseel\Contracts\SupportsRefunds;
-use Tahseel\Data\Money;
-use Tahseel\Data\OperationResult;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\PaymentSession;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Idempotency\IdempotentCreation;
+use Paykit\Contracts\Gateway;
+use Paykit\Contracts\IdempotencyStore;
+use Paykit\Contracts\SupportsRefunds;
+use Paykit\Data\Money;
+use Paykit\Data\OperationResult;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\PaymentSession;
+use Paykit\Data\RefundRequest;
+use Paykit\Data\WebhookEvent;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Idempotency\IdempotentCreation;
 
 /**
  * Adyen driver: create a Checkout API session, redirect the shopper to
@@ -172,7 +172,7 @@ final class AdyenGateway implements Gateway, SupportsRefunds
         $key = $this->string('hmac_key');
 
         if ($key === null) {
-            throw ConfigurationException::missing(self::NAME, ['tahseel.drivers.adyen.hmac_key']);
+            throw ConfigurationException::missing(self::NAME, ['paykit.drivers.adyen.hmac_key']);
         }
 
         $binaryKey = hex2bin($key);
@@ -290,7 +290,7 @@ final class AdyenGateway implements Gateway, SupportsRefunds
     {
         // The documented Idempotency-Key: 64 chars max, a UUID
         // recommended; a deterministic key keeps a retried call single.
-        return substr('tahseel-'.$operation.'-'.md5($seed), 0, 64);
+        return substr('paykit-'.$operation.'-'.md5($seed), 0, 64);
     }
 
     /**
@@ -325,7 +325,7 @@ final class AdyenGateway implements Gateway, SupportsRefunds
 
         foreach ($required as $key) {
             if ($this->string($key) === null) {
-                $missing[] = 'tahseel.drivers.adyen.'.$key;
+                $missing[] = 'paykit.drivers.adyen.'.$key;
             }
         }
 

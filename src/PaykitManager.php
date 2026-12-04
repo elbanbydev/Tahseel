@@ -2,60 +2,60 @@
 
 declare(strict_types=1);
 
-namespace Tahseel;
+namespace Paykit;
 
 use Illuminate\Support\Manager;
-use Tahseel\Contracts\Gateway;
-use Tahseel\Contracts\IdempotencyStore;
-use Tahseel\Contracts\SupportsCapture;
-use Tahseel\Contracts\SupportsRefunds;
-use Tahseel\Contracts\SupportsVoids;
-use Tahseel\Data\CaptureRequest;
-use Tahseel\Data\OperationResult;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\PaymentSession;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Data\VoidRequest;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Exceptions\UnsupportedOperationException;
-use Tahseel\Gateways\Adyen\AdyenGateway;
-use Tahseel\Gateways\CheckoutCom\CheckoutComGateway;
-use Tahseel\Gateways\Fawry\FawryGateway;
-use Tahseel\Gateways\Flutterwave\FlutterwaveGateway;
-use Tahseel\Gateways\Geidea\GeideaGateway;
-use Tahseel\Gateways\HyperPay\HyperPayGateway;
-use Tahseel\Gateways\Kashier\KashierGateway;
-use Tahseel\Gateways\Klarna\KlarnaGateway;
-use Tahseel\Gateways\Manual\ManualGateway;
-use Tahseel\Gateways\Manual\ManualPayments;
-use Tahseel\Gateways\MercadoPago\MercadoPagoGateway;
-use Tahseel\Gateways\Mollie\MollieGateway;
-use Tahseel\Gateways\Moyasar\MoyasarGateway;
-use Tahseel\Gateways\MyFatoorah\MyFatoorahGateway;
-use Tahseel\Gateways\Paymob\PaymobGateway;
-use Tahseel\Gateways\PayPal\PayPalGateway;
-use Tahseel\Gateways\Paystack\PaystackGateway;
-use Tahseel\Gateways\PayTabs\PayTabsGateway;
-use Tahseel\Gateways\PayU\PayUGateway;
-use Tahseel\Gateways\Razorpay\RazorpayGateway;
-use Tahseel\Gateways\Square\SquareGateway;
-use Tahseel\Gateways\Stripe\StripeGateway;
-use Tahseel\Gateways\Tabby\TabbyGateway;
-use Tahseel\Gateways\Tamara\TamaraGateway;
-use Tahseel\Gateways\Tap\TapGateway;
-use Tahseel\Gateways\Telr\TelrGateway;
-use Tahseel\Gateways\Viva\VivaGateway;
-use Tahseel\Gateways\Xendit\XenditGateway;
+use Paykit\Contracts\Gateway;
+use Paykit\Contracts\IdempotencyStore;
+use Paykit\Contracts\SupportsCapture;
+use Paykit\Contracts\SupportsRefunds;
+use Paykit\Contracts\SupportsVoids;
+use Paykit\Data\CaptureRequest;
+use Paykit\Data\OperationResult;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\PaymentSession;
+use Paykit\Data\RefundRequest;
+use Paykit\Data\VoidRequest;
+use Paykit\Data\WebhookEvent;
+use Paykit\Exceptions\UnsupportedOperationException;
+use Paykit\Gateways\Adyen\AdyenGateway;
+use Paykit\Gateways\CheckoutCom\CheckoutComGateway;
+use Paykit\Gateways\Fawry\FawryGateway;
+use Paykit\Gateways\Flutterwave\FlutterwaveGateway;
+use Paykit\Gateways\Geidea\GeideaGateway;
+use Paykit\Gateways\HyperPay\HyperPayGateway;
+use Paykit\Gateways\Kashier\KashierGateway;
+use Paykit\Gateways\Klarna\KlarnaGateway;
+use Paykit\Gateways\Manual\ManualGateway;
+use Paykit\Gateways\Manual\ManualPayments;
+use Paykit\Gateways\MercadoPago\MercadoPagoGateway;
+use Paykit\Gateways\Mollie\MollieGateway;
+use Paykit\Gateways\Moyasar\MoyasarGateway;
+use Paykit\Gateways\MyFatoorah\MyFatoorahGateway;
+use Paykit\Gateways\Paymob\PaymobGateway;
+use Paykit\Gateways\PayPal\PayPalGateway;
+use Paykit\Gateways\Paystack\PaystackGateway;
+use Paykit\Gateways\PayTabs\PayTabsGateway;
+use Paykit\Gateways\PayU\PayUGateway;
+use Paykit\Gateways\Razorpay\RazorpayGateway;
+use Paykit\Gateways\Square\SquareGateway;
+use Paykit\Gateways\Stripe\StripeGateway;
+use Paykit\Gateways\Tabby\TabbyGateway;
+use Paykit\Gateways\Tamara\TamaraGateway;
+use Paykit\Gateways\Tap\TapGateway;
+use Paykit\Gateways\Telr\TelrGateway;
+use Paykit\Gateways\Viva\VivaGateway;
+use Paykit\Gateways\Xendit\XenditGateway;
 
 /**
  * Resolves configured gateways. Laravel's Manager gives us `extend()` so an
  * application can register its own driver without touching this package.
  */
-class TahseelManager extends Manager
+class PaykitManager extends Manager
 {
     public function getDefaultDriver(): string
     {
-        return (string) $this->config->get('tahseel.default', PaymobGateway::NAME);
+        return (string) $this->config->get('paykit.default', PaymobGateway::NAME);
     }
 
     public function gateway(?string $name = null): Gateway
@@ -125,7 +125,7 @@ class TahseelManager extends Manager
      */
     public function configuration(string $name): array
     {
-        $config = $this->config->get('tahseel.drivers.'.$name, []);
+        $config = $this->config->get('paykit.drivers.'.$name, []);
 
         return is_array($config) ? $config : [];
     }

@@ -1,7 +1,7 @@
-# Tahseel (تحصيل)
+# Paykit
 
-[![CI](https://github.com/elbanbydev/Tahseel/actions/workflows/ci.yml/badge.svg)](https://github.com/elbanbydev/Tahseel/actions/workflows/ci.yml)
-[![Packagist](https://img.shields.io/packagist/v/elbanbydev/tahseel)](https://packagist.org/packages/elbanbydev/tahseel)
+[![CI](https://github.com/elbanbydev/paykit/actions/workflows/ci.yml/badge.svg)](https://github.com/elbanbydev/paykit/actions/workflows/ci.yml)
+[![Packagist](https://img.shields.io/packagist/v/elbanbydev/paykit)](https://packagist.org/packages/elbanbydev/paykit)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
 
 A small, honest Laravel package for payment gateways, wherever they are.
@@ -10,7 +10,7 @@ A small, honest Laravel package for payment gateways, wherever they are.
 
 New here? Start with the [quickstart](docs/quickstart.md).
 
-Tahseel gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Twenty-seven drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks), **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks), **PayPal** (Orders v2 + `verify-webhook-signature`), **Stripe** (Checkout Sessions + the documented `Stripe-Signature` HMAC), **Paystack** (hosted checkout for Nigeria, Ghana, South Africa and Kenya + two documented webhook schemes) **Moyasar** (Saudi cards, mada, Apple/Samsung Pay and STC Pay over one API + shared-token webhooks) **Razorpay** (hosted Payment Links for India + HMAC-SHA-256 everything), **Mercado Pago** (Checkout Pro hosted pages for Latin America + manifest-signed notifications) and **Mollie** (hosted checkout for Europe - iDEAL, Bancontact, SEPA, Klarna, cards and more + deliberately unsigned webhooks verified by fetch) and **Adyen** (hosted Checkout sessions for global enterprise + HMAC-signed Standard webhooks) **Flutterwave** (hosted checkout across Africa + `verif-hash` webhooks re-checked through the API) and **PayTabs** (hosted payment pages across the Gulf + raw-body `Signature` callbacks) **Klarna** (hosted payment pages for Europe and the US + one-time-token callbacks re-checked through the API, with the documented place-order step) **Square** (hosted payment links + notifications signed over the notification URL and raw body) **Xendit** (hosted Payment Sessions across South-East Asia + `x-callback-token` webhooks) **Telr** (hosted payment pages across the Gulf + SHA1-signed transaction advice) **Viva.com** (Smart Checkout across Europe + HMAC-signed webhooks) **PayU** (the European PayU platform + MD5-signed notifications) **Tabby** (BNPL checkout across the UAE and Saudi Arabia + capture, refunds and header-authenticated webhooks) and **Tamara** (BNPL across Saudi Arabia and the Gulf + JWT-authenticated notifications, with the documented authorise step). Another, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers, PayPal, Stripe, Paystack, Moyasar, Razorpay, Mercado Pago, Mollie, Adyen, Flutterwave, PayTabs, Klarna, Square, Xendit, Telr, Viva.com, PayU, Tabby and Tamara are fixture-tested only, no live account has run them yet.
+Paykit gives you one clean API for starting a payment, verifying the gateway's callback, and getting a normalised result. Twenty-seven drivers so far: **Paymob** (Intention API + Unified Checkout), **Kashier** (v3 payment sessions), **Fawry** (pay-at-outlet reference numbers), **Geidea** (checkout sessions on the hosted page), **MyFatoorah** (invoice payment links + signed webhook v2), **Tap** (hosted charges + `hashstring` webhooks), **HyperPay** (COPYandPAY widget + AES-256-GCM encrypted webhooks), **Checkout.com** (Hosted Payments Page + `Cko-Signature` webhooks), **PayPal** (Orders v2 + `verify-webhook-signature`), **Stripe** (Checkout Sessions + the documented `Stripe-Signature` HMAC), **Paystack** (hosted checkout for Nigeria, Ghana, South Africa and Kenya + two documented webhook schemes) **Moyasar** (Saudi cards, mada, Apple/Samsung Pay and STC Pay over one API + shared-token webhooks) **Razorpay** (hosted Payment Links for India + HMAC-SHA-256 everything), **Mercado Pago** (Checkout Pro hosted pages for Latin America + manifest-signed notifications) and **Mollie** (hosted checkout for Europe - iDEAL, Bancontact, SEPA, Klarna, cards and more + deliberately unsigned webhooks verified by fetch) and **Adyen** (hosted Checkout sessions for global enterprise + HMAC-signed Standard webhooks) **Flutterwave** (hosted checkout across Africa + `verif-hash` webhooks re-checked through the API) and **PayTabs** (hosted payment pages across the Gulf + raw-body `Signature` callbacks) **Klarna** (hosted payment pages for Europe and the US + one-time-token callbacks re-checked through the API, with the documented place-order step) **Square** (hosted payment links + notifications signed over the notification URL and raw body) **Xendit** (hosted Payment Sessions across South-East Asia + `x-callback-token` webhooks) **Telr** (hosted payment pages across the Gulf + SHA1-signed transaction advice) **Viva.com** (Smart Checkout across Europe + HMAC-signed webhooks) **PayU** (the European PayU platform + MD5-signed notifications) **Tabby** (BNPL checkout across the UAE and Saudi Arabia + capture, refunds and header-authenticated webhooks) and **Tamara** (BNPL across Saudi Arabia and the Gulf + JWT-authenticated notifications, with the documented authorise step). Another, **manual**, covers what no wallet publishes an API for: a transfer to your Vodafone Cash number or InstaPay handle, confirmed by a human in a small approval panel. The Gulf drivers, PayPal, Stripe, Paystack, Moyasar, Razorpay, Mercado Pago, Mollie, Adyen, Flutterwave, PayTabs, Klarna, Square, Xendit, Telr, Viva.com, PayU, Tabby and Tamara are fixture-tested only, no live account has run them yet.
 
 > **Status: v0.4.0, experimental. Do not take real money through it yet.**
 >
@@ -24,38 +24,42 @@ Tahseel gives you one clean API for starting a payment, verifying the gateway's 
 
 | Gateway | Start a payment | Webhook verification | Refund / void | Capture | Notes |
 | --- | --- | --- | --- | --- | --- |
-| **Paymob** | `Tahseel::gateway('paymob')` - Intention API, Unified Checkout | HMAC-SHA512 over Paymob's 20 signed fields | refund and void | card authorizations | Card, wallet and any other method you enable as an integration ID |
-| **Kashier** | `Tahseel::gateway('kashier')` - v3 payment sessions | HMAC-SHA256 in `x-kashier-signature` | refund and void | not documented | Hosted page; card and wallet |
-| **Fawry** | `Tahseel::gateway('fawry')` - charge API, pay-at-outlet reference number | SHA-256 `messageSignature`, Notification V2 | refund; void cancels an unpaid order | not documented | Reference numbers only; card and wallet are not implemented |
-| **Geidea** | `Tahseel::gateway('geidea')` - create session + hosted checkout | HMAC-SHA256 over the returned `order` | refund only | not documented | Hosted page; the methods your Geidea account enables |
-| **MyFatoorah** | `Tahseel::gateway('myfatoorah')` - SendPayment invoice links | HMAC-SHA256 (base64) in `myfatoorah-signature`, webhook v2 | refund request, completed by MyFatoorah's finance team | not documented | Kuwait, Saudi Arabia and the Gulf; fixture-tested only, no live run yet |
-| **Tap** | `Tahseel::gateway('tap')` - Charges API, hosted page (`src_all`) | HMAC-SHA256 (hex) in `hashstring`, amount formatted to the currency's ISO scale | refund, amount required | not documented | Saudi Arabia, Kuwait, UAE and the Gulf; fixture-tested only, no live run yet |
-| **HyperPay** | `Tahseel::gateway('hyperpay')` - server-to-server checkout + payment widget | AES-256-GCM encrypted body; the GCM tag is the signature | refund, amount required | not documented | Saudi Arabia and the Gulf; mada, cards; fixture-tested only, no live run yet |
-| **Checkout.com** | `Tahseel::gateway('checkoutcom')` - Hosted Payments Page | HMAC-SHA256 (hex) over the raw body in `Cko-Signature` | refund accepted async (202), completed by the `payment_refunded` webhook | not documented | MENA and worldwide; fixture-tested only, no live run yet |
-| **PayPal** | `Tahseel::gateway('paypal')` - Orders v2, approve-link redirect | PayPal's own `verify-webhook-signature` endpoint decides | refund, full or partial, addressed by the capture id | required second call after approval, full amount only | International; no EGP support; fixture-tested only, no live run yet |
-| **Stripe** | `Tahseel::gateway('stripe')` - hosted Checkout Sessions | HMAC-SHA256 of `{t}.{raw body}` in `Stripe-Signature`, constant-time, 5-minute replay tolerance | refund, full or partial, addressed by the payment intent id | not implemented | International; no merchant accounts in Egypt or most of the Gulf; fixture-tested only, no live run yet |
-| **Paystack** | `Tahseel::gateway('paystack')` - hosted checkout page | two documented schemes: `Paystack-Signature` (HMAC-SHA-512 of `{t}.{raw body}`, `whsec_` secret, 300s replay tolerance) and legacy `x-paystack-signature` (HMAC-SHA-512 of the raw body under the secret key) | refund queued async, pending until the `refund.processed` webhook | server-side `verifyTransactionStatus()` after the redirect | Nigeria, Ghana, South Africa, Kenya; NGN/GHS/ZAR/KES/USD; fixture-tested only, no live run yet |
-| **Moyasar** | `Tahseel::gateway('moyasar')` - API payment + 3DS challenge redirect | no signature: the webhook echoes the shared secret token you registered, compared in constant time | refund synchronous, the response already says `refunded` | server-side `fetchPaymentStatus()` after the callback | Saudi Arabia / Gulf; SAR-first, mada + cards + STC Pay + SADAD; fixture-tested only, no live run yet |
-| **Razorpay** | `Tahseel::gateway('razorpay')` - hosted Payment Links | HMAC-SHA-256 of the raw body in `X-Razorpay-Signature` (webhook secret), constant-time; the browser callback has its own documented signature, `verifyCallbackSignature()` | refund pending until `refund.processed`; documented `X-Refund-Idempotency` header sent | server-side `fetchPaymentStatus()` after the callback | India (+ Malaysia/Singapore/US on the API); INR-first; fixture-tested only, no live run yet |
-| **Mercado Pago** | `Tahseel::gateway('mercadopago')` - Checkout Pro hosted pages | HMAC-SHA-256 of the documented manifest `id:{data.id};request-id:{x-request-id};ts:{ts};` in `x-signature`, constant-time, 300s tolerance; the notification is a signal, the driver fetches the payment for the truth | refund, full (empty body) or partial, in MAJOR units; documented `X-Idempotency-Key` sent | server-side `fetchPaymentStatus()` after the return | Latin America (AR/BR/MX/CL/CO/PE/UY); fixture-tested only, no live run yet |
-| **Mollie** | `Tahseel::gateway('mollie')` - hosted checkout page | deliberately unsigned: the webhook carries only the payment id, and the documented security model is the authenticated fetch that follows - a fake call can never mark anything paid | refund, full or partial; the amount object is required on every refund | server-side `fetchPaymentStatus()` after the return | Europe; EUR-first, iDEAL/Bancontact/SEPA/Klarna/cards and more; fixture-tested only, no live run yet |
-| **Adyen** | `Tahseel::gateway('adyen')` - hosted Checkout sessions | HMAC-SHA-256 of the documented colon-joined payload, keyed by the hex-decoded HMAC key, base64 in `additionalData.hmacSignature`; every item verified before any is parsed | refund async: acknowledged, pending until the `REFUND` webhook; amount required | none: Adyen settles status by webhook | Global enterprise; MINOR units; fixture-tested only, no live run yet |
-| **Flutterwave** | `Tahseel::gateway('flutterwave')` - hosted checkout link (`POST /v3/payments`) | no HMAC: the dashboard's secret hash comes back verbatim in `verif-hash`, compared in constant time, and then the documented `GET /v3/transactions/{id}/verify` decides the truth - a forged call cannot mark anything paid | refund, full (no amount) or partial, in MAJOR units; `completed` means initiated, only `completed-*` is finished | server-side `fetchPaymentStatus()` after the return | Nigeria, Ghana, Kenya, South Africa and more of Africa; MAJOR units; fixture-tested only, no live run yet |
-| **PayTabs** | `Tahseel::gateway('paytabs')` - hosted payment page (`POST /payment/request`) | hex HMAC-SHA-256 of the whole raw callback body under the profile's Server Key, in a `Signature` header, constant-time; the documented status set is closed, so an unknown code is refused rather than guessed | refund, amount required, addressed by the original `tran_ref`; `P` is a manual refund still pending | server-side `fetchPaymentStatus()` via `POST /payment/query` | Saudi Arabia, UAE, Egypt, Oman, Jordan, Kuwait, Qatar, Morocco, Iraq; MAJOR units; fixture-tested only, no live run yet |
-| **Klarna** | `Tahseel::gateway('klarna')` - payment session + hosted page (`POST /payments/v1/sessions`, then `POST /hpp/v1/sessions`) | no HMAC: the documented one-time token in the `status_update` URL is compared in constant time, then the session is re-read through the API, so a forged call can never mark anything paid | refund, amount required, addressed by Klarna's own order id; there is no full-refund default | `placeOrder()` after the customer authorises: an authorization is not money | Europe and the US; BNPL and pay-now; MINOR units; fixture-tested only, no live run yet |
-| **Square** | `Tahseel::gateway('square')` - Square-hosted payment link (`POST /v2/online-checkout/payment-links`) | HMAC-SHA-256, base64, of the notification URL followed by the raw body, keyed by the subscription's signature key, in `x-square-hmacsha256-signature`, constant-time; the notification is the signal, the authenticated payment read is the truth | refund, amount required, addressed by the Square payment id; `PENDING` until Square approves it | server-side `fetchPaymentStatus()`; an `APPROVED` payment is authorised, not captured, and comes through pending | US, Canada, UK, Ireland, Australia, Japan, France, Spain; MINOR units; fixture-tested only, no live run yet |
-| **Xendit** | `Tahseel::gateway('xendit')` - Payment Session in `PAYMENT_LINK` mode (`POST /sessions`) | no HMAC: the dashboard's callback token comes back verbatim in `x-callback-token`, compared in constant time, and the documented session status set is closed, so an unknown status is refused rather than guessed | refund, amount required, addressed by Xendit's `payment_id`; `PENDING` until the refund webhook settles it | none: the callback token is the documented authentication | Indonesia, the Philippines, Malaysia, Thailand, Vietnam, Singapore; smallest-unit amounts; fixture-tested only, no live run yet |
-| **Telr** | `Tahseel::gateway('telr')` - hosted payment page (`POST /gateway/order.json`, method `create`) | SHA1 of the secret key followed by the documented transaction fields, colon-joined, in `tran_check`, constant-time; percent-encoded values decoded first, a missing field contributing an empty value, exactly as the docs say | not wrapped: Telr documents refunds on a different product surface, so the driver does not claim them | server-side `fetchPaymentStatus()` through the documented `check` method | UAE, Saudi Arabia and the wider Gulf; MAJOR-unit decimal strings; `H` (authorised, on hold) is pending, not paid; fixture-tested only, no live run yet |
-| **Viva.com** | `Tahseel::gateway('viva')` - Smart Checkout payment order (`POST /checkout/v2/orders`) | hex HMAC-SHA-256 of the raw body in `Viva-Signature-256`, with the documented SHA-1 `Viva-Signature` as a fallback, constant-time; the event id and the transaction's own `StatusId` have to agree or the notification is refused | not wrapped: Viva documents refunds on a separate product surface, so the driver does not claim them | none: Viva's docs say to confirm with `OrderCode` plus `TransactionId`, `StatusId` and `Amount`, which the driver checks | Europe (Viva.com is a Greek acquirer with a wide European footprint); MINOR units; `F` is finished, `A`/`C` are pending, `R` is refunded; fixture-tested only, no live run yet |
-| **PayU** | `Tahseel::gateway('payu')` - PayU Global order + redirect (`POST /api/v2_1/orders`) | MD5 of the raw body concatenated with the POS's second key, in `OpenPayu-Signature`, constant-time; an algorithm the driver has not been grounded in is refused rather than approximated | full (no amount) or partial, lowest-currency-unit amount, addressed by PayU's order id; anything PayU does not spell out stays pending | none: the signed notification is the state | Europe (PayU Global, secure.payu.com - not PayU India); lowest-unit amounts as strings; PENDING and WAITING_FOR_CONFIRMATION are pending, only COMPLETED is paid; fixture-tested only, no live run yet |
-| **Tabby** | `Tahseel::gateway('tabby')` - hosted checkout session (`POST /api/v2/checkout`) | Tabby has no body signature: you register a custom header with your own secret and the driver compares it in constant time, as Tabby's docs prescribe | full or partial, amount required (Tabby has no amount-less full refund), addressed by Tabby's payment id | `POST /api/v2/payments/{id}/captures`; only a captured payment is `CLOSED` and settles | UAE and Saudi Arabia (region-pinned base URL: api.tabby.ai / api.tabby.sa); DECIMAL string amounts in AED or SAR; `AUTHORIZED` is pending, only `CLOSED` is paid; fixture-tested only, no live run yet |
-| **Tamara** | `Tahseel::gateway('tamara')` - hosted checkout session (`POST /checkout`) | an HS256 JWT signed with your notification token, arriving both as `Authorization: Bearer` and as the `tamaraToken` query parameter; the driver verifies the signature itself, checks the expiry, and refuses any algorithm other than HS256 | full or partial, amount required, addressed by Tamara's `order_id` | not wrapped: Tamara's capture is a documented call that wants the order's items back, so `authorise()` is the step this driver implements | Saudi Arabia, UAE, Bahrain, Kuwait, Oman; MAJOR-unit amounts in `{amount, currency}`; `approved` is pending and `authorised` is paid; `authorise()` is the documented step after the approved notification; fixture-tested only, no live run yet |
-| **Manual** (Vodafone Cash, InstaPay) | `Tahseel::gateway('manual')` - a reference, a transfer to your wallet, a human decision | none: a human confirms in the panel | not applicable | not applicable | No merchant API to call; the panel stays closed until you name a Gate ability |
+| **Paymob** | `Paykit::gateway('paymob')` - Intention API, Unified Checkout | HMAC-SHA512 over Paymob's 20 signed fields | refund and void | card authorizations | Card, wallet and any other method you enable as an integration ID |
+| **Kashier** | `Paykit::gateway('kashier')` - v3 payment sessions | HMAC-SHA256 in `x-kashier-signature` | refund and void | not documented | Hosted page; card and wallet |
+| **Fawry** | `Paykit::gateway('fawry')` - charge API, pay-at-outlet reference number | SHA-256 `messageSignature`, Notification V2 | refund; void cancels an unpaid order | not documented | Reference numbers only; card and wallet are not implemented |
+| **Geidea** | `Paykit::gateway('geidea')` - create session + hosted checkout | HMAC-SHA256 over the returned `order` | refund only | not documented | Hosted page; the methods your Geidea account enables |
+| **MyFatoorah** | `Paykit::gateway('myfatoorah')` - SendPayment invoice links | HMAC-SHA256 (base64) in `myfatoorah-signature`, webhook v2 | refund request, completed by MyFatoorah's finance team | not documented | Kuwait, Saudi Arabia and the Gulf; fixture-tested only, no live run yet |
+| **Tap** | `Paykit::gateway('tap')` - Charges API, hosted page (`src_all`) | HMAC-SHA256 (hex) in `hashstring`, amount formatted to the currency's ISO scale | refund, amount required | not documented | Saudi Arabia, Kuwait, UAE and the Gulf; fixture-tested only, no live run yet |
+| **HyperPay** | `Paykit::gateway('hyperpay')` - server-to-server checkout + payment widget | AES-256-GCM encrypted body; the GCM tag is the signature | refund, amount required | not documented | Saudi Arabia and the Gulf; mada, cards; fixture-tested only, no live run yet |
+| **Checkout.com** | `Paykit::gateway('checkoutcom')` - Hosted Payments Page | HMAC-SHA256 (hex) over the raw body in `Cko-Signature` | refund accepted async (202), completed by the `payment_refunded` webhook | not documented | MENA and worldwide; fixture-tested only, no live run yet |
+| **PayPal** | `Paykit::gateway('paypal')` - Orders v2, approve-link redirect | PayPal's own `verify-webhook-signature` endpoint decides | refund, full or partial, addressed by the capture id | required second call after approval, full amount only | International; no EGP support; fixture-tested only, no live run yet |
+| **Stripe** | `Paykit::gateway('stripe')` - hosted Checkout Sessions | HMAC-SHA256 of `{t}.{raw body}` in `Stripe-Signature`, constant-time, 5-minute replay tolerance | refund, full or partial, addressed by the payment intent id | not implemented | International; no merchant accounts in Egypt or most of the Gulf; fixture-tested only, no live run yet |
+| **Paystack** | `Paykit::gateway('paystack')` - hosted checkout page | two documented schemes: `Paystack-Signature` (HMAC-SHA-512 of `{t}.{raw body}`, `whsec_` secret, 300s replay tolerance) and legacy `x-paystack-signature` (HMAC-SHA-512 of the raw body under the secret key) | refund queued async, pending until the `refund.processed` webhook | server-side `verifyTransactionStatus()` after the redirect | Nigeria, Ghana, South Africa, Kenya; NGN/GHS/ZAR/KES/USD; fixture-tested only, no live run yet |
+| **Moyasar** | `Paykit::gateway('moyasar')` - API payment + 3DS challenge redirect | no signature: the webhook echoes the shared secret token you registered, compared in constant time | refund synchronous, the response already says `refunded` | server-side `fetchPaymentStatus()` after the callback | Saudi Arabia / Gulf; SAR-first, mada + cards + STC Pay + SADAD; fixture-tested only, no live run yet |
+| **Razorpay** | `Paykit::gateway('razorpay')` - hosted Payment Links | HMAC-SHA-256 of the raw body in `X-Razorpay-Signature` (webhook secret), constant-time; the browser callback has its own documented signature, `verifyCallbackSignature()` | refund pending until `refund.processed`; documented `X-Refund-Idempotency` header sent | server-side `fetchPaymentStatus()` after the callback | India (+ Malaysia/Singapore/US on the API); INR-first; fixture-tested only, no live run yet |
+| **Mercado Pago** | `Paykit::gateway('mercadopago')` - Checkout Pro hosted pages | HMAC-SHA-256 of the documented manifest `id:{data.id};request-id:{x-request-id};ts:{ts};` in `x-signature`, constant-time, 300s tolerance; the notification is a signal, the driver fetches the payment for the truth | refund, full (empty body) or partial, in MAJOR units; documented `X-Idempotency-Key` sent | server-side `fetchPaymentStatus()` after the return | Latin America (AR/BR/MX/CL/CO/PE/UY); fixture-tested only, no live run yet |
+| **Mollie** | `Paykit::gateway('mollie')` - hosted checkout page | deliberately unsigned: the webhook carries only the payment id, and the documented security model is the authenticated fetch that follows - a fake call can never mark anything paid | refund, full or partial; the amount object is required on every refund | server-side `fetchPaymentStatus()` after the return | Europe; EUR-first, iDEAL/Bancontact/SEPA/Klarna/cards and more; fixture-tested only, no live run yet |
+| **Adyen** | `Paykit::gateway('adyen')` - hosted Checkout sessions | HMAC-SHA-256 of the documented colon-joined payload, keyed by the hex-decoded HMAC key, base64 in `additionalData.hmacSignature`; every item verified before any is parsed | refund async: acknowledged, pending until the `REFUND` webhook; amount required | none: Adyen settles status by webhook | Global enterprise; MINOR units; fixture-tested only, no live run yet |
+| **Flutterwave** | `Paykit::gateway('flutterwave')` - hosted checkout link (`POST /v3/payments`) | no HMAC: the dashboard's secret hash comes back verbatim in `verif-hash`, compared in constant time, and then the documented `GET /v3/transactions/{id}/verify` decides the truth - a forged call cannot mark anything paid | refund, full (no amount) or partial, in MAJOR units; `completed` means initiated, only `completed-*` is finished | server-side `fetchPaymentStatus()` after the return | Nigeria, Ghana, Kenya, South Africa and more of Africa; MAJOR units; fixture-tested only, no live run yet |
+| **PayTabs** | `Paykit::gateway('paytabs')` - hosted payment page (`POST /payment/request`) | hex HMAC-SHA-256 of the whole raw callback body under the profile's Server Key, in a `Signature` header, constant-time; the documented status set is closed, so an unknown code is refused rather than guessed | refund, amount required, addressed by the original `tran_ref`; `P` is a manual refund still pending | server-side `fetchPaymentStatus()` via `POST /payment/query` | Saudi Arabia, UAE, Egypt, Oman, Jordan, Kuwait, Qatar, Morocco, Iraq; MAJOR units; fixture-tested only, no live run yet |
+| **Klarna** | `Paykit::gateway('klarna')` - payment session + hosted page (`POST /payments/v1/sessions`, then `POST /hpp/v1/sessions`) | no HMAC: the documented one-time token in the `status_update` URL is compared in constant time, then the session is re-read through the API, so a forged call can never mark anything paid | refund, amount required, addressed by Klarna's own order id; there is no full-refund default | `placeOrder()` after the customer authorises: an authorization is not money | Europe and the US; BNPL and pay-now; MINOR units; fixture-tested only, no live run yet |
+| **Square** | `Paykit::gateway('square')` - Square-hosted payment link (`POST /v2/online-checkout/payment-links`) | HMAC-SHA-256, base64, of the notification URL followed by the raw body, keyed by the subscription's signature key, in `x-square-hmacsha256-signature`, constant-time; the notification is the signal, the authenticated payment read is the truth | refund, amount required, addressed by the Square payment id; `PENDING` until Square approves it | server-side `fetchPaymentStatus()`; an `APPROVED` payment is authorised, not captured, and comes through pending | US, Canada, UK, Ireland, Australia, Japan, France, Spain; MINOR units; fixture-tested only, no live run yet |
+| **Xendit** | `Paykit::gateway('xendit')` - Payment Session in `PAYMENT_LINK` mode (`POST /sessions`) | no HMAC: the dashboard's callback token comes back verbatim in `x-callback-token`, compared in constant time, and the documented session status set is closed, so an unknown status is refused rather than guessed | refund, amount required, addressed by Xendit's `payment_id`; `PENDING` until the refund webhook settles it | none: the callback token is the documented authentication | Indonesia, the Philippines, Malaysia, Thailand, Vietnam, Singapore; smallest-unit amounts; fixture-tested only, no live run yet |
+| **Telr** | `Paykit::gateway('telr')` - hosted payment page (`POST /gateway/order.json`, method `create`) | SHA1 of the secret key followed by the documented transaction fields, colon-joined, in `tran_check`, constant-time; percent-encoded values decoded first, a missing field contributing an empty value, exactly as the docs say | not wrapped: Telr documents refunds on a different product surface, so the driver does not claim them | server-side `fetchPaymentStatus()` through the documented `check` method | UAE, Saudi Arabia and the wider Gulf; MAJOR-unit decimal strings; `H` (authorised, on hold) is pending, not paid; fixture-tested only, no live run yet |
+| **Viva.com** | `Paykit::gateway('viva')` - Smart Checkout payment order (`POST /checkout/v2/orders`) | hex HMAC-SHA-256 of the raw body in `Viva-Signature-256`, with the documented SHA-1 `Viva-Signature` as a fallback, constant-time; the event id and the transaction's own `StatusId` have to agree or the notification is refused | not wrapped: Viva documents refunds on a separate product surface, so the driver does not claim them | none: Viva's docs say to confirm with `OrderCode` plus `TransactionId`, `StatusId` and `Amount`, which the driver checks | Europe (Viva.com is a Greek acquirer with a wide European footprint); MINOR units; `F` is finished, `A`/`C` are pending, `R` is refunded; fixture-tested only, no live run yet |
+| **PayU** | `Paykit::gateway('payu')` - PayU Global order + redirect (`POST /api/v2_1/orders`) | MD5 of the raw body concatenated with the POS's second key, in `OpenPayu-Signature`, constant-time; an algorithm the driver has not been grounded in is refused rather than approximated | full (no amount) or partial, lowest-currency-unit amount, addressed by PayU's order id; anything PayU does not spell out stays pending | none: the signed notification is the state | Europe (PayU Global, secure.payu.com - not PayU India); lowest-unit amounts as strings; PENDING and WAITING_FOR_CONFIRMATION are pending, only COMPLETED is paid; fixture-tested only, no live run yet |
+| **Tabby** | `Paykit::gateway('tabby')` - hosted checkout session (`POST /api/v2/checkout`) | Tabby has no body signature: you register a custom header with your own secret and the driver compares it in constant time, as Tabby's docs prescribe | full or partial, amount required (Tabby has no amount-less full refund), addressed by Tabby's payment id | `POST /api/v2/payments/{id}/captures`; only a captured payment is `CLOSED` and settles | UAE and Saudi Arabia (region-pinned base URL: api.tabby.ai / api.tabby.sa); DECIMAL string amounts in AED or SAR; `AUTHORIZED` is pending, only `CLOSED` is paid; fixture-tested only, no live run yet |
+| **Tamara** | `Paykit::gateway('tamara')` - hosted checkout session (`POST /checkout`) | an HS256 JWT signed with your notification token, arriving both as `Authorization: Bearer` and as the `tamaraToken` query parameter; the driver verifies the signature itself, checks the expiry, and refuses any algorithm other than HS256 | full or partial, amount required, addressed by Tamara's `order_id` | not wrapped: Tamara's capture is a documented call that wants the order's items back, so `authorise()` is the step this driver implements | Saudi Arabia, UAE, Bahrain, Kuwait, Oman; MAJOR-unit amounts in `{amount, currency}`; `approved` is pending and `authorised` is paid; `authorise()` is the documented step after the approved notification; fixture-tested only, no live run yet |
+| **Manual** (Vodafone Cash, InstaPay) | `Paykit::gateway('manual')` - a reference, a transfer to your wallet, a human decision | none: a human confirms in the panel | not applicable | not applicable | No merchant API to call; the panel stays closed until you name a Gate ability |
 | **Wallets, BNPL, Meeza, InstaPay** | through Paymob, Kashier or Geidea methods | - | - | - | None publishes a merchant API of its own; see [Wallets, BNPL, Meeza and InstaPay](#wallets-bnpl-meeza-and-instapay) |
+
+## Coming from Tahseel
+
+Paykit was called Tahseel (`elbanbydev/tahseel`) up to 0.4.x. Switching means a new composer package, the `Paykit\` namespace, `config/paykit.php`, `PAYKIT_*` env vars, `paykit:*` artisan commands, and webhook URLs under `/paykit/webhooks/{gateway}` (set `PAYKIT_WEBHOOKS_PATH=tahseel/webhooks/{gateway}` to keep the old URLs). The manual-transfer tables are renamed in place by `php artisan migrate`. The step-by-step list is in the 0.5.0 [CHANGELOG](CHANGELOG.md) entry.
 
 ## Why
 
-Most payment-gateway integrations are copy-pasted snippets: an intention call here, an HMAC check there, and a callback handler that trusts whatever arrives. Tahseel keeps the pieces separate and testable:
+Most payment-gateway integrations are copy-pasted snippets: an intention call here, an HMAC check there, and a callback handler that trusts whatever arrives. Paykit keeps the pieces separate and testable:
 
 - **One request object, one session object.** Amounts are integers in piastres, never floats.
 - **Signature verification is not optional.** A callback is parsed only after its HMAC matches, compared in constant time.
@@ -70,30 +74,30 @@ Most payment-gateway integrations are copy-pasted snippets: an intention call he
 
 ## Installation
 
-Tahseel is not on Packagist yet. Add the repository, then require it:
+Paykit is not on Packagist yet. Add the repository, then require it:
 
 ```json
 {
     "repositories": [
-        { "type": "vcs", "url": "https://github.com/elbanbydev/Tahseel" }
+        { "type": "vcs", "url": "https://github.com/elbanbydev/paykit" }
     ]
 }
 ```
 
 ```bash
-composer require elbanbydev/tahseel:dev-main
+composer require elbanbydev/paykit:dev-main
 ```
 
 Publish the config file:
 
 ```bash
-php artisan vendor:publish --tag=tahseel-config
+php artisan vendor:publish --tag=paykit-config
 ```
 
 ## Configuration
 
 ```dotenv
-TAHSEEL_GATEWAY=paymob
+PAYKIT_GATEWAY=paymob
 
 PAYMOB_BASE_URL=https://accept.paymob.com
 PAYMOB_CHECKOUT_URL=https://eg.checkout.paymob.com/
@@ -102,7 +106,7 @@ PAYMOB_PUBLIC_KEY=pk_test_...
 PAYMOB_HMAC_SECRET=...
 PAYMOB_INTEGRATION_IDS=5123456
 PAYMOB_API_KEY=                      # optional, only for refund, void and capture
-PAYMOB_NOTIFICATION_URL=https://your-app.test/tahseel/webhooks/paymob
+PAYMOB_NOTIFICATION_URL=https://your-app.test/paykit/webhooks/paymob
 PAYMOB_REDIRECTION_URL=https://your-app.test/checkout/done
 ```
 
@@ -110,9 +114,9 @@ PAYMOB_REDIRECTION_URL=https://your-app.test/checkout/done
 | --- | --- |
 | `secret_key` | Dashboard → Settings → API Keys. Sent server-side as `Authorization: Token sk_...`. |
 | `public_key` | Safe for the browser. Used to build the checkout URL. |
-| `hmac_secret` | Verifies every callback. Without it Tahseel refuses to parse webhooks. |
+| `hmac_secret` | Verifies every callback. Without it Paykit refuses to parse webhooks. |
 | `integration_ids` | One ID per payment method you enabled, comma separated. Test IDs must match a test secret key. |
-| `api_key` | Optional. Lets Tahseel mint the short-lived `auth_token` that the acceptance refund, void and capture calls also accept in the body. |
+| `api_key` | Optional. Lets Paykit mint the short-lived `auth_token` that the acceptance refund, void and capture calls also accept in the body. |
 | `base_url` | `accept.paymob.com` (Egypt), `uae.paymob.com`, `ksa.paymob.com`, `oman.paymob.com`. |
 | `checkout_url` | Regional Unified Checkout host, e.g. `https://eg.checkout.paymob.com/`. |
 
@@ -121,25 +125,25 @@ The secret key, public key and HMAC secret belong on the server. Only the public
 ### Check the configuration before the first payment
 
 ```bash
-php artisan tahseel:check
+php artisan paykit:check
 ```
 
 It prints one row per driver: `ok`, `missing` with the key and the env variable to set, or `not configured` for a driver you never filled in. A driver with no keys at all does not fail the command; the default gateway always has to be complete. It also prints whether the webhook route is enabled and at which path.
 
 ### Proving your keys work
 
-`tahseel:check` reads your configuration; it cannot tell whether the keys are valid. This starts one real payment through the driver:
+`paykit:check` reads your configuration; it cannot tell whether the keys are valid. This starts one real payment through the driver:
 
 ```bash
-php artisan tahseel:smoke
-php artisan tahseel:smoke --gateway=kashier --amount=1.00 --method=card
+php artisan paykit:smoke
+php artisan paykit:smoke --gateway=kashier --amount=1.00 --method=card
 ```
 
-It prints the endpoint, the reference, the session and order ids, the checkout URL (or Fawry's reference number) and where the callback should land. Nothing is charged: every driver Tahseel ships only reserves a payment page or a reference number at this step. The amount defaults to 1.00 in the driver currency.
+It prints the endpoint, the reference, the session and order ids, the checkout URL (or Fawry's reference number) and where the callback should land. Nothing is charged: every driver Paykit ships only reserves a payment page or a reference number at this step. The amount defaults to 1.00 in the driver currency.
 
 If the gateway rejects the request, the command exits non-zero and prints the gateway's own message, which is usually the useful one ("Invalid API key", "merchant not enabled for wallets"). When the endpoint is not obviously a test host it warns first, because Paymob serves test and live accounts from the same host: the keys decide, not the URL.
 
-Pay that session with a test card and watch the callback arrive at `/tahseel/webhooks/{gateway}` to prove the whole loop, signature check included.
+Pay that session with a test card and watch the callback arrive at `/paykit/webhooks/{gateway}` to prove the whole loop, signature check included.
 
 ## Starting a payment
 
@@ -147,13 +151,13 @@ The examples below use Paymob. Every driver takes the same `PaymentRequest`; onl
 
 
 ```php
-use Tahseel\Data\Customer;
-use Tahseel\Data\LineItem;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Facades\Tahseel;
+use Paykit\Data\Customer;
+use Paykit\Data\LineItem;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Facades\Paykit;
 
-$session = Tahseel::createPayment(new PaymentRequest(
+$session = Paykit::createPayment(new PaymentRequest(
     reference: 'ORDER-1042',                       // comes back as merchant_order_id
     amount: Money::of('250.00', 'EGP'),            // stored as 25000 piastres
     customer: new Customer(
@@ -173,18 +177,18 @@ return redirect()->away($session->checkoutUrl);
 
 `PaymentSession` carries `intentionId`, `orderId`, `clientSecret`, `checkoutUrl` and the untouched gateway `raw` response. Store the reference and the order ID; that is what the callback gives back.
 
-If you retry with the same `idempotencyKey`, you get the same session back and Paymob is not called again. Keys are kept for `tahseel.idempotency.ttl` seconds (one day by default).
+If you retry with the same `idempotencyKey`, you get the same session back and Paymob is not called again. Keys are kept for `paykit.idempotency.ttl` seconds (one day by default).
 
 ### When the gateway does not answer
 
-A timeout or a dropped connection is not a failed payment, it is an unknown one. Tahseel turns it into a `GatewayException` whose message says so:
+A timeout or a dropped connection is not a failed payment, it is an unknown one. Paykit turns it into a `GatewayException` whose message says so:
 
 ```text
 paymob create intention did not get an answer from the gateway (cURL error 28: ...).
 The request may or may not have been processed: check the gateway dashboard before retrying.
 ```
 
-Retrying a create-payment call with the same `idempotencyKey` is safe: the stored session comes back and the gateway is not called again. Retrying a refund is not safe, because the first attempt may already have moved the money. Tahseel never retries by itself.
+Retrying a create-payment call with the same `idempotencyKey` is safe: the stored session comes back and the gateway is not called again. Retrying a refund is not safe, because the first attempt may already have moved the money. Paykit never retries by itself.
 
 ### Amounts
 
@@ -192,7 +196,7 @@ Retrying a create-payment call with the same `idempotencyKey` is safe: the store
 
 ## Receiving the callback
 
-Tahseel registers `POST /tahseel/webhooks/{gateway}` (change it with `tahseel.webhooks.path`). Point Paymob's `notification_url` at `/tahseel/webhooks/paymob`.
+Paykit registers `POST /paykit/webhooks/{gateway}` (change it with `paykit.webhooks.path`). Point Paymob's `notification_url` at `/paykit/webhooks/paymob`.
 
 The controller:
 
@@ -202,13 +206,13 @@ The controller:
 
 ```php
 use Illuminate\Support\Facades\Event;
-use Tahseel\Events\PaymentSucceeded;
+use Paykit\Events\PaymentSucceeded;
 
 Event::listen(function (PaymentSucceeded $event) {
     $event->event->reference;        // 'ORDER-1042'
     $event->event->amount->minor;    // 25000
     $event->event->transactionId;    // Paymob transaction id
-    $event->event->status;           // Tahseel\Enums\PaymentStatus
+    $event->event->status;           // Paykit\Enums\PaymentStatus
 });
 ```
 
@@ -223,23 +227,23 @@ Event::listen(function (PaymentSucceeded $event) {
 
 ### Duplicates and out-of-order callbacks
 
-Gateways retry. Paymob retries a callback until it gets a `200`, Kashier and Fawry do the same, so the same transaction will reach you more than once. Tahseel handles that before any event fires:
+Gateways retry. Paymob retries a callback until it gets a `200`, Kashier and Fawry do the same, so the same transaction will reach you more than once. Paykit handles that before any event fires:
 
-- **Duplicate** - the same transaction (or, when the callback carries no transaction id, the same payload) is only dispatched once. The repeat gets `{"status":"duplicate"}`. Keys are kept for `tahseel.webhooks.dedupe_ttl` seconds (two days by default).
+- **Duplicate** - the same transaction (or, when the callback carries no transaction id, the same payload) is only dispatched once. The repeat gets `{"status":"duplicate"}`. Keys are kept for `paykit.webhooks.dedupe_ttl` seconds (two days by default).
 - **Out of order** - a callback whose timestamp is older than one already handled for the same order is dropped with `{"status":"stale"}`. A retried `PENDING` landing after the `SUCCEEDED` will not move the order back. A callback with no readable timestamp is never treated as stale.
 
 Both need a shared cache when you run more than one server. Point them at one store:
 
 ```php
 'webhooks' => [
-    'deduplicate' => env('TAHSEEL_WEBHOOKS_DEDUPLICATE', true),
-    'ordering' => env('TAHSEEL_WEBHOOKS_ORDERING', true),
-    'store' => env('TAHSEEL_WEBHOOKS_STORE'),   // null = the app's default cache store
-    'dedupe_ttl' => (int) env('TAHSEEL_WEBHOOKS_DEDUPE_TTL', 172800),
+    'deduplicate' => env('PAYKIT_WEBHOOKS_DEDUPLICATE', true),
+    'ordering' => env('PAYKIT_WEBHOOKS_ORDERING', true),
+    'store' => env('PAYKIT_WEBHOOKS_STORE'),   // null = the app's default cache store
+    'dedupe_ttl' => (int) env('PAYKIT_WEBHOOKS_DEDUPE_TTL', 172800),
 ],
 ```
 
-Turn either check off if your own code already reconciles order state. Returning `200` to a dropped callback is deliberate: a non-2xx makes the gateway retry a callback Tahseel will drop again.
+Turn either check off if your own code already reconciles order state. Returning `200` to a dropped callback is deliberate: a non-2xx makes the gateway retry a callback Paykit will drop again.
 
 ### Never trust the redirect
 
@@ -247,7 +251,7 @@ Turn either check off if your own code already reconciles order state. Returning
 
 ### If your webhook route lives in the `api` group
 
-Add the middleware in `config/tahseel.php`:
+Add the middleware in `config/paykit.php`:
 
 ```php
 'webhooks' => [
@@ -261,21 +265,21 @@ Add the middleware in `config/tahseel.php`:
 Refunds, voids and captures are their own contracts, `SupportsRefunds`, `SupportsVoids` and `SupportsCapture`, so a driver only claims what its gateway really documents.
 
 ```php
-use Tahseel\Data\Money;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Data\VoidRequest;
-use Tahseel\Facades\Tahseel;
+use Paykit\Data\Money;
+use Paykit\Data\RefundRequest;
+use Paykit\Data\VoidRequest;
+use Paykit\Facades\Paykit;
 
 // Full refund of a Paymob transaction. The id comes from the callback.
-$result = Tahseel::refund(RefundRequest::forTransaction('555123456'), 'paymob');
+$result = Paykit::refund(RefundRequest::forTransaction('555123456'), 'paymob');
 
 // Partial refund of a Kashier order.
-$result = Tahseel::refund(RefundRequest::forOrder($orderId, Money::of('100.00'), 'customer asked'), 'kashier');
+$result = Paykit::refund(RefundRequest::forOrder($orderId, Money::of('100.00'), 'customer asked'), 'kashier');
 
 // Void a payment before it settles.
-$result = Tahseel::void(VoidRequest::forTransaction('555123456'), 'paymob');
+$result = Paykit::void(VoidRequest::forTransaction('555123456'), 'paymob');
 
-$result->status;        // Tahseel\Enums\PaymentStatus
+$result->status;        // Paykit\Enums\PaymentStatus
 $result->succeeded();   // true, false, or false while pending
 ```
 
@@ -308,25 +312,25 @@ $result->succeeded();   // true, false, or false while pending
 
 The details that bite:
 
-- **A driver that cannot do it says so.** `Tahseel::refund()` and `Tahseel::void()` raise `UnsupportedOperationException` for a gateway that does not implement the contract, rather than sending something plausible.
+- **A driver that cannot do it says so.** `Paykit::refund()` and `Paykit::void()` raise `UnsupportedOperationException` for a gateway that does not implement the contract, rather than sending something plausible.
 - **Fawry and Geidea need the amount even for a full refund.** Neither API has a "refund whatever is left" call, so pass `Money` on the request.
 - **Fawry's void is its Cancel Unpaid Order API.** It only works while the order is unpaid, and it is signed in a different order from a refund: `orderRefNo + merchantAccount + lang + secureKey`.
 - **Kashier serves order operations from a different host.** `https://fep.kashier.io` (`https://test-fep.kashier.io` in test), not the payment sessions host. Set `KASHIER_OPERATION_BASE_URL` if Kashier moves it.
-- **Paymob's refund, void and capture endpoints sit on the acceptance API.** Tahseel sends the secret key as `Authorization: Token ...` and, when `PAYMOB_API_KEY` is set, also mints the short-lived `auth_token` those endpoints accept in the body.
+- **Paymob's refund, void and capture endpoints sit on the acceptance API.** Paykit sends the secret key as `Authorization: Token ...` and, when `PAYMOB_API_KEY` is set, also mints the short-lived `auth_token` those endpoints accept in the body.
 
 ### Capture
 
 Capture is the second half of an auth/capture flow: the authorization holds the money on the customer's card, the capture moves it to you. Paymob is the only driver that documents it, and only for cards.
 
 ```php
-use Tahseel\Data\CaptureRequest;
-use Tahseel\Data\Money;
+use Paykit\Data\CaptureRequest;
+use Paykit\Data\Money;
 
 // Take the whole authorized amount. The id is the auth transaction's id.
-$result = Tahseel::capture(CaptureRequest::forTransaction('555123456'), 'paymob');
+$result = Paykit::capture(CaptureRequest::forTransaction('555123456'), 'paymob');
 
 // Take part of it.
-$result = Tahseel::capture(CaptureRequest::forTransaction('555123456', Money::of('100.00')), 'paymob');
+$result = Paykit::capture(CaptureRequest::forTransaction('555123456', Money::of('100.00')), 'paymob');
 ```
 
 What Paymob will not let you do:
@@ -334,7 +338,7 @@ What Paymob will not let you do:
 - **Only a card authorization can be captured.** Paymob documents capture for the card method with the Auth transaction type, so the payment has to be created against an integration configured as Auth, not a normal sale integration.
 - **Capture before the authorization expires.** An authorization is a hold with a deadline. Once it lapses there is nothing left to capture, and the money goes back to the customer.
 - **A partial capture cannot exceed the authorized amount.** Capture the rest while the authorization is still live, or let the remainder go.
-- **Every other driver refuses.** `Tahseel::capture()` raises `UnsupportedOperationException` for Kashier, Fawry and Geidea, which document no capture step.
+- **Every other driver refuses.** `Paykit::capture()` raises `UnsupportedOperationException` for Kashier, Fawry and Geidea, which document no capture step.
 
 ## Kashier
 
@@ -344,27 +348,27 @@ KASHIER_SECRET_KEY=ksk_test_...
 KASHIER_PAYMENT_API_KEY=pk_test_...
 KASHIER_MERCHANT_ID=MID-1234-567
 KASHIER_ALLOWED_METHODS=card,wallet
-KASHIER_WEBHOOK_URL=https://your-app.test/tahseel/webhooks/kashier
+KASHIER_WEBHOOK_URL=https://your-app.test/paykit/webhooks/kashier
 KASHIER_REDIRECT_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('kashier')->createPayment($request);
+$session = Paykit::gateway('kashier')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl);
 ```
 
 Three Kashier details worth knowing:
 
-- **Amounts are decimal strings.** Kashier takes `"250.00"`, not piastres. Tahseel formats the integer amount into a decimal string, so a 19.99 EGP payment is sent as `"19.99"` and never becomes `19.989999`.
-- **The signature is in a header.** Kashier signs each webhook with HMAC-SHA256 keyed by your Payment API Key, over the keys it lists in the payload's own `signatureKeys` array, sorted and URL-encoded. Tahseel verifies `x-kashier-signature` before parsing anything.
+- **Amounts are decimal strings.** Kashier takes `"250.00"`, not piastres. Paykit formats the integer amount into a decimal string, so a 19.99 EGP payment is sent as `"19.99"` and never becomes `19.989999`.
+- **The signature is in a header.** Kashier signs each webhook with HMAC-SHA256 keyed by your Payment API Key, over the keys it lists in the payload's own `signatureKeys` array, sorted and URL-encoded. Paykit verifies `x-kashier-signature` before parsing anything.
 - **The redirect is signed too.** Every query parameter except `signature` and `mode`, in the order received:
 
 ```php
-use Tahseel\Gateways\Kashier\KashierSignature;
+use Paykit\Gateways\Kashier\KashierSignature;
 
 $query = $request->query();
-$isGenuine = KashierSignature::verifyRedirect($query, $query['signature'] ?? null, config('tahseel.drivers.kashier.api_key'));
+$isGenuine = KashierSignature::verifyRedirect($query, $query['signature'] ?? null, config('paykit.drivers.kashier.api_key'));
 ```
 
 Kashier's `api-key` header is the **Payment API Key**; `Authorization` takes the **Secret Key** raw, with no `Bearer` prefix. The two are not interchangeable, and each mode (test, live) has its own pair.
@@ -380,11 +384,11 @@ FAWRY_MERCHANT_CODE=1tSa6uxz2nTwlaAmt38enA==
 FAWRY_SECURE_KEY=...
 FAWRY_PAYMENT_METHOD=PayAtFawry
 FAWRY_LANGUAGE=en-gb
-FAWRY_NOTIFICATION_URL=https://your-app.test/tahseel/webhooks/fawry
+FAWRY_NOTIFICATION_URL=https://your-app.test/paykit/webhooks/fawry
 ```
 
 ```php
-$session = Tahseel::gateway('fawry')->createPayment($request);
+$session = Paykit::gateway('fawry')->createPayment($request);
 
 // Show these to the customer. There is no checkout URL to redirect to.
 $session->paymentReference;   // "9001234567"
@@ -395,13 +399,13 @@ $session->checkoutUrl;        // null
 Three Fawry details worth knowing:
 
 - **Signing is plain SHA-256, not HMAC.** The digest is over `merchantCode + merchantRefNum + customerProfileId (empty when absent) + paymentMethod + amount with two decimals + secureKey`. The secure key is concatenated, not used as a key. Using `hash_hmac` here produces a different digest and Fawry rejects every request.
-- **Notifications are signed the same way** and arrive as `messageSignature`, over `fawryRefNumber + merchantRefNumber + paymentAmount + orderAmount + orderStatus + paymentMethod + paymentRefrenceNumber + secureKey`. Both amounts are hashed with two decimals, and the payment reference is empty on the order-creation notification. Tahseel verifies this before parsing and maps `orderStatus`: `PAID` succeeded, `REFUNDED` and `PARTIAL_REFUNDED` refunded, `CANCELED`, `EXPIRED` and `FAILED` failed, `NEW` pending.
-- **The callback URL is registered with Fawry, not sent per order.** Fawry's operations team sets it at merchant setup; Tahseel also sends it as `orderWebHookUrl` so a per-order override still works.
+- **Notifications are signed the same way** and arrive as `messageSignature`, over `fawryRefNumber + merchantRefNumber + paymentAmount + orderAmount + orderStatus + paymentMethod + paymentRefrenceNumber + secureKey`. Both amounts are hashed with two decimals, and the payment reference is empty on the order-creation notification. Paykit verifies this before parsing and maps `orderStatus`: `PAID` succeeded, `REFUNDED` and `PARTIAL_REFUNDED` refunded, `CANCELED`, `EXPIRED` and `FAILED` failed, `NEW` pending.
+- **The callback URL is registered with Fawry, not sent per order.** Fawry's operations team sets it at merchant setup; Paykit also sends it as `orderWebHookUrl` so a per-order override still works.
 
 **Card and wallet payments are not implemented, deliberately.** Fawry's card charge API takes raw card numbers, which does not belong in a server-side package, and its hosted checkout init signature is not published. The MWALLET flow needs the customer's OTP mid-flight. Asking for either raises `UnsupportedOperationException`:
 
 ```php
-Tahseel::gateway('fawry')->createPayment($request->withMethod('card'));   // throws, loudly
+Paykit::gateway('fawry')->createPayment($request->withMethod('card'));   // throws, loudly
 ```
 
 ## Geidea
@@ -412,13 +416,13 @@ Geidea takes a create-session call and then sends the payer to its hosted checko
 GEIDEA_BASE_URL=https://api.merchant.geidea.net          # KSA: https://api.ksamerchant.geidea.net, UAE: https://api.geidea.ae
 GEIDEA_PUBLIC_KEY=...
 GEIDEA_API_PASSWORD=...
-GEIDEA_CALLBACK_URL=https://your-app.test/tahseel/webhooks/geidea
+GEIDEA_CALLBACK_URL=https://your-app.test/paykit/webhooks/geidea
 GEIDEA_RETURN_URL=https://your-app.test/checkout/done
 GEIDEA_PHONE_COUNTRY_CODE=+20
 ```
 
 ```php
-$session = Tahseel::gateway('geidea')->createPayment($request);
+$session = Paykit::gateway('geidea')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl);
 ```
@@ -426,8 +430,8 @@ return redirect()->away($session->checkoutUrl);
 Three Geidea details worth knowing:
 
 - **The public key is the Basic auth username.** Every create-session request is authenticated with `base64(publicKey:apiPassword)` and signed with HMAC-SHA256 keyed by the API password, over `publicKey + amount with two decimals + currency + merchantReferenceId + timestamp`. The timestamp is `Y/m/d H:i:s`; set `GEIDEA_TIMEZONE` when the app timezone is not the one you want signed.
-- **Callbacks are signed over the `order` object, not the whole payload.** The digest covers `merchantPublicKey + amount + currency + orderId + status + merchantReferenceId + timeStamp`, base64 encoded. Tahseel verifies `signature` before parsing anything. Geidea asks merchants to trust a payment only when the status is `Success` and both response codes are `000`, so a `Success` with any other code is reported as failed.
-- **`merchantReferenceId` is your payment reference.** Geidea's API reference describes the field as a UUID, while its own checkout guide example sends a plain merchant reference. Tahseel sends your reference unchanged so the callback matches your order; if your account rejects a non-UUID reference, pass a UUID as the `PaymentRequest` reference.
+- **Callbacks are signed over the `order` object, not the whole payload.** The digest covers `merchantPublicKey + amount + currency + orderId + status + merchantReferenceId + timeStamp`, base64 encoded. Paykit verifies `signature` before parsing anything. Geidea asks merchants to trust a payment only when the status is `Success` and both response codes are `000`, so a `Success` with any other code is reported as failed.
+- **`merchantReferenceId` is your payment reference.** Geidea's API reference describes the field as a UUID, while its own checkout guide example sends a plain merchant reference. Paykit sends your reference unchanged so the callback matches your order; if your account rejects a non-UUID reference, pass a UUID as the `PaymentRequest` reference.
 
 Which methods the hosted page offers is decided by your Geidea account, so `PaymentRequest::$method` is ignored by this driver.
 
@@ -440,22 +444,22 @@ MYFATOORAH_BASE_URL=https://api.myfatoorah.com          # test: https://apitest.
 MYFATOORAH_API_KEY=...
 MYFATOORAH_WEBHOOK_SECRET=...
 MYFATOORAH_CALLBACK_URL=https://your-app.test/checkout/done
-MYFATOORAH_WEBHOOK_URL=https://your-app.test/tahseel/webhooks/myfatoorah
+MYFATOORAH_WEBHOOK_URL=https://your-app.test/paykit/webhooks/myfatoorah
 ```
 
 ```php
-$session = Tahseel::gateway('myfatoorah')->createPayment($request);
+$session = Paykit::gateway('myfatoorah')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl);
 ```
 
 Three MyFatoorah details worth knowing:
 
-- **Amounts are in major units.** MyFatoorah takes `250.00` KWD, not fils. Tahseel formats your integer amount into a decimal number, so a 19.99 payment never becomes `19.989999`.
-- **Every call is a POST with a Bearer token, and failures hide in a 200.** MyFatoorah answers errors with HTTP 200 and `IsSuccess: false` in the body; Tahseel checks the flag, not only the status code.
-- **The webhook signature covers a documented field list.** Each v2 event type signs its own ordered `Key=Value` list with your webhook secret (HMAC-SHA-256, base64) in the `myfatoorah-signature` header. Tahseel rebuilds that string from the payload and verifies before parsing, and refuses an event type or transaction status it does not recognise instead of guessing.
+- **Amounts are in major units.** MyFatoorah takes `250.00` KWD, not fils. Paykit formats your integer amount into a decimal number, so a 19.99 payment never becomes `19.989999`.
+- **Every call is a POST with a Bearer token, and failures hide in a 200.** MyFatoorah answers errors with HTTP 200 and `IsSuccess: false` in the body; Paykit checks the flag, not only the status code.
+- **The webhook signature covers a documented field list.** Each v2 event type signs its own ordered `Key=Value` list with your webhook secret (HMAC-SHA-256, base64) in the `myfatoorah-signature` header. Paykit rebuilds that string from the payload and verifies before parsing, and refuses an event type or transaction status it does not recognise instead of guessing.
 
-A refund through `Tahseel::refund()` is a **request** MyFatoorah's finance team executes, so the result comes back pending and the completion arrives as a `REFUND_STATUS_CHANGED` webhook.
+A refund through `Paykit::refund()` is a **request** MyFatoorah's finance team executes, so the result comes back pending and the completion arrives as a `REFUND_STATUS_CHANGED` webhook.
 
 ## Tap
 
@@ -465,11 +469,11 @@ Tap covers Saudi Arabia, Kuwait, the UAE and the rest of the Gulf. The flow is a
 TAP_BASE_URL=https://api.tap.payments          # one host; sk_test_... vs sk_live_... decides the mode
 TAP_SECRET_KEY=sk_test_...
 TAP_REDIRECT_URL=https://your-app.test/checkout/done
-TAP_WEBHOOK_URL=https://your-app.test/tahseel/webhooks/tap
+TAP_WEBHOOK_URL=https://your-app.test/paykit/webhooks/tap
 ```
 
 ```php
-$session = Tahseel::gateway('tap')->createPayment($request);
+$session = Paykit::gateway('tap')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl);
 ```
@@ -477,7 +481,7 @@ return redirect()->away($session->checkoutUrl);
 Three Tap details worth knowing:
 
 - **One secret key does everything.** It is the Bearer token on every API call and the key that signs webhooks, in the `hashstring` header.
-- **The signed amount is currency-formatted.** The `hashstring` recipe formats the amount to the currency's ISO 4217 scale before hashing: `2.00` for SAR but `2.000` for KWD, BHD, OMR and JOD, and a missing gateway reference keeps its label with an empty value. Tahseel rebuilds that string exactly; a naive verifier that hashes the raw JSON amount rejects every real KWD webhook.
+- **The signed amount is currency-formatted.** The `hashstring` recipe formats the amount to the currency's ISO 4217 scale before hashing: `2.00` for SAR but `2.000` for KWD, BHD, OMR and JOD, and a missing gateway reference keeps its label with an empty value. Paykit rebuilds that string exactly; a naive verifier that hashes the raw JSON amount rejects every real KWD webhook.
 - **Refunds need the amount.** Tap's refund API takes a `charge_id` and an amount (there is no "refund whatever is left" call), and its reason is an enum: a free-text reason maps onto `requested_by_customer`.
 
 ## HyperPay
@@ -493,7 +497,7 @@ HYPERPAY_SHOPPER_RESULT_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('hyperpay')->createPayment($request);
+$session = Paykit::gateway('hyperpay')->createPayment($request);
 
 // HyperPay embeds a widget: the session's checkoutUrl is the widget script,
 // and intentionId is the checkout id your page's form uses.
@@ -502,7 +506,7 @@ $session = Tahseel::gateway('hyperpay')->createPayment($request);
 Three HyperPay details worth knowing:
 
 - **The webhook is encrypted, and the encryption is the signature.** Every delivery is AES-256-GCM with the 64-character hex secret you configure on the webhook; the IV and authentication tag arrive in headers. A forged or tampered body fails to decrypt, so verification is `openssl_decrypt` or nothing. Configure the webhook in the back office (Administration -> Webhooks), test it there and activate it.
-- **Status comes from result codes, not a status word.** Tahseel maps the documented families: `000.000.*`, `000.100.1**`, `000.3**`, `000.6**` and the `000.400.0**`/`000.400.100` "review manually" codes are success; `000.200.**` and the two async-review groups are pending; everything else fails closed.
+- **Status comes from result codes, not a status word.** Paykit maps the documented families: `000.000.*`, `000.100.1**`, `000.3**`, `000.6**` and the `000.400.0**`/`000.400.100` "review manually" codes are success; `000.200.**` and the two async-review groups are pending; everything else fails closed.
 - **Refunds are backoffice calls.** `POST /v1/payments/{id}` with `paymentType=RF` and an amount; there is no full-refund shortcut.
 
 ## Checkout.com
@@ -517,16 +521,16 @@ CHECKOUTCOM_SUCCESS_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('checkoutcom')->createPayment($request);
+$session = Paykit::gateway('checkoutcom')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl);
 ```
 
 Three Checkout.com details worth knowing:
 
-- **Amounts are integers in the minor unit.** `25000` is 250.00 SAR. Tahseel sends the integer amount directly, so a 19.99 payment never becomes `19.989999`.
-- **The signature covers the raw body, byte for byte.** `Cko-Signature` is HMAC-SHA-256 (hex) keyed by the webhook's signature key over the exact bytes received; re-serialising the JSON before verifying breaks every signature. Tahseel verifies the raw body, then parses.
-- **A refund is accepted, not completed.** The API answers 202 with an action id; the completion arrives as a `payment_refunded` webhook, so `Tahseel::refund()` reports pending. Event types the driver does not map (disputes, card verification) are refused, never guessed.
+- **Amounts are integers in the minor unit.** `25000` is 250.00 SAR. Paykit sends the integer amount directly, so a 19.99 payment never becomes `19.989999`.
+- **The signature covers the raw body, byte for byte.** `Cko-Signature` is HMAC-SHA-256 (hex) keyed by the webhook's signature key over the exact bytes received; re-serialising the JSON before verifying breaks every signature. Paykit verifies the raw body, then parses.
+- **A refund is accepted, not completed.** The API answers 202 with an action id; the completion arrives as a `payment_refunded` webhook, so `Paykit::refund()` reports pending. Event types the driver does not map (disputes, card verification) are refused, never guessed.
 
 ## PayPal
 
@@ -541,19 +545,19 @@ PAYPAL_RETURN_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('paypal')->createPayment($request);
+$session = Paykit::gateway('paypal')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl);   // PayPal's approve page
 
 // On the return URL, capture the approved order (the query's `token` is the order id):
-$result = Tahseel::gateway('paypal')->capture(CaptureRequest::forTransaction($request->query('token')));
+$result = Paykit::gateway('paypal')->capture(CaptureRequest::forTransaction($request->query('token')));
 ```
 
 Four PayPal details worth knowing:
 
-- **Capture is a second, required call.** An approved order moves no money until you capture it; `CHECKOUT.ORDER.APPROVED` webhooks stay pending in Tahseel for exactly that reason. PayPal captures the full approved amount, so a partial capture is refused rather than silently taking more.
+- **Capture is a second, required call.** An approved order moves no money until you capture it; `CHECKOUT.ORDER.APPROVED` webhooks stay pending in Paykit for exactly that reason. PayPal captures the full approved amount, so a partial capture is refused rather than silently taking more.
 - **PayPal is its own webhook verifier.** There is no local HMAC recipe to get wrong: the five `PAYPAL-TRANSMISSION-*` headers plus the received event go back to PayPal's `verify-webhook-signature` endpoint, and only `SUCCESS` is accepted. The webhook id from the Developer dashboard is part of that check.
-- **Amounts are decimal strings, not integers.** `"250.00"` USD. Tahseel formats from minor units, so 19.99 never arrives as `19.989999`.
+- **Amounts are decimal strings, not integers.** `"250.00"` USD. Paykit formats from minor units, so 19.99 never arrives as `19.989999`.
 - **No EGP, no Gulf currencies.** PayPal's supported-currency list is 24 currencies (USD, EUR, GBP and similar); Egyptian and Gulf merchants charge in a supported currency and PayPal converts into the account balance. For local EGP collection the Egyptian drivers remain the answer.
 
 A refund addresses the capture id, not the order id; an empty amount refunds whatever is left, an amount is a partial refund. Fixture-tested only, no live PayPal account has run it yet.
@@ -569,15 +573,15 @@ STRIPE_SUCCESS_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('stripe')->createPayment($request);
+$session = Paykit::gateway('stripe')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl);
 ```
 
 Four Stripe details worth knowing:
 
-- **The signature recipe is public, and Tahseel follows it to the letter.** `Stripe-Signature` carries `t=` plus one or more `v1=` signatures; the expected value is HMAC-SHA-256 of `{t}.{raw body}` keyed by the endpoint's `whsec_` secret, compared in constant time. Other schemes are discarded (v0 is Stripe's documented test-only scheme, so ignoring it is the documented downgrade protection), and a signed timestamp older than five minutes is rejected as a replay.
-- **A completed session is not always money.** `checkout.session.completed` fires for async methods before the funds move; Tahseel reads the documented `payment_status` and reports pending unless it is `paid`.
+- **The signature recipe is public, and Paykit follows it to the letter.** `Stripe-Signature` carries `t=` plus one or more `v1=` signatures; the expected value is HMAC-SHA-256 of `{t}.{raw body}` keyed by the endpoint's `whsec_` secret, compared in constant time. Other schemes are discarded (v0 is Stripe's documented test-only scheme, so ignoring it is the documented downgrade protection), and a signed timestamp older than five minutes is rejected as a replay.
+- **A completed session is not always money.** `checkout.session.completed` fires for async methods before the funds move; Paykit reads the documented `payment_status` and reports pending unless it is `paid`.
 - **Amounts are minor units again.** `25000` is 250.00 USD, sent as an integer - the same convention as the Egyptian drivers.
 - **Availability is the real limit.** Stripe merchant accounts are not available in Egypt or most of the Gulf (the UAE is the exception on stripe.com/global). The driver serves the package's international audience; Egyptian merchants keep the local drivers.
 
@@ -594,14 +598,14 @@ PAYSTACK_CALLBACK_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('paystack')->createPayment($request);
+$session = Paykit::gateway('paystack')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl);
 ```
 
 Four Paystack details worth knowing:
 
-- **The email is the API's demand, not Tahseel's.** `POST /transaction/initialize` requires the customer's email, so the driver refuses a request without one instead of letting the API reject it.
+- **The email is the API's demand, not Paykit's.** `POST /transaction/initialize` requires the customer's email, so the driver refuses a request without one instead of letting the API reject it.
 - **Two documented signature schemes, both honoured.** The current `Paystack-Signature` header carries `t=` and `v1=` entries; the expected value is HMAC-SHA-512 of `{t}.{raw body}` keyed by the dashboard's `whsec_` signing secret, with the documented 300-second replay tolerance. Webhooks still arriving with the legacy `x-paystack-signature` (plain HMAC-SHA-512 of the raw body under the API secret key) verify against the secret key instead.
 - **The reference is the handle.** Verification after the redirect is `GET /transaction/verify/{reference}`, exposed as `verifyTransactionStatus()`, and refunds address the same reference.
 - **A refund is a queue, not a verdict.** `POST /refund` answers 200 with the refund pending; the money settles when a `refund.processed` (or `refund.failed`) webhook lands, so the driver reports Pending and lets the webhook flip the state.
@@ -619,15 +623,15 @@ MOYASAR_CALLBACK_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('moyasar')->createPayment($request);
+$session = Paykit::gateway('moyasar')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl); // the 3DS challenge
 ```
 
 Five Moyasar details worth knowing:
 
-- **There is no hosted page.** Moyasar's model is embed-the-form or direct API, so a card payment carries the card the customer entered in `extras.card` (name, number, month, year, cvc) - your page's PCI scope, not Tahseel's. When the payment comes back `initiated`, `source.transaction_url` is the documented 3DS challenge; that is the session's checkout url.
-- **STC Pay is a source type, not a redirect.** `method: 'stcpay'` with `extras.mobile` (05xxxxxxxx, +9665... or 009665...) creates the payment and the customer completes it by OTP on their phone; there is no checkout url. The OTP proceed step (`POST /stc_pays/{id}/proceed`) is documented but interactive, so Tahseel creates the payment and leaves the OTP step to your UI for now.
+- **There is no hosted page.** Moyasar's model is embed-the-form or direct API, so a card payment carries the card the customer entered in `extras.card` (name, number, month, year, cvc) - your page's PCI scope, not Paykit's. When the payment comes back `initiated`, `source.transaction_url` is the documented 3DS challenge; that is the session's checkout url.
+- **STC Pay is a source type, not a redirect.** `method: 'stcpay'` with `extras.mobile` (05xxxxxxxx, +9665... or 009665...) creates the payment and the customer completes it by OTP on their phone; there is no checkout url. The OTP proceed step (`POST /stc_pays/{id}/proceed`) is documented but interactive, so Paykit creates the payment and leaves the OTP step to your UI for now.
 - **You name the payment id.** The documented `given_id` (a UUID you generate) becomes the payment id - Moyasar's built-in idempotency. Pass your own in `extras.given_id` or the driver generates one; your merchant reference always rides in `metadata.reference` and comes back on every response and webhook.
 - **Webhook verification is a shared token, not a signature.** Moyasar echoes the secret token you registered in each payload's `secret_token` field; the driver compares it in constant time. That is the documented scheme - weaker than an HMAC, so serve the endpoint over HTTPS and keep the token long and random.
 - **Refunds are synchronous.** `POST /v1/payments/{id}/refund` flips the status to `refunded` in the response; an omitted amount refunds whatever was charged. `fetchPaymentStatus()` is the documented `GET /v1/payments/{id}` check after the callback.
@@ -646,7 +650,7 @@ RAZORPAY_CALLBACK_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('razorpay')->createPayment($request);
+$session = Paykit::gateway('razorpay')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl); // the rzp.io short url
 ```
@@ -672,7 +676,7 @@ MERCADOPAGO_SUCCESS_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('mercadopago')->createPayment($request);
+$session = Paykit::gateway('mercadopago')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl); // the init_point
 ```
@@ -697,7 +701,7 @@ MOLLIE_WEBHOOK_URL=https://your-app.test/webhooks/mollie
 ```
 
 ```php
-$session = Tahseel::gateway('mollie')->createPayment($request);
+$session = Paykit::gateway('mollie')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl); // the _links.checkout href
 ```
@@ -723,7 +727,7 @@ ADYEN_RETURN_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('adyen')->createPayment($request);
+$session = Paykit::gateway('adyen')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl); // the hosted checkout url
 ```
@@ -748,7 +752,7 @@ FLUTTERWAVE_PAYMENT_OPTIONS=card, ussd, mobilemoneyghana   # optional
 ```
 
 ```php
-$session = Tahseel::gateway('flutterwave')->createPayment($request);
+$session = Paykit::gateway('flutterwave')->createPayment($request);
 
 header('Location: '.$session->checkoutUrl);
 ```
@@ -770,12 +774,12 @@ PayTabs is the tenth international driver and the Gulf's own processor: licensed
 PAYTABS_PROFILE_ID=987654
 PAYTABS_SERVER_KEY=...                              # Dashboard -> Developers -> Key management
 PAYTABS_BASE_URL=https://secure-egypt.paytabs.com    # your region's host; the wrong one fails authentication
-PAYTABS_CALLBACK_URL=https://your-app.test/tahseel/webhooks/paytabs
+PAYTABS_CALLBACK_URL=https://your-app.test/paykit/webhooks/paytabs
 PAYTABS_RETURN_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('paytabs')->createPayment($request);
+$session = Paykit::gateway('paytabs')->createPayment($request);
 
 header('Location: '.$session->checkoutUrl);
 ```
@@ -802,12 +806,12 @@ KLARNA_PURCHASE_COUNTRY=SE
 KLARNA_LOCALE=en-SE
 KLARNA_CURRENCY=SEK
 KLARNA_RETURN_URL=https://your-app.test/checkout/done
-KLARNA_CALLBACK_URL=https://your-app.test/tahseel/webhooks/klarna
+KLARNA_CALLBACK_URL=https://your-app.test/paykit/webhooks/klarna
 KLARNA_CALLBACK_TOKEN=...                             # a long random string you generate
 ```
 
 ```php
-$session = Tahseel::gateway('klarna')->createPayment($request);
+$session = Paykit::gateway('klarna')->createPayment($request);
 
 header('Location: '.$session->checkoutUrl);
 ```
@@ -831,12 +835,12 @@ SQUARE_ACCESS_TOKEN=...                                  # Developer Console -> 
 SQUARE_LOCATION_ID=L88917AVBK2S5
 SQUARE_SQUARE_VERSION=2026-11-18                         # the API version you pin
 SQUARE_SIGNATURE_KEY=...                                 # Webhooks -> your subscription
-SQUARE_NOTIFICATION_URL=https://your-app.test/tahseel/webhooks/square
+SQUARE_NOTIFICATION_URL=https://your-app.test/paykit/webhooks/square
 SQUARE_RETURN_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('square')->createPayment($request);
+$session = Paykit::gateway('square')->createPayment($request);
 
 header('Location: '.$session->checkoutUrl);
 ```
@@ -866,7 +870,7 @@ XENDIT_CANCEL_URL=https://your-app.test/checkout/cancelled
 ```
 
 ```php
-$session = Tahseel::gateway('xendit')->createPayment($request);
+$session = Paykit::gateway('xendit')->createPayment($request);
 
 header('Location: '.$session->checkoutUrl);
 ```
@@ -896,7 +900,7 @@ TELR_CANCELLED_URL=https://your-app.test/checkout/cancelled
 ```
 
 ```php
-$session = Tahseel::gateway('telr')->createPayment($request);
+$session = Paykit::gateway('telr')->createPayment($request);
 
 header('Location: '.$session->checkoutUrl);
 ```
@@ -926,7 +930,7 @@ VIVA_REQUEST_LANGUAGE=en-GB
 ```
 
 ```php
-$session = Tahseel::gateway('viva')->createPayment($request);
+$session = Paykit::gateway('viva')->createPayment($request);
 
 header('Location: '.$session->checkoutUrl);
 ```
@@ -950,14 +954,14 @@ PAYU_CLIENT_ID=...                           # from the POS in the management pa
 PAYU_CLIENT_SECRET=...
 PAYU_POS_ID=145227
 PAYU_SECOND_KEY=...                          # the POS's second key, which signs notifications
-PAYU_NOTIFY_URL=https://your-app.test/tahseel/webhooks/payu
+PAYU_NOTIFY_URL=https://your-app.test/paykit/webhooks/payu
 PAYU_CONTINUE_URL=https://your-app.test/checkout/done
 PAYU_CUSTOMER_IP=127.0.0.1
 PAYU_LANGUAGE=en
 ```
 
 ```php
-$session = Tahseel::gateway('payu')->createPayment($request);
+$session = Paykit::gateway('payu')->createPayment($request);
 
 header('Location: '.$session->checkoutUrl);
 ```
@@ -987,7 +991,7 @@ TABBY_FAILURE_URL=https://your-app.test/checkout/failed
 ```
 
 ```php
-$session = Tahseel::gateway('tabby')->createPayment($request);
+$session = Paykit::gateway('tabby')->createPayment($request);
 
 header('Location: '.$session->checkoutUrl);
 ```
@@ -1017,7 +1021,7 @@ TAMARA_CANCEL_URL=https://your-app.test/checkout/cancel
 ```
 
 ```php
-$session = Tahseel::gateway('tamara')->createPayment($request);
+$session = Paykit::gateway('tamara')->createPayment($request);
 
 header('Location: '.$session->checkoutUrl);
 ```
@@ -1033,18 +1037,18 @@ Fixture-tested only, no Tamara account has run it yet.
 
 ## Manual payments: Vodafone Cash and InstaPay
 
-Vodafone Cash and InstaPay publish no merchant API, so the honest way to accept them is the way Egyptian shops already do it: the customer transfers to your wallet or InstaPay handle, quotes a reference, and you confirm the money arrived. Tahseel ships that as a driver named `manual`.
+Vodafone Cash and InstaPay publish no merchant API, so the honest way to accept them is the way Egyptian shops already do it: the customer transfers to your wallet or InstaPay handle, quotes a reference, and you confirm the money arrived. Paykit ships that as a driver named `manual`.
 
 It is not a gateway, and nothing about it is automatic: a human decision settles the payment. What the package does is the boring, dangerous part once: a reference nobody can guess, an amount the customer cannot change, a private place for receipts, and the same `PaymentSucceeded` event the gateways raise.
 
 ```dotenv
-TAHSEEL_VODAFONE_CASH_NUMBER=01000000000
-TAHSEEL_INSTAPAY_HANDLE=merchant@instapay
-TAHSEEL_MANUAL_PANEL_ABILITY=manage-payments
+PAYKIT_VODAFONE_CASH_NUMBER=01000000000
+PAYKIT_INSTAPAY_HANDLE=merchant@instapay
+PAYKIT_MANUAL_PANEL_ABILITY=manage-payments
 ```
 
 ```php
-$session = Tahseel::createPayment($request->withMethod('vodafone_cash'), 'manual');
+$session = Paykit::createPayment($request->withMethod('vodafone_cash'), 'manual');
 
 $session->paymentReference;      // MAN-7F3K9QX2AB, the code the customer quotes
 $session->raw['account'];        // where the money goes
@@ -1054,19 +1058,19 @@ $session->raw['instructions'];   // one sentence to show the customer as-is
 
 The journey:
 
-1. **You open the payment.** `Tahseel::createPayment($request, 'manual')` writes a row and returns the reference, the account and the amount. Show them to the customer.
-2. **The customer transfers and says so.** `POST /tahseel/manual/{reference}/proof` takes `transfer_reference` and an optional `proof` upload. The reference is the only credential, so it is unguessable and the route is rate limited.
-3. **You decide.** `GET /tahseel/manual/panel` lists what is open, with the receipt behind an authorized link. Approving raises `PaymentSucceeded`; rejecting raises `PaymentFailed`. Both carry the amount stored on the row, never one from the form.
+1. **You open the payment.** `Paykit::createPayment($request, 'manual')` writes a row and returns the reference, the account and the amount. Show them to the customer.
+2. **The customer transfers and says so.** `POST /paykit/manual/{reference}/proof` takes `transfer_reference` and an optional `proof` upload. The reference is the only credential, so it is unguessable and the route is rate limited.
+3. **You decide.** `GET /paykit/manual/panel` lists what is open, with the receipt behind an authorized link. Approving raises `PaymentSucceeded`; rejecting raises `PaymentFailed`. Both carry the amount stored on the row, never one from the form.
 
-Publish the migration and migrate (`tahseel_manual_payments`); the views are publishable if you want to restyle the panel:
+Publish the migration and migrate (`paykit_manual_payments`); the views are publishable if you want to restyle the panel:
 
 ```bash
-php artisan vendor:publish --tag=tahseel-migrations
-php artisan vendor:publish --tag=tahseel-views
+php artisan vendor:publish --tag=paykit-migrations
+php artisan vendor:publish --tag=paykit-views
 php artisan migrate
 ```
 
-**The panel is closed by default.** Its routes are registered only when `tahseel.drivers.manual.panel.ability` names a Gate ability, and every request must be a signed-in user who passes it:
+**The panel is closed by default.** Its routes are registered only when `paykit.drivers.manual.panel.ability` names a Gate ability, and every request must be a signed-in user who passes it:
 
 ```php
 Gate::define('manage-payments', fn (User $user) => $user->is_admin);
@@ -1085,12 +1089,12 @@ What the driver refuses on purpose:
 Everything below is off until you turn it on: nothing is on by default.
 
 - **Limits.** `methods.{method}.min_minor` and `max_minor` refuse a payment outside the range when it is created.
-- **Expiry.** Schedule `php artisan tahseel:manual:expire` (for example every five minutes). Overdue payments become `expired` and raise `PaymentFailed`. A payment already waiting on a human (`awaiting_review`) is left alone unless you turn on `expire_awaiting_review`.
+- **Expiry.** Schedule `php artisan paykit:manual:expire` (for example every five minutes). Overdue payments become `expired` and raise `PaymentFailed`. A payment already waiting on a human (`awaiting_review`) is left alone unless you turn on `expire_awaiting_review`.
 - **One transfer reference, one payment.** A reference already attached to a payment is refused on any other (the proof endpoint answers 409). Run the new migration; it adds a unique index on `transfer_reference`, so clean up duplicate references first if you have them.
 - **Several accounts.** Give a method `accounts` (a list of numbers) instead of `account`; each new payment goes to the one with the fewest open payments.
-- **Audit trail** (`TAHSEEL_MANUAL_AUDIT=true`). An append-only log in `tahseel_manual_events` (opened, proof submitted, approved, rejected, expired) with who did it. The panel serves it at `GET {panel}/{reference}/history`.
-- **Review alerts.** The `Tahseel\Events\ManualPaymentAwaitingReview` event fires when the customer sends proof. Listen to it to send a mail, Slack message or notification. Tahseel sends nothing itself.
-- **Customer status** (`TAHSEEL_MANUAL_STATUS=true`). `GET /tahseel/manual/{reference}/status` returns `status`, `reference`, `amount` and `expires_at`, so your page can poll. Nothing else: no account, name or phone.
+- **Audit trail** (`PAYKIT_MANUAL_AUDIT=true`). An append-only log in `paykit_manual_events` (opened, proof submitted, approved, rejected, expired) with who did it. The panel serves it at `GET {panel}/{reference}/history`.
+- **Review alerts.** The `Paykit\Events\ManualPaymentAwaitingReview` event fires when the customer sends proof. Listen to it to send a mail, Slack message or notification. Paykit sends nothing itself.
+- **Customer status** (`PAYKIT_MANUAL_STATUS=true`). `GET /paykit/manual/{reference}/status` returns `status`, `reference`, `amount` and `expires_at`, so your page can poll. Nothing else: no account, name or phone.
 - **Panel extras**, each its own switch: `panel.search` (reference, order, transfer reference, phone, name) and `panel.export` (CSV; cells that start with `=`, `+`, `-` or `@` are neutralised so a customer name cannot run as a formula). The expired filter is always there.
 - **`InstaPayLink::canonical($link)`** validates a `https://ipn.eg/S/{handle}` link strictly. That format comes from third-party descriptions, not from InstaPay, so compare it with a link your own app makes. An InstaPay link does not carry the amount.
 
@@ -1098,9 +1102,9 @@ Everything below is off until you turn it on: nothing is on by default.
 
 ## Wallets, BNPL, Meeza and InstaPay
 
-None of these is a gateway with its own public merchant API. They are payment methods the four gateways above already expose, so Tahseel reaches them the way each gateway documents: an integration ID, an allowed-method string, or whatever your merchant account has enabled.
+None of these is a gateway with its own public merchant API. They are payment methods the four gateways above already expose, so Paykit reaches them the way each gateway documents: an integration ID, an allowed-method string, or whatever your merchant account has enabled.
 
-| You want to accept | How Tahseel does it |
+| You want to accept | How Paykit does it |
 | --- | --- |
 | **Vodafone Cash, Orange Cash, e& money, We Pay, bank wallets** | Paymob: a Mobile Wallet integration ID in `PAYMOB_INTEGRATION_IDS`. Kashier: `KASHIER_ALLOWED_METHODS=card,wallet`. |
 | **valU, Souhoola, Forsa, Aman Installments, Sympl, TRU** (BNPL) | Paymob: one integration ID per provider, enabled on your account. Kashier: `KASHIER_ALLOWED_METHODS=bnpl[valu]`, the same `method[provider]` syntax as `bank_installments[qnb]`. |
@@ -1113,7 +1117,7 @@ Two things worth saying plainly:
 - **InstaPay has no public merchant API.** It is run by Egyptian Banks Company, onboarding goes through your bank or an acquirer, and the wallet-to-wallet rails are not exposed as a documented HTTP API for third-party merchants.
 - **Vodafone Cash and the other wallets are the same story at the source.** Access is through an aggregator, a bank or a PSP, not a public developer API. The gateways above are that route.
 
-So Tahseel ships no gateway driver for any of them and will not pretend to. Where you have no gateway account at all, the [manual driver](#manual-payments-vodafone-cash-and-instapay) is the route: a transfer to your own wallet or InstaPay handle, confirmed by a human. If one of these companies publishes a merchant API of its own, a driver is a `Tahseel\Contracts\Gateway` implementation away.
+So Paykit ships no gateway driver for any of them and will not pretend to. Where you have no gateway account at all, the [manual driver](#manual-payments-vodafone-cash-and-instapay) is the route: a transfer to your own wallet or InstaPay handle, confirmed by a human. If one of these companies publishes a merchant API of its own, a driver is a `Paykit\Contracts\Gateway` implementation away.
 
 ## What is not supported yet
 
@@ -1128,34 +1132,34 @@ Being explicit, so nobody discovers it in production:
 - **No Viva.com refunds or transaction re-read.** Viva documents refunds elsewhere, and its docs point at the webhook fields (order code, transaction id, status, amount) rather than a re-read, which is what the driver checks.
 - **No Telr refunds.** Telr documents refunds on a different product surface, so the driver takes payments and reads status only rather than claiming a refund path it has not been grounded in.
 - **No Xendit payment re-read.** Xendit documents a callback token rather than an HMAC for this flow, and the driver does not fetch the payment afterwards; if you want a second look before fulfilling, call Xendit's own API from your application.
-- **No Square capture or voids.** Square's Payments API can complete a delayed capture; Tahseel wraps refunds only, so an `APPROVED` payment stays pending here.
-- **No Klarna capture or order reads.** Klarna's Order Management API also captures and reads orders; Tahseel wraps refunds only, and the place-order step is left to `placeOrder()`.
-- **Null handling in HMAC is a best guess.** Paymob does not document how it stringifies a `null` field. Tahseel treats `null` as an empty string, the PHP default. If a callback with a null signed field ever fails verification, capture the raw payload and check it against Paymob's HMAC troubleshooter.
+- **No Square capture or voids.** Square's Payments API can complete a delayed capture; Paykit wraps refunds only, so an `APPROVED` payment stays pending here.
+- **No Klarna capture or order reads.** Klarna's Order Management API also captures and reads orders; Paykit wraps refunds only, and the place-order step is left to `placeOrder()`.
+- **Null handling in HMAC is a best guess.** Paymob does not document how it stringifies a `null` field. Paykit treats `null` as an empty string, the PHP default. If a callback with a null signed field ever fails verification, capture the raw payload and check it against Paymob's HMAC troubleshooter.
 - **No automatic retries.** A timeout surfaces as a `GatewayException` that says the outcome is unknown. Retry a create-payment call with the same idempotency key; do not blind-retry a refund.
 
 ## Custom gateways
 
 ```php
-use Tahseel\Facades\Tahseel;
+use Paykit\Facades\Paykit;
 
-Tahseel::extend('fawry', fn ($app) => new FawryGateway($app['config']['tahseel.drivers.fawry']));
+Paykit::extend('fawry', fn ($app) => new FawryGateway($app['config']['paykit.drivers.fawry']));
 ```
 
-A driver implements `Tahseel\Contracts\Gateway`: `name()`, `createPayment()` and `verifyAndParseWebhook()`.
+A driver implements `Paykit\Contracts\Gateway`: `name()`, `createPayment()` and `verifyAndParseWebhook()`.
 
-Refunds, voids and captures are separate optional contracts. Implement `SupportsRefunds`, `SupportsVoids` or `SupportsCapture` on your driver and `Tahseel::refund()`, `Tahseel::void()` and `Tahseel::capture()` reach it; a driver that does not implement one keeps raising `UnsupportedOperationException` for it.
+Refunds, voids and captures are separate optional contracts. Implement `SupportsRefunds`, `SupportsVoids` or `SupportsCapture` on your driver and `Paykit::refund()`, `Paykit::void()` and `Paykit::capture()` reach it; a driver that does not implement one keeps raising `UnsupportedOperationException` for it.
 
 ## Testing
 
-### Testing your own checkout with `Tahseel::fake()`
+### Testing your own checkout with `Paykit::fake()`
 
-Your application's tests should not need gateway credentials or a network. `Tahseel::fake()` swaps every driver for a recording stand-in: `createPayment` answers with a session on a clearly fake URL, refunds, voids and captures answer success, and every call is recorded for assertions.
+Your application's tests should not need gateway credentials or a network. `Paykit::fake()` swaps every driver for a recording stand-in: `createPayment` answers with a session on a clearly fake URL, refunds, voids and captures answer success, and every call is recorded for assertions.
 
 ```php
-use Tahseel\Facades\Tahseel;
+use Paykit\Facades\Paykit;
 
 it('starts a Paymob payment for a new order', function () {
-    $fake = Tahseel::fake();
+    $fake = Paykit::fake();
 
     $this->post('/checkout', ['cart' => 'ORDER-77'])->assertRedirect();
 

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\HyperPay;
+namespace Paykit\Gateways\HyperPay;
 
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Support\HandlesTransportFailures;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Support\HandlesTransportFailures;
 
 /**
  * Thin HTTP layer over HyperPay's OPPWA-style API: form-encoded bodies with a

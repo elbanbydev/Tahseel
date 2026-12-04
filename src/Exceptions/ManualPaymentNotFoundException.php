@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Exceptions;
+namespace Paykit\Exceptions;
 
 /**
  * No manual payment carries that reference.
  */
-final class ManualPaymentNotFoundException extends TahseelException
+final class ManualPaymentNotFoundException extends PaykitException
 {
     public static function forReference(string $reference): self
     {

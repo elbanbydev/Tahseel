@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Something in Tahseel behaves wrong
+about: Something in Paykit behaves wrong
 title: ''
 labels: bug
 ---
@@ -9,7 +9,7 @@ labels: bug
 
 **What you expected**
 
-**Which driver** (paymob / kashier / fawry / geidea / manual) and Tahseel version (`composer show elbanbydev/tahseel`)
+**Which driver** (paymob / kashier / fawry / geidea / manual) and Paykit version (`composer show elbanbydev/paykit`)
 
 **Laravel and PHP versions**
 

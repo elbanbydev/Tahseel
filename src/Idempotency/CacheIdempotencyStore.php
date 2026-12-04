@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Idempotency;
+namespace Paykit\Idempotency;
 
 use Illuminate\Contracts\Cache\Repository;
-use Tahseel\Contracts\IdempotencyStore;
-use Tahseel\Data\PaymentSession;
+use Paykit\Contracts\IdempotencyStore;
+use Paykit\Data\PaymentSession;
 
 final readonly class CacheIdempotencyStore implements IdempotencyStore
 {
@@ -38,6 +38,6 @@ final readonly class CacheIdempotencyStore implements IdempotencyStore
 
     private function key(string $key): string
     {
-        return 'tahseel:idempotency:'.sha1($key);
+        return 'paykit:idempotency:'.sha1($key);
     }
 }

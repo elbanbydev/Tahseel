@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\MercadoPago;
+namespace Paykit\Gateways\MercadoPago;
 
-use Tahseel\Contracts\Gateway;
-use Tahseel\Contracts\IdempotencyStore;
-use Tahseel\Contracts\SupportsRefunds;
-use Tahseel\Data\Money;
-use Tahseel\Data\OperationResult;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\PaymentSession;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Idempotency\IdempotentCreation;
+use Paykit\Contracts\Gateway;
+use Paykit\Contracts\IdempotencyStore;
+use Paykit\Contracts\SupportsRefunds;
+use Paykit\Data\Money;
+use Paykit\Data\OperationResult;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\PaymentSession;
+use Paykit\Data\RefundRequest;
+use Paykit\Data\WebhookEvent;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Idempotency\IdempotentCreation;
 
 /**
  * Mercado Pago driver: create a Checkout Pro preference, redirect the
@@ -44,7 +44,7 @@ final class MercadoPagoGateway implements Gateway, SupportsRefunds
     public const NAME = 'mercadopago';
 
     /**
-     * The documented payment-status vocabulary mapped onto Tahseel's.
+     * The documented payment-status vocabulary mapped onto Paykit's.
      * in_process/pending/authorized are money in motion, not settled.
      * charged_back is the payer disowning the charge, so it is a failure,
      * not a refund.
@@ -121,7 +121,7 @@ final class MercadoPagoGateway implements Gateway, SupportsRefunds
 
         // The documented X-Idempotency-Key header: a deterministic key
         // keeps a retried refund single.
-        $idempotencyKey = 'tahseel-refund-'.trim($request->transactionId).'-'.($request->amount?->toMinor() ?? 'full');
+        $idempotencyKey = 'paykit-refund-'.trim($request->transactionId).'-'.($request->amount?->toMinor() ?? 'full');
 
         $refund = $this->client()->refund(trim($request->transactionId), $payload, $idempotencyKey);
 
@@ -206,7 +206,7 @@ final class MercadoPagoGateway implements Gateway, SupportsRefunds
         $secret = $this->string('webhook_secret');
 
         if ($secret === null) {
-            throw ConfigurationException::missing(self::NAME, ['tahseel.drivers.mercadopago.webhook_secret']);
+            throw ConfigurationException::missing(self::NAME, ['paykit.drivers.mercadopago.webhook_secret']);
         }
 
         $header = $this->header($headers, 'x-signature');
@@ -423,7 +423,7 @@ final class MercadoPagoGateway implements Gateway, SupportsRefunds
 
         foreach ($required as $key) {
             if ($this->string($key) === null) {
-                $missing[] = 'tahseel.drivers.mercadopago.'.$key;
+                $missing[] = 'paykit.drivers.mercadopago.'.$key;
             }
         }
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\Tap;
+namespace Paykit\Gateways\Tap;
 
 /**
  * Verifies the `hashstring` header on Tap webhook deliveries.

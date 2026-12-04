@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Data;
+namespace Paykit\Data;
 
-use Tahseel\Enums\PaymentStatus;
+use Paykit\Enums\PaymentStatus;
 
 /**
  * The normalised result of a refund or a void.

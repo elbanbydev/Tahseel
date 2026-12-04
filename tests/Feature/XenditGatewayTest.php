@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Xendit\XenditGateway;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Xendit\XenditGateway;
 
 function xenditRequest(array $overrides = []): PaymentRequest
 {
@@ -37,8 +37,8 @@ function xenditHeaders(string $token = 'xendit-callback-token'): array
 }
 
 it('resolves the xendit driver by name', function () {
-    expect(Tahseel::gateway('xendit'))->toBeInstanceOf(XenditGateway::class)
-        ->and(Tahseel::gateway('xendit')->name())->toBe('xendit');
+    expect(Paykit::gateway('xendit'))->toBeInstanceOf(XenditGateway::class)
+        ->and(Paykit::gateway('xendit')->name())->toBe('xendit');
 });
 
 it('creates a payment session and returns the hosted link', function () {
@@ -46,7 +46,7 @@ it('creates a payment session and returns the hosted link', function () {
         'api.xendit.co/sessions' => Http::response($this->fixture('xendit/session-created.json'), 200),
     ]);
 
-    $session = Tahseel::gateway('xendit')->createPayment(xenditRequest());
+    $session = Paykit::gateway('xendit')->createPayment(xenditRequest());
 
     expect($session->gateway)->toBe('xendit')
         ->and($session->reference)->toBe('ORDER-6112')
@@ -67,15 +67,15 @@ it('creates a payment session and returns the hosted link', function () {
 });
 
 it('demands the callback token it needs to authenticate webhooks', function () {
-    config()->set('tahseel.drivers.xendit.callback_token', null);
+    config()->set('paykit.drivers.xendit.callback_token', null);
 
-    Tahseel::gateway('xendit')->createPayment(xenditRequest());
+    Paykit::gateway('xendit')->createPayment(xenditRequest());
 })->throws(ConfigurationException::class);
 
 it('parses a completed session and keeps the payment id for refunds', function () {
     Http::fake();
 
-    $event = Tahseel::gateway('xendit')->verifyAndParseWebhook(
+    $event = Paykit::gateway('xendit')->verifyAndParseWebhook(
         $this->fixture('xendit/session-completed.json'),
         [],
         xenditHeaders(),
@@ -94,7 +94,7 @@ it('parses a completed session and keeps the payment id for refunds', function (
 });
 
 it('rejects a webhook with the wrong callback token', function () {
-    expect(fn () => Tahseel::gateway('xendit')->verifyAndParseWebhook(
+    expect(fn () => Paykit::gateway('xendit')->verifyAndParseWebhook(
         $this->fixture('xendit/session-completed.json'),
         [],
         xenditHeaders('guessed-token'),
@@ -102,12 +102,12 @@ it('rejects a webhook with the wrong callback token', function () {
 });
 
 it('rejects a webhook with no callback token', function () {
-    expect(fn () => Tahseel::gateway('xendit')->verifyAndParseWebhook($this->fixture('xendit/session-completed.json')))
+    expect(fn () => Paykit::gateway('xendit')->verifyAndParseWebhook($this->fixture('xendit/session-completed.json')))
         ->toThrow(InvalidSignatureException::class);
 });
 
 it('maps an expired session to failed', function () {
-    $event = Tahseel::gateway('xendit')->verifyAndParseWebhook(
+    $event = Paykit::gateway('xendit')->verifyAndParseWebhook(
         $this->fixture('xendit/session-expired.json'),
         [],
         xenditHeaders(),
@@ -121,7 +121,7 @@ it('does not treat a completed event with an unpaid status as paid', function ()
     $payload = $this->fixture('xendit/session-completed.json');
     $payload['data']['status'] = 'ACTIVE';
 
-    $event = Tahseel::gateway('xendit')->verifyAndParseWebhook($payload, [], xenditHeaders());
+    $event = Paykit::gateway('xendit')->verifyAndParseWebhook($payload, [], xenditHeaders());
 
     expect($event->status)->toBe(PaymentStatus::Pending)
         ->and($event->pending)->toBeTrue()
@@ -129,7 +129,7 @@ it('does not treat a completed event with an unpaid status as paid', function ()
 });
 
 it('refuses an event type it does not understand', function () {
-    Tahseel::gateway('xendit')->verifyAndParseWebhook(
+    Paykit::gateway('xendit')->verifyAndParseWebhook(
         ['event' => 'payment.captured', 'data' => ['payment_session_id' => 'ps-1']],
         [],
         xenditHeaders(),
@@ -140,7 +140,7 @@ it('refuses a session status outside the documented set', function () {
     $payload = $this->fixture('xendit/session-completed.json');
     $payload['data']['status'] = 'SETTLED';
 
-    Tahseel::gateway('xendit')->verifyAndParseWebhook($payload, [], xenditHeaders());
+    Paykit::gateway('xendit')->verifyAndParseWebhook($payload, [], xenditHeaders());
 })->throws(InvalidWebhookException::class);
 
 it('refunds by payment id with the documented reason enum', function () {
@@ -148,7 +148,7 @@ it('refunds by payment id with the documented reason enum', function () {
         'api.xendit.co/refunds' => Http::response($this->fixture('xendit/refund-succeeded.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('xendit')->refund(new RefundRequest(
+    $result = Paykit::gateway('xendit')->refund(new RefundRequest(
         transactionId: 'py-661f87c614802d6c402cd82d',
         amount: Money::minor(9500, 'IDR'),
         reason: 'customer asked',
@@ -170,7 +170,7 @@ it('passes a documented reason code straight through', function () {
         'api.xendit.co/refunds' => Http::response($this->fixture('xendit/refund-succeeded.json'), 200),
     ]);
 
-    Tahseel::gateway('xendit')->refund(new RefundRequest(
+    Paykit::gateway('xendit')->refund(new RefundRequest(
         transactionId: 'py-661f87c614802d6c402cd82d',
         amount: Money::minor(9500, 'IDR'),
         reason: 'DUPLICATE',
@@ -184,7 +184,7 @@ it('reports a pending refund as pending', function () {
         'api.xendit.co/refunds' => Http::response($this->fixture('xendit/refund-pending.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('xendit')->refund(new RefundRequest(
+    $result = Paykit::gateway('xendit')->refund(new RefundRequest(
         transactionId: 'py-661f87c614802d6c402cd82d',
         amount: Money::minor(9500, 'IDR'),
     ));
@@ -193,11 +193,11 @@ it('reports a pending refund as pending', function () {
 });
 
 it('demands an explicit amount for a refund', function () {
-    Tahseel::gateway('xendit')->refund(new RefundRequest(transactionId: 'py-661f87c614802d6c402cd82d'));
+    Paykit::gateway('xendit')->refund(new RefundRequest(transactionId: 'py-661f87c614802d6c402cd82d'));
 })->throws(InvalidPaymentRequestException::class);
 
 it('demands the xendit payment id for a refund', function () {
-    Tahseel::gateway('xendit')->refund(new RefundRequest(orderId: '  ', amount: Money::minor(1, 'IDR')));
+    Paykit::gateway('xendit')->refund(new RefundRequest(orderId: '  ', amount: Money::minor(1, 'IDR')));
 })->throws(InvalidPaymentRequestException::class);
 
 it('surfaces a xendit error instead of inventing a status', function () {
@@ -208,5 +208,5 @@ it('surfaces a xendit error instead of inventing a status', function () {
         ], 400),
     ]);
 
-    Tahseel::gateway('xendit')->createPayment(xenditRequest());
+    Paykit::gateway('xendit')->createPayment(xenditRequest());
 })->throws(GatewayException::class);

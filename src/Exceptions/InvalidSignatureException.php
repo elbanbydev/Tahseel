@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Exceptions;
+namespace Paykit\Exceptions;
 
 /**
  * Thrown when a webhook cannot be proven to come from the gateway.
  */
-final class InvalidSignatureException extends TahseelException
+final class InvalidSignatureException extends PaykitException
 {
     public static function forGateway(string $gateway): self
     {

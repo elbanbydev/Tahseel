@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\CaptureRequest;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Tabby\TabbyGateway;
+use Paykit\Data\CaptureRequest;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Tabby\TabbyGateway;
 
 function tabbyRequest(): PaymentRequest
 {
@@ -37,8 +37,8 @@ function tabbyHeaders(): array
 }
 
 it('resolves the tabby driver by name', function () {
-    expect(Tahseel::gateway('tabby'))->toBeInstanceOf(TabbyGateway::class)
-        ->and(Tahseel::gateway('tabby')->name())->toBe('tabby');
+    expect(Paykit::gateway('tabby'))->toBeInstanceOf(TabbyGateway::class)
+        ->and(Paykit::gateway('tabby')->name())->toBe('tabby');
 });
 
 it('creates a session and returns the hosted checkout url', function () {
@@ -46,7 +46,7 @@ it('creates a session and returns the hosted checkout url', function () {
         'api.tabby.ai/api/v2/checkout' => Http::response($this->fixture('tabby/session-created.json'), 200),
     ]);
 
-    $session = Tahseel::gateway('tabby')->createPayment(tabbyRequest());
+    $session = Paykit::gateway('tabby')->createPayment(tabbyRequest());
 
     expect($session->gateway)->toBe('tabby')
         ->and($session->intentionId)->toBe('3b0a1c2e-0000-4000-8000-000000000002')
@@ -69,17 +69,17 @@ it('reports a rejected session instead of inventing a checkout page', function (
         'api.tabby.ai/api/v2/checkout' => Http::response($this->fixture('tabby/session-rejected.json'), 200),
     ]);
 
-    Tahseel::gateway('tabby')->createPayment(tabbyRequest());
+    Paykit::gateway('tabby')->createPayment(tabbyRequest());
 })->throws(GatewayException::class);
 
 it('demands the merchant code', function () {
-    config()->set('tahseel.drivers.tabby.merchant_code', null);
+    config()->set('paykit.drivers.tabby.merchant_code', null);
 
-    Tahseel::gateway('tabby')->createPayment(tabbyRequest());
+    Paykit::gateway('tabby')->createPayment(tabbyRequest());
 })->throws(ConfigurationException::class);
 
 it('treats an authorized payment as pending, not paid', function () {
-    $event = Tahseel::gateway('tabby')->verifyAndParseWebhook($this->fixture('tabby/webhook-authorized.json'), [], tabbyHeaders());
+    $event = Paykit::gateway('tabby')->verifyAndParseWebhook($this->fixture('tabby/webhook-authorized.json'), [], tabbyHeaders());
 
     expect($event->status)->toBe(PaymentStatus::Pending)
         ->and($event->pending)->toBeTrue()
@@ -91,14 +91,14 @@ it('treats an authorized payment as pending, not paid', function () {
 });
 
 it('treats a closed payment as paid', function () {
-    $event = Tahseel::gateway('tabby')->verifyAndParseWebhook($this->fixture('tabby/webhook-closed.json'), [], tabbyHeaders());
+    $event = Paykit::gateway('tabby')->verifyAndParseWebhook($this->fixture('tabby/webhook-closed.json'), [], tabbyHeaders());
 
     expect($event->status)->toBe(PaymentStatus::Succeeded)
         ->and($event->success)->toBeTrue();
 });
 
 it('rejects a notification whose auth header does not match', function () {
-    Tahseel::gateway('tabby')->verifyAndParseWebhook(
+    Paykit::gateway('tabby')->verifyAndParseWebhook(
         $this->fixture('tabby/webhook-closed.json'),
         [],
         ['X-Auth-Key' => ['wrong-secret']],
@@ -106,20 +106,20 @@ it('rejects a notification whose auth header does not match', function () {
 })->throws(InvalidSignatureException::class);
 
 it('rejects a notification with no auth header at all', function () {
-    Tahseel::gateway('tabby')->verifyAndParseWebhook($this->fixture('tabby/webhook-closed.json'));
+    Paykit::gateway('tabby')->verifyAndParseWebhook($this->fixture('tabby/webhook-closed.json'));
 })->throws(InvalidSignatureException::class);
 
 it('demands the webhook auth value in configuration', function () {
-    config()->set('tahseel.drivers.tabby.webhook_auth_value', null);
+    config()->set('paykit.drivers.tabby.webhook_auth_value', null);
 
-    Tahseel::gateway('tabby')->verifyAndParseWebhook($this->fixture('tabby/webhook-closed.json'), [], tabbyHeaders());
+    Paykit::gateway('tabby')->verifyAndParseWebhook($this->fixture('tabby/webhook-closed.json'), [], tabbyHeaders());
 })->throws(ConfigurationException::class);
 
 it('refuses a status outside the documented set', function () {
     $payload = $this->fixture('tabby/webhook-closed.json');
     $payload['status'] = 'settled';
 
-    Tahseel::gateway('tabby')->verifyAndParseWebhook($payload, [], tabbyHeaders());
+    Paykit::gateway('tabby')->verifyAndParseWebhook($payload, [], tabbyHeaders());
 })->throws(InvalidWebhookException::class);
 
 it('captures an authorised payment', function () {
@@ -127,7 +127,7 @@ it('captures an authorised payment', function () {
         'api.tabby.ai/api/v2/payments/*/captures' => Http::response($this->fixture('tabby/capture-response.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('tabby')->capture(new CaptureRequest(
+    $result = Paykit::gateway('tabby')->capture(new CaptureRequest(
         transactionId: '3b0a1c2e-0000-4000-8000-000000000002',
         amount: Money::minor(34000, 'AED'),
     ));
@@ -144,7 +144,7 @@ it('refunds a closed payment with the amount Tabby requires', function () {
         'api.tabby.ai/api/v2/payments/*/refunds' => Http::response($this->fixture('tabby/refund-response.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('tabby')->refund(new RefundRequest(
+    $result = Paykit::gateway('tabby')->refund(new RefundRequest(
         transactionId: '3b0a1c2e-0000-4000-8000-000000000002',
         amount: Money::minor(34000, 'AED'),
     ));
@@ -157,7 +157,7 @@ it('refunds a closed payment with the amount Tabby requires', function () {
 });
 
 it('refuses a refund with no amount, because Tabby has no amount-less full refund', function () {
-    Tahseel::gateway('tabby')->refund(new RefundRequest(transactionId: '3b0a1c2e-0000-4000-8000-000000000002'));
+    Paykit::gateway('tabby')->refund(new RefundRequest(transactionId: '3b0a1c2e-0000-4000-8000-000000000002'));
 })->throws(InvalidPaymentRequestException::class);
 
 it('surfaces a tabby error instead of inventing a session', function () {
@@ -165,5 +165,5 @@ it('surfaces a tabby error instead of inventing a session', function () {
         'api.tabby.ai/api/v2/checkout' => Http::response(['error' => 'invalid'], 400),
     ]);
 
-    Tahseel::gateway('tabby')->createPayment(tabbyRequest());
+    Paykit::gateway('tabby')->createPayment(tabbyRequest());
 })->throws(GatewayException::class);

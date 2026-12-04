@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Http\Middleware;
+namespace Paykit\Http\Middleware;
 
 use Closure;
 use Illuminate\Contracts\Auth\Access\Gate;
@@ -20,7 +20,7 @@ final class AuthorizeManualPanel
 
     public function handle(Request $request, Closure $next): Response
     {
-        $ability = config('tahseel.drivers.manual.panel.ability');
+        $ability = config('paykit.drivers.manual.panel.ability');
         $user = $request->user();
 
         if (! is_string($ability) || trim($ability) === '' || $user === null || ! $this->gate->forUser($user)->allows($ability)) {

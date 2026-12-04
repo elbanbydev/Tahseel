@@ -1,4 +1,4 @@
-# تحصيل (Tahseel)
+# Paykit
 
 باكدج Laravel صغير وواضح لبوابات الدفع، في مصر والخليج وأي مكان. **جديد هنا؟ ابدأ من [البداية السريعة](quickstart.md).**
  فيه لحد دلوقتي سبعة وعشرين درايفر لبوابات: **Paymob** (Intention API مع Unified Checkout)، **Kashier** (Payment Sessions v3)، **فوري** (أرقام دفع من أي منفذ فوري)، **Geidea** (جلسات دفع على صفحتهم المستضافة)، **MyFatoorah** (روابط دفع الفواتير + webhook v2 موقّع)، **Tap** (صفحة دفع مستضافة + webhook بتوقيع `hashstring`)، **HyperPay** (ودجت COPYandPAY + webhook متشفّر AES-256-GCM)، **Checkout.com** (صفحة دفع مستضافة + webhook بتوقيع `Cko-Signature`)، **PayPal** (Orders v2 + تحقق `verify-webhook-signature`) و**Stripe** (Checkout Sessions + توقيع HMAC الموثّق في `Stripe-Signature`) و**Paystack** (صفحة دفع مستضافة لنيجيريا وغانا وجنوب أفريقيا وكينيا + نظامَي توقيع webhook موثّقين) و**Moyasar** (كروت سعودية ومدى وApple/Samsung Pay وSTC Pay على API واحد + webhooks بتوكن مشترك) و**Razorpay** (روابط دفع مستضافة للهند + HMAC-SHA-256 في كل حاجة) و**Mercado Pago** (صفحات Checkout Pro المستضافة لأمريكا اللاتينية + إشعارات موقّعة بالمانيفست) و**Mollie** (صفحة دفع مستضافة لأوروبا: iDEAL وBancontact وSEPA وKlarna وكروت وأكتر + webhooks مش موقّعة عمد، التحقق فيها بالجلب) و**Adyen** (جلسات Checkout مستضافة للشركات العالمية + webhooks قياسية موقّعة بـ HMAC) و**Flutterwave** (رابط دفع مستضاف في أفريقيا + webhooks بـ `verif-hash` بتتحقق تاني من الـ API) و**PayTabs** (صفحات دفع مستضافة في الخليج + webhooks بتوقيع على البودي الخام) **Klarna** (صفحات دفع مستضافة لأوروبا وأمريكا + callbacks بتوكن لمرة واحدة بتتحقق تاني من الـ API، مع خطوة تثبيت الأوردر الموثّقة) **Square** (روابط دفع مستضافة + إشعارات موقّعة على رابط الإشعار والبودي الخام) **Xendit** (جلسات دفع مستضافة في جنوب شرق آسيا + webhooks بتوكن `x-callback-token`) **Telr** (صفحات دفع مستضافة في الخليج + إشعارات موقّعة بـ SHA1) **Viva.com** (Smart Checkout في أوروبا + webhooks موقّعة بـ HMAC) و**PayU** (منصة PayU الأوروبية + إشعارات موقّعة بـ MD5) **Tabby** (تقسيط في الإمارات والسعودية + capture واسترداد وwebhooks متأمّنة بهيدر) و**Tamara** (تقسيط في السعودية والخليج + إشعارات متأمّنة بـ JWT مع خطوة authorise الموثّقة). ودرايفر الخمسة وعشرين، **manual**، بيغطي الحاجة اللي مفيش محفظة بتنشر API ليها: تحويل على رقم فودافون كاش أو عنوان إنستاباي، وحد من فريقك بيأكده من لوحة صغيرة. الدرايفرات الخليجية وPayPal وStripe وPaystack وMoyasar وRazorpay وMercado Pago وMollie وAdyen وFlutterwave وPayTabs وKlarna وSquare وXendit وTelr وViva.com وPayU وTabby وTamara متجربين على بيانات مسجلة بس لحد دلوقتي، لسه ماتشغلوش على حساب حقيقي.
@@ -15,34 +15,38 @@
 
 | البوابة | بدء الدفع | التحقق من الـ webhook | استرداد / إلغاء | capture | ملاحظات |
 | --- | --- | --- | --- | --- | --- |
-| **Paymob** | `Tahseel::gateway('paymob')` — Intention API وUnified Checkout | HMAC-SHA512 على الـ 20 حقل الموقّعين | استرداد وإلغاء | كروت الـ Auth بس | كارت ومحفظة وأي وسيلة تفعّلها كـ integration ID |
-| **Kashier** | `Tahseel::gateway('kashier')` — Payment Sessions v3 | HMAC-SHA256 في هيدر `x-kashier-signature` | استرداد وإلغاء | مش موثّق | صفحة دفع مستضافة، كارت ومحفظة |
-| **فوري** | `Tahseel::gateway('fawry')` — charge API ورقم دفع من أي منفذ | SHA-256 على `messageSignature` (Notification V2) | استرداد؛ والإلغاء بيلغي أوردر لسه مدفوعش | مش موثّق | أرقام دفع بس؛ الكارت والمحفظة مش مدعومين |
-| **Geidea** | `Tahseel::gateway('geidea')` — إنشاء جلسة وصفحة دفع مستضافة | HMAC-SHA256 على كائن الـ `order` الراجع | استرداد بس | مش موثّق | صفحة مستضافة؛ الوسائل اللي حسابك عند Geidea مفعّلها |
-| **MyFatoorah** | `Tahseel::gateway('myfatoorah')` — روابط فواتير SendPayment | HMAC-SHA256 (base64) في هيدر `myfatoorah-signature`، webhook v2 | طلب استرداد بيكمّله فريق MyFatoorah المالي | مش موثّق | الكويت والسعودية والخليج؛ متجرب على بيانات مسجلة بس لسه |
-| **Tap** | `Tahseel::gateway('tap')` — Charges API وصفحة مستضافة (`src_all`) | HMAC-SHA256 (hex) في هيدر `hashstring`، والمبلغ متنسّق على مقياس العملة | استرداد، والمبلغ مطلوب | مش موثّق | السعودية والكويت والإمارات والخليج؛ متجرب على بيانات مسجلة بس لسه |
-| **HyperPay** | `Tahseel::gateway('hyperpay')` — checkout سيرفر-لسيرفر وودجت الدفع | جسم متشفّر AES-256-GCM؛ وسم GCM هو التوقيع | استرداد، والمبلغ مطلوب | مش موثّق | السعودية والخليج؛ مدى والكروت؛ متجرب على بيانات مسجلة بس لسه |
-| **Checkout.com** | `Tahseel::gateway('checkoutcom')` — صفحة دفع مستضافة | HMAC-SHA256 (hex) على الجسم الخام في هيدر `Cko-Signature` | استرداد بيتقبّل آسنكرونياً (202) وبيكمّل مع webhook `payment_refunded` | مش موثّق | الشرق الأوسط والعالم؛ متجرب على بيانات مسجلة بس لسه |
-| **PayPal** | `Tahseel::gateway('paypal')` — Orders v2 وتحويل على رابط الموافقة | التحقق بيتم عبر endpoint باي بال نفسها `verify-webhook-signature` | استرداد كامل أو جزئي، بيتوجّه بـ capture id | خطوة تانية إجبارية بعد الموافقة، بالمبلغ كامل بس | دولي؛ مش بيدعم الجنيه المصري؛ متجرب على بيانات مسجلة بس لسه |
-| **Stripe** | `Tahseel::gateway('stripe')` — صفحة Checkout مستضافة | HMAC-SHA256 على `{t}.{الجسم الخام}` في هيدر `Stripe-Signature`، مقارنة ثابتة الزمن، وسماحية ٥ دقايق ضد الإعادة | استرداد كامل أو جزئي، بيتوجّه بـ payment intent id | مش مدعوم | دولي؛ مفيش حسابات تجار في مصر ولا معظم الخليج؛ متجرب على بيانات مسجلة بس لسه |
-| **Paystack** | `Tahseel::gateway('paystack')` — صفحة دفع مستضافة | نظامان موثّقان: `Paystack-Signature` (HMAC-SHA-512 على `{t}.{الجسم الخام}` بسر `whsec_` وسماحية ٣٠٠ ثانية ضد الإعادة) والقديم `x-paystack-signature` (HMAC-SHA-512 على الجسم الخام بمفتاح السر) | استرداد بيتحط في طابور آسنكرونياً، pending لحد webhook `refund.processed` | تحقق من السيرفر بعد الرجوع بـ `verifyTransactionStatus()` | نيجيريا وغانا وجنوب أفريقيا وكينيا؛ NGN/GHS/ZAR/KES/USD؛ متجرب على بيانات مسجلة بس لسه |
-| **Moyasar** | `Tahseel::gateway('moyasar')` — دفع بالـ API وتحويل على تحدي 3DS | مفيش توقيع: الـ webhook بيرد التوكن المشترك اللي سجلته، وبيتقارن بمقارنة ثابتة الزمن | استرداد سنكروناس، الرد نفسه بيقول `refunded` | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | السعودية والخليج؛ الريال أولاً، مدى + كروت + STC Pay + سداد؛ متجرب على بيانات مسجلة بس لسه |
-| **Razorpay** | `Tahseel::gateway('razorpay')` — روابط دفع مستضافة | HMAC-SHA-256 على الجسم الخام في هيدر `X-Razorpay-Signature` (سر الـ webhook)، مقارنة ثابتة الزمن؛ ولرجوع المتصفح توقيع موثّق لوحده، `verifyCallbackSignature()` | استرداد pending لحد `refund.processed`؛ وبيتبعت هيدر `X-Refund-Idempotency` الموثّق | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | الهند (+ ماليزيا/سنغافورة/أمريكا في الـ API)؛ الروبية أولاً؛ متجرب على بيانات مسجلة بس لسه |
-| **Mercado Pago** | `Tahseel::gateway('mercadopago')` — صفحات Checkout Pro مستضافة | HMAC-SHA-256 على المانيفست الموثّق `id:{data.id};request-id:{x-request-id};ts:{ts};` في هيدر `x-signature`، مقارنة ثابتة الزمن، سماحية ٣٠٠ ثانية؛ الإشعار مجرد إشارة، والدرايفر بيجيب الدفع للحقيقة | استرداد كامل (بودي فاضي) أو جزئي، المبلغ بالوحدة الكبرى العشرية؛ وبيتبعت هيدر `X-Idempotency-Key` الموثّق | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | أمريكا اللاتينية (الأرجنتين/البرازيل/المكسيك/تشيلي/كولومبيا/بيرو/أوروجواي)؛ متجرب على بيانات مسجلة بس لسه |
-| **Mollie** | `Tahseel::gateway('mollie')` — صفحة دفع مستضافة | مش موقّع عمد: الـ webhook بيحمل بس رقم الدفع، والنموذج الأمني الموثّق هو الجلب الموثّق اللي بييجي بعده، فمكالمة مزيّفة مستحيل تعلّم أي حاجة إنها مدفوعة | استرداد كامل أو جزئي؛ كائن المبلغ مطلوب في كل استرداد | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | أوروبا؛ اليورو أولاً، iDEAL وBancontact وSEPA وKlarna وكروت وأكتر؛ متجرب على بيانات مسجلة بس لسه |
-| **Adyen** | `Tahseel::gateway('adyen')` — جلسات Checkout مستضافة | HMAC-SHA-256 على الحمولة الموثّقة المتصلة بنقطتين، بمفتاح HMAC بعد فك ترميزه من hex، base64 في `additionalData.hmacSignature`؛ كل عنصر بيتأكد قبل ما أي عنصر يتقرأ | استرداد آسنكروني: بيتأكد الاستلام، وpending لحد webhook `REFUND`؛ المبلغ مطلوب | مفيش: Adyen بيحسم الحالة بالـ webhook | شركات عالمية؛ المبالغ بأصغر وحدة؛ متجرب على بيانات مسجلة بس لسه |
-| **Flutterwave** | `Tahseel::gateway('flutterwave')` — رابط دفع مستضاف (`POST /v3/payments`) | مفيش HMAC: الـ secret hash بتاع الداشبورد بيرجع زي ما هو في `verif-hash` وبيتقارن بزمن ثابت، وبعدين `GET /v3/transactions/{id}/verify` هو اللي بيحسم الحقيقة، فمكالمة مزيّفة مستحيل تعلّم حاجة إنها مدفوعة | استرداد كامل (من غير مبلغ) أو جزئي، بالوحدة الكبرى؛ `completed` يعني بدأ، و`completed-*` بس هي اللي خلصت | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | نيجيريا وغانا وكينيا وجنوب أفريقيا وأكتر من أفريقيا؛ الوحدة الكبرى؛ متجرب على بيانات مسجلة بس لسه |
-| **PayTabs** | `Tahseel::gateway('paytabs')` — صفحة دفع مستضافة (`POST /payment/request`) | HMAC-SHA-256 بنظام hex على البودي الخام الكامل للـ callback بمفتاح الـ Server Key بتاع البروفايل، في هيدر `Signature`، مقارنة ثابتة الزمن؛ مجموعة الحالات الموثّقة مقفولة، فأي كود برّاها بيترفض مش بيتخمّن | استرداد بمبلغ مطلوب، برقم `tran_ref` الأصلي؛ و`P` يعني استرداد يدوي لسه pending | تحقق من السيرفر بـ `fetchPaymentStatus()` عن طريق `POST /payment/query` | السعودية والإمارات ومصر وعمان والأردن والكويت وقطر والمغرب والعراق؛ الوحدة الكبرى؛ متجرب على بيانات مسجلة بس لسه |
-| **Klarna** | `Tahseel::gateway('klarna')` — جلسة دفع + صفحة مستضافة (`POST /payments/v1/sessions` وبعدها `POST /hpp/v1/sessions`) | مفيش HMAC: التوكن الموثّق لمرة واحدة اللي في رابط `status_update` بيتقارن بزمن ثابت، وبعدها الجلسة بتتجاب تاني من الـ API، فمكالمة مزوّرة عمرها ما تعلّم حاجة مدفوعة | استرداد بمبلغ مطلوب، برقم الأوردر بتاع Klarna نفسه؛ مفيش استرداد كامل افتراضي | `placeOrder()` بعد ما العميل يفوّض: التفويض مش فلوس | أوروبا وأمريكا؛ تقسيط ودفع فوري؛ الوحدة الصغرى؛ متجرب على بيانات مسجلة بس لسه |
-| **Square** | `Tahseel::gateway('square')` — رابط دفع مستضاف عند Square (`POST /v2/online-checkout/payment-links`) | HMAC-SHA-256 بترميز base64 على رابط الإشعار وبعده البودي الخام، بمفتاح التوقيع بتاع الاشتراك، في هيدر `x-square-hmacsha256-signature`، مقارنة ثابتة الزمن؛ الإشعار إشارة، وقراءة الدفع الموثّقة هي الحقيقة | استرداد بمبلغ مطلوب، برقم الدفع بتاع Square؛ `PENDING` لحد ما Square توافق | تحقق من السيرفر بـ `fetchPaymentStatus()`؛ الدفعة `APPROVED` مفوّضة مش متحصّلة، فبترجع pending | أمريكا وكندا وبريطانيا وأيرلندا وأستراليا واليابان وفرنسا وإسبانيا؛ الوحدة الصغرى؛ متجرب على بيانات مسجلة بس لسه |
-| **Xendit** | `Tahseel::gateway('xendit')` — جلسة دفع بوضع `PAYMENT_LINK` (`POST /sessions`) | مفيش HMAC: توكن الـ callback من الداشبورد بيرجع زي ما هو في هيدر `x-callback-token`، بيتقارن بزمن ثابت، ومجموعة حالات الجلسة الموثّقة مقفولة، فأي حالة برّاها بتترفض مش بتتخمّن | استرداد بمبلغ مطلوب، برقم `payment_id` بتاع Xendit؛ `PENDING` لحد ما webhook الاسترداد يحسمها | مفيش: توكن الـ callback هو التوثيق الموثّق | إندونيسيا والفلبين وماليزيا وتايلاند وفييتنام وسنغافورة؛ المبالغ بأصغر وحدة؛ متجرب على بيانات مسجلة بس لسه |
-| **Telr** | `Tahseel::gateway('telr')` — صفحة دفع مستضافة (`POST /gateway/order.json` بالطريقة `create`) | SHA1 على المفتاح السري وبعده حقول العملية الموثّقة، متوصّلة بنقطتين، في `tran_check`، مقارنة ثابتة الزمن؛ والقيم المرمّزة بتتفك قبل الحساب، والحقل الغايب بيساهم بقيمة فاضية، زي ما الوثائق بتقول بالحرف | مش ملفوف: Telr موثّقة الاسترداد على منتج تاني، فالدرايفر مابيدّعيهوش | تحقق من السيرفر بـ `fetchPaymentStatus()` عن طريق الطريقة الموثّقة `check` | الإمارات والسعودية والخليج؛ المبالغ بالوحدة الكبرى كنص عشري؛ و`H` (مفوّض ومعلّق) بترجع pending مش مدفوعة؛ متجرب على بيانات مسجلة بس لسه |
-| **Viva.com** | `Tahseel::gateway('viva')` — أمر دفع Smart Checkout (`POST /checkout/v2/orders`) | HMAC-SHA-256 بنظام hex على البودي الخام في `Viva-Signature-256`، و`Viva-Signature` بـ SHA-1 كبديل موثّق، مقارنة ثابتة الزمن؛ ومعرّف الحدث وحالة العملية `StatusId` لازم يتفقوا وإلا الإشعار بيترفض | مش ملفوف: Viva موثّقة الاسترداد على منتج منفصل، فالدرايفر مابيدّعيهوش | مفيش: وثائق Viva بتقول أكّد بـ `OrderCode` و`TransactionId` و`StatusId` و`Amount`، وده اللي الدرايفر بيتحقق منه | أوروبا (Viva.com مُحصّل يوناني بانتشار أوروبي واسع)؛ الوحدة الصغرى؛ `F` منتهية، `A`/`C` معلّقة، `R` مستردة؛ متجرب على بيانات مسجلة بس لسه |
-| **PayU** | `Tahseel::gateway('payu')` — أمر PayU Global وتحويل (`POST /api/v2_1/orders`) | MD5 على البودي الخام متوصّل بالمفتاح التاني للـ POS، في `OpenPayu-Signature`، مقارنة ثابتة الزمن؛ وأي خوارزمية الدرايفر ماتأسّسش عليها بتترفض مش بتتخمّن | كامل (من غير مبلغ) أو جزئي، المبلغ بأصغر وحدة، برقم الأمر بتاع PayU؛ وأي حاجة PayU ماتقولهاش صريحة تفضل pending | مفيش: الإشعار الموقّع هو الحالة | أوروبا (PayU Global على secure.payu.com — مش PayU India)؛ المبالغ بأصغر وحدة كنصوص؛ `PENDING` و`WAITING_FOR_CONFIRMATION` معلّقة، وبس `COMPLETED` مدفوعة؛ متجرب على بيانات مسجلة بس لسه |
-| **Tabby** | `Tahseel::gateway('tabby')` — جلسة checkout مستضافة (`POST /api/v2/checkout`) | Tabby مابتوقّعش البودي: بتسجّل هيدر باسمك وقيمة من عندك، والدرايفر بيقارنها بزمن ثابت زي ما وثائق Tabby بتقول | كامل أو جزئي، المبلغ مطلوب (Tabby ماعندهاش استرداد كامل من غير مبلغ)، برقم الدفع بتاع Tabby | `POST /api/v2/payments/{id}/captures`؛ وبس الدفعة المتعمولها capture بتبقى `CLOSED` وبتتسوّى | الإمارات والسعودية (base URL حسب المنطقة: api.tabby.ai / api.tabby.sa)؛ المبالغ نصوص عشرية بـ AED أو SAR؛ `AUTHORIZED` معلّقة وبس `CLOSED` مدفوعة؛ متجرب على بيانات مسجلة بس لسه |
-| **Tamara** | `Tahseel::gateway('tamara')` — جلسة checkout مستضافة (`POST /checkout`) | JWT بـ HS256 متوقّع بمفتاح الإشعارات بتاعك، وبييجي في `Authorization: Bearer` وكمان في query parameter اسمه `tamaraToken`؛ الدرايفر بيتحقق من التوقيع بنفسه، ويتشيك على الانتهاء، ويرفض أي خوارزمية غير HS256 | كامل أو جزئي، المبلغ مطلوب، برقم `order_id` بتاع Tamara | مش متغلّف: capture عند Tamara نداء موثّق بيطلب أصناف الأمر معاه، فاللي الدرايفر بيعمله هو `authorise()` | السعودية والإمارات والبحرين والكويت وعُمان؛ المبالغ بوحدات رئيسية في `{amount, currency}`؛ `approved` معلّقة و`authorised` مدفوعة؛ `authorise()` هي الخطوة الموثّقة بعد إشعار الموافقة؛ متجرب على بيانات مسجلة بس لسه |
-| **يدوي** (فودافون كاش، إنستاباي) | `Tahseel::gateway('manual')` — مرجع، تحويل على محفظتك، وقرار من حد من فريقك | مفيش: التأكيد من اللوحة | مش منطبق | مش منطبق | مفيش API تجار تكلّمه؛ واللوحة مقفولة لحد ما تحدد Gate ability |
+| **Paymob** | `Paykit::gateway('paymob')` — Intention API وUnified Checkout | HMAC-SHA512 على الـ 20 حقل الموقّعين | استرداد وإلغاء | كروت الـ Auth بس | كارت ومحفظة وأي وسيلة تفعّلها كـ integration ID |
+| **Kashier** | `Paykit::gateway('kashier')` — Payment Sessions v3 | HMAC-SHA256 في هيدر `x-kashier-signature` | استرداد وإلغاء | مش موثّق | صفحة دفع مستضافة، كارت ومحفظة |
+| **فوري** | `Paykit::gateway('fawry')` — charge API ورقم دفع من أي منفذ | SHA-256 على `messageSignature` (Notification V2) | استرداد؛ والإلغاء بيلغي أوردر لسه مدفوعش | مش موثّق | أرقام دفع بس؛ الكارت والمحفظة مش مدعومين |
+| **Geidea** | `Paykit::gateway('geidea')` — إنشاء جلسة وصفحة دفع مستضافة | HMAC-SHA256 على كائن الـ `order` الراجع | استرداد بس | مش موثّق | صفحة مستضافة؛ الوسائل اللي حسابك عند Geidea مفعّلها |
+| **MyFatoorah** | `Paykit::gateway('myfatoorah')` — روابط فواتير SendPayment | HMAC-SHA256 (base64) في هيدر `myfatoorah-signature`، webhook v2 | طلب استرداد بيكمّله فريق MyFatoorah المالي | مش موثّق | الكويت والسعودية والخليج؛ متجرب على بيانات مسجلة بس لسه |
+| **Tap** | `Paykit::gateway('tap')` — Charges API وصفحة مستضافة (`src_all`) | HMAC-SHA256 (hex) في هيدر `hashstring`، والمبلغ متنسّق على مقياس العملة | استرداد، والمبلغ مطلوب | مش موثّق | السعودية والكويت والإمارات والخليج؛ متجرب على بيانات مسجلة بس لسه |
+| **HyperPay** | `Paykit::gateway('hyperpay')` — checkout سيرفر-لسيرفر وودجت الدفع | جسم متشفّر AES-256-GCM؛ وسم GCM هو التوقيع | استرداد، والمبلغ مطلوب | مش موثّق | السعودية والخليج؛ مدى والكروت؛ متجرب على بيانات مسجلة بس لسه |
+| **Checkout.com** | `Paykit::gateway('checkoutcom')` — صفحة دفع مستضافة | HMAC-SHA256 (hex) على الجسم الخام في هيدر `Cko-Signature` | استرداد بيتقبّل آسنكرونياً (202) وبيكمّل مع webhook `payment_refunded` | مش موثّق | الشرق الأوسط والعالم؛ متجرب على بيانات مسجلة بس لسه |
+| **PayPal** | `Paykit::gateway('paypal')` — Orders v2 وتحويل على رابط الموافقة | التحقق بيتم عبر endpoint باي بال نفسها `verify-webhook-signature` | استرداد كامل أو جزئي، بيتوجّه بـ capture id | خطوة تانية إجبارية بعد الموافقة، بالمبلغ كامل بس | دولي؛ مش بيدعم الجنيه المصري؛ متجرب على بيانات مسجلة بس لسه |
+| **Stripe** | `Paykit::gateway('stripe')` — صفحة Checkout مستضافة | HMAC-SHA256 على `{t}.{الجسم الخام}` في هيدر `Stripe-Signature`، مقارنة ثابتة الزمن، وسماحية ٥ دقايق ضد الإعادة | استرداد كامل أو جزئي، بيتوجّه بـ payment intent id | مش مدعوم | دولي؛ مفيش حسابات تجار في مصر ولا معظم الخليج؛ متجرب على بيانات مسجلة بس لسه |
+| **Paystack** | `Paykit::gateway('paystack')` — صفحة دفع مستضافة | نظامان موثّقان: `Paystack-Signature` (HMAC-SHA-512 على `{t}.{الجسم الخام}` بسر `whsec_` وسماحية ٣٠٠ ثانية ضد الإعادة) والقديم `x-paystack-signature` (HMAC-SHA-512 على الجسم الخام بمفتاح السر) | استرداد بيتحط في طابور آسنكرونياً، pending لحد webhook `refund.processed` | تحقق من السيرفر بعد الرجوع بـ `verifyTransactionStatus()` | نيجيريا وغانا وجنوب أفريقيا وكينيا؛ NGN/GHS/ZAR/KES/USD؛ متجرب على بيانات مسجلة بس لسه |
+| **Moyasar** | `Paykit::gateway('moyasar')` — دفع بالـ API وتحويل على تحدي 3DS | مفيش توقيع: الـ webhook بيرد التوكن المشترك اللي سجلته، وبيتقارن بمقارنة ثابتة الزمن | استرداد سنكروناس، الرد نفسه بيقول `refunded` | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | السعودية والخليج؛ الريال أولاً، مدى + كروت + STC Pay + سداد؛ متجرب على بيانات مسجلة بس لسه |
+| **Razorpay** | `Paykit::gateway('razorpay')` — روابط دفع مستضافة | HMAC-SHA-256 على الجسم الخام في هيدر `X-Razorpay-Signature` (سر الـ webhook)، مقارنة ثابتة الزمن؛ ولرجوع المتصفح توقيع موثّق لوحده، `verifyCallbackSignature()` | استرداد pending لحد `refund.processed`؛ وبيتبعت هيدر `X-Refund-Idempotency` الموثّق | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | الهند (+ ماليزيا/سنغافورة/أمريكا في الـ API)؛ الروبية أولاً؛ متجرب على بيانات مسجلة بس لسه |
+| **Mercado Pago** | `Paykit::gateway('mercadopago')` — صفحات Checkout Pro مستضافة | HMAC-SHA-256 على المانيفست الموثّق `id:{data.id};request-id:{x-request-id};ts:{ts};` في هيدر `x-signature`، مقارنة ثابتة الزمن، سماحية ٣٠٠ ثانية؛ الإشعار مجرد إشارة، والدرايفر بيجيب الدفع للحقيقة | استرداد كامل (بودي فاضي) أو جزئي، المبلغ بالوحدة الكبرى العشرية؛ وبيتبعت هيدر `X-Idempotency-Key` الموثّق | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | أمريكا اللاتينية (الأرجنتين/البرازيل/المكسيك/تشيلي/كولومبيا/بيرو/أوروجواي)؛ متجرب على بيانات مسجلة بس لسه |
+| **Mollie** | `Paykit::gateway('mollie')` — صفحة دفع مستضافة | مش موقّع عمد: الـ webhook بيحمل بس رقم الدفع، والنموذج الأمني الموثّق هو الجلب الموثّق اللي بييجي بعده، فمكالمة مزيّفة مستحيل تعلّم أي حاجة إنها مدفوعة | استرداد كامل أو جزئي؛ كائن المبلغ مطلوب في كل استرداد | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | أوروبا؛ اليورو أولاً، iDEAL وBancontact وSEPA وKlarna وكروت وأكتر؛ متجرب على بيانات مسجلة بس لسه |
+| **Adyen** | `Paykit::gateway('adyen')` — جلسات Checkout مستضافة | HMAC-SHA-256 على الحمولة الموثّقة المتصلة بنقطتين، بمفتاح HMAC بعد فك ترميزه من hex، base64 في `additionalData.hmacSignature`؛ كل عنصر بيتأكد قبل ما أي عنصر يتقرأ | استرداد آسنكروني: بيتأكد الاستلام، وpending لحد webhook `REFUND`؛ المبلغ مطلوب | مفيش: Adyen بيحسم الحالة بالـ webhook | شركات عالمية؛ المبالغ بأصغر وحدة؛ متجرب على بيانات مسجلة بس لسه |
+| **Flutterwave** | `Paykit::gateway('flutterwave')` — رابط دفع مستضاف (`POST /v3/payments`) | مفيش HMAC: الـ secret hash بتاع الداشبورد بيرجع زي ما هو في `verif-hash` وبيتقارن بزمن ثابت، وبعدين `GET /v3/transactions/{id}/verify` هو اللي بيحسم الحقيقة، فمكالمة مزيّفة مستحيل تعلّم حاجة إنها مدفوعة | استرداد كامل (من غير مبلغ) أو جزئي، بالوحدة الكبرى؛ `completed` يعني بدأ، و`completed-*` بس هي اللي خلصت | تحقق من السيرفر بعد الرجوع بـ `fetchPaymentStatus()` | نيجيريا وغانا وكينيا وجنوب أفريقيا وأكتر من أفريقيا؛ الوحدة الكبرى؛ متجرب على بيانات مسجلة بس لسه |
+| **PayTabs** | `Paykit::gateway('paytabs')` — صفحة دفع مستضافة (`POST /payment/request`) | HMAC-SHA-256 بنظام hex على البودي الخام الكامل للـ callback بمفتاح الـ Server Key بتاع البروفايل، في هيدر `Signature`، مقارنة ثابتة الزمن؛ مجموعة الحالات الموثّقة مقفولة، فأي كود برّاها بيترفض مش بيتخمّن | استرداد بمبلغ مطلوب، برقم `tran_ref` الأصلي؛ و`P` يعني استرداد يدوي لسه pending | تحقق من السيرفر بـ `fetchPaymentStatus()` عن طريق `POST /payment/query` | السعودية والإمارات ومصر وعمان والأردن والكويت وقطر والمغرب والعراق؛ الوحدة الكبرى؛ متجرب على بيانات مسجلة بس لسه |
+| **Klarna** | `Paykit::gateway('klarna')` — جلسة دفع + صفحة مستضافة (`POST /payments/v1/sessions` وبعدها `POST /hpp/v1/sessions`) | مفيش HMAC: التوكن الموثّق لمرة واحدة اللي في رابط `status_update` بيتقارن بزمن ثابت، وبعدها الجلسة بتتجاب تاني من الـ API، فمكالمة مزوّرة عمرها ما تعلّم حاجة مدفوعة | استرداد بمبلغ مطلوب، برقم الأوردر بتاع Klarna نفسه؛ مفيش استرداد كامل افتراضي | `placeOrder()` بعد ما العميل يفوّض: التفويض مش فلوس | أوروبا وأمريكا؛ تقسيط ودفع فوري؛ الوحدة الصغرى؛ متجرب على بيانات مسجلة بس لسه |
+| **Square** | `Paykit::gateway('square')` — رابط دفع مستضاف عند Square (`POST /v2/online-checkout/payment-links`) | HMAC-SHA-256 بترميز base64 على رابط الإشعار وبعده البودي الخام، بمفتاح التوقيع بتاع الاشتراك، في هيدر `x-square-hmacsha256-signature`، مقارنة ثابتة الزمن؛ الإشعار إشارة، وقراءة الدفع الموثّقة هي الحقيقة | استرداد بمبلغ مطلوب، برقم الدفع بتاع Square؛ `PENDING` لحد ما Square توافق | تحقق من السيرفر بـ `fetchPaymentStatus()`؛ الدفعة `APPROVED` مفوّضة مش متحصّلة، فبترجع pending | أمريكا وكندا وبريطانيا وأيرلندا وأستراليا واليابان وفرنسا وإسبانيا؛ الوحدة الصغرى؛ متجرب على بيانات مسجلة بس لسه |
+| **Xendit** | `Paykit::gateway('xendit')` — جلسة دفع بوضع `PAYMENT_LINK` (`POST /sessions`) | مفيش HMAC: توكن الـ callback من الداشبورد بيرجع زي ما هو في هيدر `x-callback-token`، بيتقارن بزمن ثابت، ومجموعة حالات الجلسة الموثّقة مقفولة، فأي حالة برّاها بتترفض مش بتتخمّن | استرداد بمبلغ مطلوب، برقم `payment_id` بتاع Xendit؛ `PENDING` لحد ما webhook الاسترداد يحسمها | مفيش: توكن الـ callback هو التوثيق الموثّق | إندونيسيا والفلبين وماليزيا وتايلاند وفييتنام وسنغافورة؛ المبالغ بأصغر وحدة؛ متجرب على بيانات مسجلة بس لسه |
+| **Telr** | `Paykit::gateway('telr')` — صفحة دفع مستضافة (`POST /gateway/order.json` بالطريقة `create`) | SHA1 على المفتاح السري وبعده حقول العملية الموثّقة، متوصّلة بنقطتين، في `tran_check`، مقارنة ثابتة الزمن؛ والقيم المرمّزة بتتفك قبل الحساب، والحقل الغايب بيساهم بقيمة فاضية، زي ما الوثائق بتقول بالحرف | مش ملفوف: Telr موثّقة الاسترداد على منتج تاني، فالدرايفر مابيدّعيهوش | تحقق من السيرفر بـ `fetchPaymentStatus()` عن طريق الطريقة الموثّقة `check` | الإمارات والسعودية والخليج؛ المبالغ بالوحدة الكبرى كنص عشري؛ و`H` (مفوّض ومعلّق) بترجع pending مش مدفوعة؛ متجرب على بيانات مسجلة بس لسه |
+| **Viva.com** | `Paykit::gateway('viva')` — أمر دفع Smart Checkout (`POST /checkout/v2/orders`) | HMAC-SHA-256 بنظام hex على البودي الخام في `Viva-Signature-256`، و`Viva-Signature` بـ SHA-1 كبديل موثّق، مقارنة ثابتة الزمن؛ ومعرّف الحدث وحالة العملية `StatusId` لازم يتفقوا وإلا الإشعار بيترفض | مش ملفوف: Viva موثّقة الاسترداد على منتج منفصل، فالدرايفر مابيدّعيهوش | مفيش: وثائق Viva بتقول أكّد بـ `OrderCode` و`TransactionId` و`StatusId` و`Amount`، وده اللي الدرايفر بيتحقق منه | أوروبا (Viva.com مُحصّل يوناني بانتشار أوروبي واسع)؛ الوحدة الصغرى؛ `F` منتهية، `A`/`C` معلّقة، `R` مستردة؛ متجرب على بيانات مسجلة بس لسه |
+| **PayU** | `Paykit::gateway('payu')` — أمر PayU Global وتحويل (`POST /api/v2_1/orders`) | MD5 على البودي الخام متوصّل بالمفتاح التاني للـ POS، في `OpenPayu-Signature`، مقارنة ثابتة الزمن؛ وأي خوارزمية الدرايفر ماتأسّسش عليها بتترفض مش بتتخمّن | كامل (من غير مبلغ) أو جزئي، المبلغ بأصغر وحدة، برقم الأمر بتاع PayU؛ وأي حاجة PayU ماتقولهاش صريحة تفضل pending | مفيش: الإشعار الموقّع هو الحالة | أوروبا (PayU Global على secure.payu.com — مش PayU India)؛ المبالغ بأصغر وحدة كنصوص؛ `PENDING` و`WAITING_FOR_CONFIRMATION` معلّقة، وبس `COMPLETED` مدفوعة؛ متجرب على بيانات مسجلة بس لسه |
+| **Tabby** | `Paykit::gateway('tabby')` — جلسة checkout مستضافة (`POST /api/v2/checkout`) | Tabby مابتوقّعش البودي: بتسجّل هيدر باسمك وقيمة من عندك، والدرايفر بيقارنها بزمن ثابت زي ما وثائق Tabby بتقول | كامل أو جزئي، المبلغ مطلوب (Tabby ماعندهاش استرداد كامل من غير مبلغ)، برقم الدفع بتاع Tabby | `POST /api/v2/payments/{id}/captures`؛ وبس الدفعة المتعمولها capture بتبقى `CLOSED` وبتتسوّى | الإمارات والسعودية (base URL حسب المنطقة: api.tabby.ai / api.tabby.sa)؛ المبالغ نصوص عشرية بـ AED أو SAR؛ `AUTHORIZED` معلّقة وبس `CLOSED` مدفوعة؛ متجرب على بيانات مسجلة بس لسه |
+| **Tamara** | `Paykit::gateway('tamara')` — جلسة checkout مستضافة (`POST /checkout`) | JWT بـ HS256 متوقّع بمفتاح الإشعارات بتاعك، وبييجي في `Authorization: Bearer` وكمان في query parameter اسمه `tamaraToken`؛ الدرايفر بيتحقق من التوقيع بنفسه، ويتشيك على الانتهاء، ويرفض أي خوارزمية غير HS256 | كامل أو جزئي، المبلغ مطلوب، برقم `order_id` بتاع Tamara | مش متغلّف: capture عند Tamara نداء موثّق بيطلب أصناف الأمر معاه، فاللي الدرايفر بيعمله هو `authorise()` | السعودية والإمارات والبحرين والكويت وعُمان؛ المبالغ بوحدات رئيسية في `{amount, currency}`؛ `approved` معلّقة و`authorised` مدفوعة؛ `authorise()` هي الخطوة الموثّقة بعد إشعار الموافقة؛ متجرب على بيانات مسجلة بس لسه |
+| **يدوي** (فودافون كاش، إنستاباي) | `Paykit::gateway('manual')` — مرجع، تحويل على محفظتك، وقرار من حد من فريقك | مفيش: التأكيد من اللوحة | مش منطبق | مش منطبق | مفيش API تجار تكلّمه؛ واللوحة مقفولة لحد ما تحدد Gate ability |
 | **محافظ وتقسيط وميزة وإنستاباي** | عن طريق وسائل Paymob أو Kashier أو Geidea | - | - | - | مفيش API تجار معلن لأي منهم، شوف القسم تحت |
+
+## جاي من Tahseel
+
+Paykit كان اسمه Tahseel (`elbanbydev/tahseel`) لحد 0.4.x. الانتقال معناه package جديد في composer، والـ namespace `Paykit\`، وملف `config/paykit.php`، ومتغيرات `PAYKIT_*`، وأوامر `paykit:*`، ولينكات الـ webhook بقت `/paykit/webhooks/{gateway}` (اظبط `PAYKIT_WEBHOOKS_PATH=tahseel/webhooks/{gateway}` لو عايز تسيب اللينكات القديمة). جداول التحويل اليدوي بتتغير أسماؤها في مكانها بـ `php artisan migrate`. الخطوات كلها في إدخال 0.5.0 في [CHANGELOG](../../CHANGELOG.md).
 
 ## الفكرة
 
@@ -64,20 +68,20 @@
 ```json
 {
     "repositories": [
-        { "type": "vcs", "url": "https://github.com/elbanbydev/Tahseel" }
+        { "type": "vcs", "url": "https://github.com/elbanbydev/paykit" }
     ]
 }
 ```
 
 ```bash
-composer require elbanbydev/tahseel:dev-main
-php artisan vendor:publish --tag=tahseel-config
+composer require elbanbydev/paykit:dev-main
+php artisan vendor:publish --tag=paykit-config
 ```
 
 ## الإعداد
 
 ```dotenv
-TAHSEEL_GATEWAY=paymob
+PAYKIT_GATEWAY=paymob
 PAYMOB_BASE_URL=https://accept.paymob.com
 PAYMOB_CHECKOUT_URL=https://eg.checkout.paymob.com/
 PAYMOB_SECRET_KEY=sk_test_...
@@ -85,7 +89,7 @@ PAYMOB_PUBLIC_KEY=pk_test_...
 PAYMOB_HMAC_SECRET=...
 PAYMOB_INTEGRATION_IDS=5123456
 PAYMOB_API_KEY=                      # اختياري، للاسترداد والإلغاء والكابتشر بس
-PAYMOB_NOTIFICATION_URL=https://your-app.test/tahseel/webhooks/paymob
+PAYMOB_NOTIFICATION_URL=https://your-app.test/paykit/webhooks/paymob
 PAYMOB_REDIRECTION_URL=https://your-app.test/checkout/done
 ```
 
@@ -104,36 +108,36 @@ PAYMOB_REDIRECTION_URL=https://your-app.test/checkout/done
 ### اتأكد من الإعداد قبل أول دفعة
 
 ```bash
-php artisan tahseel:check
+php artisan paykit:check
 ```
 
 بيطبع صف لكل درايفر: `ok`، أو `missing` مع اسم المفتاح والمتغير اللي تظبطه، أو `not configured` للدرايفر اللي مليتهوش أصلاً. الدرايفر اللي مفيهوش ولا مفتاح مش بيفشّل الأمر؛ لكن البوابة الافتراضية لازم تكون كاملة. وبيقول كمان إذا كان راوت الـ webhook شغال وعلى أنهي مسار.
 
 ### تتأكد إن مفاتيحك شغالة
 
-`tahseel:check` بيقرأ الإعدادات بس، ومش ممكن يعرف إذا كانت المفاتيح صحيحة ولا لأ. الأمر ده بيعمل عملية دفع حقيقية واحدة من الدرايفر:
+`paykit:check` بيقرأ الإعدادات بس، ومش ممكن يعرف إذا كانت المفاتيح صحيحة ولا لأ. الأمر ده بيعمل عملية دفع حقيقية واحدة من الدرايفر:
 
 ```bash
-php artisan tahseel:smoke
-php artisan tahseel:smoke --gateway=kashier --amount=1.00 --method=card
+php artisan paykit:smoke
+php artisan paykit:smoke --gateway=kashier --amount=1.00 --method=card
 ```
 
 بيطبع الـ endpoint والـ reference ورقم الجلسة والأوردر ولينك الدفع (أو رقم مرجع فوري)، وبيقولك الـ callback المفروض ييجي على فين. ومفيش أي فلوس بتتحصّل: كل درايفر في الباكدج بيعمل في الخطوة دي مجرد صفحة دفع أو رقم مرجع. المبلغ الافتراضي 1.00 بعملة الدرايفر.
 
 لو البوابة رفضت الطلب، الأمر بيرجع بكود فشل وبيطبع رسالة البوابة نفسها، وهي عادةً الرسالة المفيدة ("Invalid API key" أو "merchant not enabled for wallets"). ولو الـ endpoint مش باين إنه تيست، بيحذّرك الأول، لأن Paymob بيخدم حسابات التيست واللايف من نفس الهوست: المفاتيح هي اللي بتحدد، مش اللينك.
 
-ادفع الجلسة دي بكارت تيست وراقب الـ callback وهو بيوصل على `/tahseel/webhooks/{gateway}` عشان تتأكد إن الدورة كلها شغالة، بما فيها التحقق من التوقيع.
+ادفع الجلسة دي بكارت تيست وراقب الـ callback وهو بيوصل على `/paykit/webhooks/{gateway}` عشان تتأكد إن الدورة كلها شغالة، بما فيها التحقق من التوقيع.
 
 ## بدء عملية دفع
 
 ```php
-use Tahseel\Data\Customer;
-use Tahseel\Data\LineItem;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Facades\Tahseel;
+use Paykit\Data\Customer;
+use Paykit\Data\LineItem;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Facades\Paykit;
 
-$session = Tahseel::createPayment(new PaymentRequest(
+$session = Paykit::createPayment(new PaymentRequest(
     reference: 'ORDER-1042',                    // بيرجع في merchant_order_id
     amount: Money::of('250.00', 'EGP'),         // بيتخزن 25000 قرش
     customer: new Customer(
@@ -153,7 +157,7 @@ return redirect()->away($session->checkoutUrl);
 
 الـ `PaymentSession` فيه `intentionId` و`orderId` و`clientSecret` و`checkoutUrl` ورد البوابة الأصلي في `raw`. خزّن الـ reference ورقم الأوردر، دول اللي الـ callback بيرجعهم.
 
-لو أعدت الطلب بنفس `idempotencyKey` هترجع نفس الجلسة من غير ما Paymob تتنادى تاني. المفاتيح بتتحفظ لمدة `tahseel.idempotency.ttl` (يوم واحد افتراضيًا).
+لو أعدت الطلب بنفس `idempotencyKey` هترجع نفس الجلسة من غير ما Paymob تتنادى تاني. المفاتيح بتتحفظ لمدة `paykit.idempotency.ttl` (يوم واحد افتراضيًا).
 
 ### لما البوابة متجاوبش
 
@@ -168,7 +172,7 @@ The request may or may not have been processed: check the gateway dashboard befo
 
 ## استقبال الـ callback
 
-الباكدج بيسجّل `POST /tahseel/webhooks/{gateway}` (غيّره من `tahseel.webhooks.path`). حط `notification_url` في Paymob على `/tahseel/webhooks/paymob`.
+الباكدج بيسجّل `POST /paykit/webhooks/{gateway}` (غيّره من `paykit.webhooks.path`). حط `notification_url` في Paymob على `/paykit/webhooks/paymob`.
 
 الكontroler بيعمل الآتي:
 
@@ -178,12 +182,12 @@ The request may or may not have been processed: check the gateway dashboard befo
 
 ```php
 use Illuminate\Support\Facades\Event;
-use Tahseel\Events\PaymentSucceeded;
+use Paykit\Events\PaymentSucceeded;
 
 Event::listen(function (PaymentSucceeded $event) {
     $event->event->reference;       // 'ORDER-1042'
     $event->event->amount->minor;   // 25000
-    $event->event->status;          // Tahseel\Enums\PaymentStatus
+    $event->event->status;          // Paykit\Enums\PaymentStatus
 });
 ```
 
@@ -193,17 +197,17 @@ Event::listen(function (PaymentSucceeded $event) {
 
 البوابات بتعيد المحاولة. Paymob بيفضل يعيد الـ callback لحد ما ياخد `200`، وKashier وFawry نفس الحكاية، فالعملية الواحدة ممكن توصلك أكتر من مرة. الباكدج بيتعامل مع ده قبل ما يطلق أي حدث:
 
-- **التكرار** — نفس العملية (أو نفس الـ payload لو الـ callback مفيهوش transaction id) بتتطلق مرة واحدة بس. الإعادة بتاخد `{"status":"duplicate"}`. المفاتيح بتتخزن لمدة `tahseel.webhooks.dedupe_ttl` ثانية (يومين افتراضيًا).
+- **التكرار** — نفس العملية (أو نفس الـ payload لو الـ callback مفيهوش transaction id) بتتطلق مرة واحدة بس. الإعادة بتاخد `{"status":"duplicate"}`. المفاتيح بتتخزن لمدة `paykit.webhooks.dedupe_ttl` ثانية (يومين افتراضيًا).
 - **الترتيب المقلوب** — أي callback وقته أقدم من واحد اتعالج قبل كده لنفس الأوردر بيترمى ويرجّع `{"status":"stale"}`. يعني `PENDING` قديم بيوصل بعد `SUCCEEDED` مش هيرجّع الأوردر لورا. والـ callback اللي مفيهوش وقت مقروء عمره ما بيتعامل كـ stale.
 
 الاتنين محتاجين cache مشترك لو شغّال على أكتر من سيرفر. ظبّطهم على نفس الـ store:
 
 ```php
 'webhooks' => [
-    'deduplicate' => env('TAHSEEL_WEBHOOKS_DEDUPLICATE', true),
-    'ordering' => env('TAHSEEL_WEBHOOKS_ORDERING', true),
-    'store' => env('TAHSEEL_WEBHOOKS_STORE'),   // null = الـ cache الافتراضي للتطبيق
-    'dedupe_ttl' => (int) env('TAHSEEL_WEBHOOKS_DEDUPE_TTL', 172800),
+    'deduplicate' => env('PAYKIT_WEBHOOKS_DEDUPLICATE', true),
+    'ordering' => env('PAYKIT_WEBHOOKS_ORDERING', true),
+    'store' => env('PAYKIT_WEBHOOKS_STORE'),   // null = الـ cache الافتراضي للتطبيق
+    'dedupe_ttl' => (int) env('PAYKIT_WEBHOOKS_DEDUPE_TTL', 172800),
 ],
 ```
 
@@ -218,21 +222,21 @@ Event::listen(function (PaymentSucceeded $event) {
 الاسترداد والإلغاء والكابتشر ليهم كونتراكتات لوحدهم، `SupportsRefunds` و`SupportsVoids` و`SupportsCapture`، فأي درايفر بيدّعي بس اللي بوابته موثّقة فعلاً.
 
 ```php
-use Tahseel\Data\Money;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Data\VoidRequest;
-use Tahseel\Facades\Tahseel;
+use Paykit\Data\Money;
+use Paykit\Data\RefundRequest;
+use Paykit\Data\VoidRequest;
+use Paykit\Facades\Paykit;
 
 // استرداد كامل لمعاملة Paymob. الـ id جاي من الـ callback.
-$result = Tahseel::refund(RefundRequest::forTransaction('555123456'), 'paymob');
+$result = Paykit::refund(RefundRequest::forTransaction('555123456'), 'paymob');
 
 // استرداد جزئي لأوردر Kashier.
-$result = Tahseel::refund(RefundRequest::forOrder($orderId, Money::of('100.00'), 'customer asked'), 'kashier');
+$result = Paykit::refund(RefundRequest::forOrder($orderId, Money::of('100.00'), 'customer asked'), 'kashier');
 
 // إلغاء دفعة قبل ما تتسوّى.
-$result = Tahseel::void(VoidRequest::forTransaction('555123456'), 'paymob');
+$result = Paykit::void(VoidRequest::forTransaction('555123456'), 'paymob');
 
-$result->status;        // Tahseel\Enums\PaymentStatus
+$result->status;        // Paykit\Enums\PaymentStatus
 $result->succeeded();
 ```
 
@@ -265,7 +269,7 @@ $result->succeeded();
 
 التفاصيل اللي بتوجع:
 
-- **الدرايفر اللي مش قادر بيقول كده.** `Tahseel::refund()` و`Tahseel::void()` بيرموا `UnsupportedOperationException` لو البوابة مش منفّذة الكونتراكت، بدل ما يبعتوا حاجة شكلها معقول.
+- **الدرايفر اللي مش قادر بيقول كده.** `Paykit::refund()` و`Paykit::void()` بيرموا `UnsupportedOperationException` لو البوابة مش منفّذة الكونتراكت، بدل ما يبعتوا حاجة شكلها معقول.
 - **فوري وGeidea محتاجين المبلغ حتى في الاسترداد الكامل.** مفيش عندهم API بمعنى "استرد الباقي"، فابعت `Money` مع الطلب.
 - **إلغاء فوري هو Cancel Unpaid Order API.** بيشتغل بس والأوردر لسه مدفوعش، وتوقيعه بترتيب مختلف عن الاسترداد: `orderRefNo + merchantAccount + lang + secureKey`.
 - **Kashier بيخدم عمليات الأوردر من هوست مختلف.** `https://fep.kashier.io` (`https://test-fep.kashier.io` في التيست)، مش هوست الـ payment sessions. غيّرها بـ `KASHIER_OPERATION_BASE_URL`.
@@ -276,14 +280,14 @@ $result->succeeded();
 الكابتشر هو النص التاني في دورة auth/capture: الـ authorization بيحجز الفلوس على كارت العميل، والكابتشر هو اللي بينقلها لك. Paymob هو الدرايفر الوحيد اللي موثّق الخطوة دي، وللكارت بس.
 
 ```php
-use Tahseel\Data\CaptureRequest;
-use Tahseel\Data\Money;
+use Paykit\Data\CaptureRequest;
+use Paykit\Data\Money;
 
 // تحصيل المبلغ المصرّح به كله. الـ id هو transaction id بتاعة الـ auth.
-$result = Tahseel::capture(CaptureRequest::forTransaction('555123456'), 'paymob');
+$result = Paykit::capture(CaptureRequest::forTransaction('555123456'), 'paymob');
 
 // أو تحصيل جزء منه.
-$result = Tahseel::capture(CaptureRequest::forTransaction('555123456', Money::of('100.00')), 'paymob');
+$result = Paykit::capture(CaptureRequest::forTransaction('555123456', Money::of('100.00')), 'paymob');
 ```
 
 حاجات Paymob مش هيسيبك تعملها:
@@ -291,7 +295,7 @@ $result = Tahseel::capture(CaptureRequest::forTransaction('555123456', Money::of
 - **الكابتشر للكارت وبس، ولمعاملة Auth.** Paymob موثّق الكابتشر لوسيلة الكارت بنوع معاملة Auth، يعني الدفعة لازم تكون اتعملت على integration متظبّط Auth، مش integration بيع عادي.
 - **الكابتشر لازم يحصل قبل ما الـ authorization تنتهي.** الـ authorization حجز له مدة. لو عدّت، مفيش حاجة تتحصّل، والفلوس بترجع للعميل.
 - **الكابتشر الجزئي ما يزيدش عن المبلغ المصرّح به.** حصّل الباقي والـ authorization لسه سارية، أو سيب الباقي يروح.
-- **أي درايفر تاني بيرفض.** `Tahseel::capture()` بيرمي `UnsupportedOperationException` على Kashier وفوري وGeidea، لأنهم مش موثّقين خطوة كابتشر.
+- **أي درايفر تاني بيرفض.** `Paykit::capture()` بيرمي `UnsupportedOperationException` على Kashier وفوري وGeidea، لأنهم مش موثّقين خطوة كابتشر.
 
 ## Kashier
 
@@ -301,12 +305,12 @@ KASHIER_SECRET_KEY=ksk_test_...
 KASHIER_PAYMENT_API_KEY=pk_test_...
 KASHIER_MERCHANT_ID=MID-1234-567
 KASHIER_ALLOWED_METHODS=card,wallet
-KASHIER_WEBHOOK_URL=https://your-app.test/tahseel/webhooks/kashier
+KASHIER_WEBHOOK_URL=https://your-app.test/paykit/webhooks/kashier
 KASHIER_REDIRECT_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('kashier')->createPayment($request);
+$session = Paykit::gateway('kashier')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl);
 ```
@@ -318,10 +322,10 @@ return redirect()->away($session->checkoutUrl);
 - **الـ redirect موقّع كمان.** كل باراميتر في الـ query ما عدا `signature` و`mode`، بالترتيب اللي وصل بيه:
 
 ```php
-use Tahseel\Gateways\Kashier\KashierSignature;
+use Paykit\Gateways\Kashier\KashierSignature;
 
 $query = $request->query();
-$isGenuine = KashierSignature::verifyRedirect($query, $query['signature'] ?? null, config('tahseel.drivers.kashier.api_key'));
+$isGenuine = KashierSignature::verifyRedirect($query, $query['signature'] ?? null, config('paykit.drivers.kashier.api_key'));
 ```
 
 هيدر `api-key` في Kashier هو **Payment API Key**، و`Authorization` بياخد **Secret Key** زي ما هو من غير `Bearer`. الاتنين مش بدل بعض، ولكل مود (Test/Live) مفاتيحه.
@@ -337,11 +341,11 @@ FAWRY_MERCHANT_CODE=1tSa6uxz2nTwlaAmt38enA==
 FAWRY_SECURE_KEY=...
 FAWRY_PAYMENT_METHOD=PayAtFawry
 FAWRY_LANGUAGE=en-gb
-FAWRY_NOTIFICATION_URL=https://your-app.test/tahseel/webhooks/fawry
+FAWRY_NOTIFICATION_URL=https://your-app.test/paykit/webhooks/fawry
 ```
 
 ```php
-$session = Tahseel::gateway('fawry')->createPayment($request);
+$session = Paykit::gateway('fawry')->createPayment($request);
 
 // اعرض دول للعميل. مفيش رابط دفع تحوّله عليه.
 $session->paymentReference;   // "9001234567"
@@ -365,13 +369,13 @@ Geidea بتشتغل على خطوتين: تنشئ session، وبعدين تحو�
 GEIDEA_BASE_URL=https://api.merchant.geidea.net          # السعودية: https://api.ksamerchant.geidea.net، الإمارات: https://api.geidea.ae
 GEIDEA_PUBLIC_KEY=...
 GEIDEA_API_PASSWORD=...
-GEIDEA_CALLBACK_URL=https://your-app.test/tahseel/webhooks/geidea
+GEIDEA_CALLBACK_URL=https://your-app.test/paykit/webhooks/geidea
 GEIDEA_RETURN_URL=https://your-app.test/checkout/done
 GEIDEA_PHONE_COUNTRY_CODE=+20
 ```
 
 ```php
-$session = Tahseel::gateway('geidea')->createPayment($request);
+$session = Paykit::gateway('geidea')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl);
 ```
@@ -393,11 +397,11 @@ MYFATOORAH_BASE_URL=https://api.myfatoorah.com          # للتجربة: https:
 MYFATOORAH_API_KEY=...
 MYFATOORAH_WEBHOOK_SECRET=...
 MYFATOORAH_CALLBACK_URL=https://your-app.test/checkout/done
-MYFATOORAH_WEBHOOK_URL=https://your-app.test/tahseel/webhooks/myfatoorah
+MYFATOORAH_WEBHOOK_URL=https://your-app.test/paykit/webhooks/myfatoorah
 ```
 
 ```php
-$session = Tahseel::gateway('myfatoorah')->createPayment($request);
+$session = Paykit::gateway('myfatoorah')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl);
 ```
@@ -408,7 +412,7 @@ return redirect()->away($session->checkoutUrl);
 - **كل طلب POST بتوكن Bearer، والأخطاء بتتخبى جوا 200.** MyFatoorah بترجع HTTP 200 حتى في الفشل مع `IsSuccess: false` في الجسم؛ الباكدج بيفحص العلامة دي، مش كود الحالة بس.
 - **توقيع الـ webhook على قائمة حقول موثّقة.** كل نوع event في v2 بيوقّع قائمة `Key=Value` مرتبة خاصة بيه بسر الـ webhook (HMAC-SHA-256 وبعدين base64) في هيدر `myfatoorah-signature`. الباكدج بيبني النص ده من الـ payload ويتحقق قبل القراءة، وبيرفض أي نوع event أو حالة معاملة مش معروفة بدل ما يخمّن.
 
-الاسترداد عن طريق `Tahseel::refund()` هو **طلب** فريق MyFatoorah المالي بينفذه، فالنتيجة بترجع pending والإتمام بييجي كـ webhook من نوع `REFUND_STATUS_CHANGED`.
+الاسترداد عن طريق `Paykit::refund()` هو **طلب** فريق MyFatoorah المالي بينفذه، فالنتيجة بترجع pending والإتمام بييجي كـ webhook من نوع `REFUND_STATUS_CHANGED`.
 
 ## Tap
 
@@ -418,11 +422,11 @@ Tap بتغطي السعودية والكويت والإمارات وباقي ا�
 TAP_BASE_URL=https://api.tap.payments          # host واحد؛ المفتاح sk_test_... أو sk_live_... هو اللي بيحدد الوضع
 TAP_SECRET_KEY=sk_test_...
 TAP_REDIRECT_URL=https://your-app.test/checkout/done
-TAP_WEBHOOK_URL=https://your-app.test/tahseel/webhooks/tap
+TAP_WEBHOOK_URL=https://your-app.test/paykit/webhooks/tap
 ```
 
 ```php
-$session = Tahseel::gateway('tap')->createPayment($request);
+$session = Paykit::gateway('tap')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl);
 ```
@@ -446,7 +450,7 @@ HYPERPAY_SHOPPER_RESULT_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('hyperpay')->createPayment($request);
+$session = Paykit::gateway('hyperpay')->createPayment($request);
 
 // HyperPay بتتضمّن كودجت: الـ checkoutUrl في الجلسة هو سكربت الودجت،
 // والـ intentionId هو رقم الـ checkout اللي فورم صفحتك بيستخدمه.
@@ -470,7 +474,7 @@ CHECKOUTCOM_SUCCESS_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('checkoutcom')->createPayment($request);
+$session = Paykit::gateway('checkoutcom')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl);
 ```
@@ -479,7 +483,7 @@ return redirect()->away($session->checkoutUrl);
 
 - **المبالغ أرقام صحيحة بأصغر وحدة.** `25000` يعني 250.00 ريال. الباكدج بيبعت الرقم الصحيح مباشرة، فدفعة 19.99 ماتبقاش أبداً `19.989999`.
 - **التوقيع على الجسم الخام بايت ببايت.** هيدر `Cko-Signature` هو HMAC-SHA-256 (hex) بمفتاح توقيع الـ webhook على البايتات اللي وصلت بالظبط؛ إعادة تسلسل الـ JSON قبل التحقق بتكسر كل توقيع. الباكدج بيتحقق من الجسم الخام الأول وبعدين يقرأه.
-- **الاسترداد بيتقبّل، مش بيكمّل في الحال.** الـ API بيرد 202 برقم action؛ والإتمام بييجي كـ webhook من نوع `payment_refunded`، فـ `Tahseel::refund()` بترجع pending. أنواع الأحداث اللي الدرايفر مش بيترجمها (المنازعات، تحقق الكروت) بترفض بصوت عالي، مبتتخمّنش.
+- **الاسترداد بيتقبّل، مش بيكمّل في الحال.** الـ API بيرد 202 برقم action؛ والإتمام بييجي كـ webhook من نوع `payment_refunded`، فـ `Paykit::refund()` بترجع pending. أنواع الأحداث اللي الدرايفر مش بيترجمها (المنازعات، تحقق الكروت) بترفض بصوت عالي، مبتتخمّنش.
 
 ## PayPal
 
@@ -494,12 +498,12 @@ PAYPAL_RETURN_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('paypal')->createPayment($request);
+$session = Paykit::gateway('paypal')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl);   // صفحة الموافقة بتاعة باي بال
 
 // على الـ return URL، اعمل capture للـ order المعتمد (الـ `token` في الـ query هو الـ order id):
-$result = Tahseel::gateway('paypal')->capture(CaptureRequest::forTransaction($request->query('token')));
+$result = Paykit::gateway('paypal')->capture(CaptureRequest::forTransaction($request->query('token')));
 ```
 
 أربع تفاصيل مهمة في باي بال:
@@ -522,7 +526,7 @@ STRIPE_SUCCESS_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('stripe')->createPayment($request);
+$session = Paykit::gateway('stripe')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl);
 ```
@@ -547,7 +551,7 @@ PAYSTACK_CALLBACK_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('paystack')->createPayment($request);
+$session = Paykit::gateway('paystack')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl);
 ```
@@ -572,7 +576,7 @@ MOYASAR_CALLBACK_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('moyasar')->createPayment($request);
+$session = Paykit::gateway('moyasar')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl); // تحدي الـ 3DS
 ```
@@ -599,7 +603,7 @@ RAZORPAY_CALLBACK_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('razorpay')->createPayment($request);
+$session = Paykit::gateway('razorpay')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl); // رابط rzp.io القصير
 ```
@@ -625,7 +629,7 @@ MERCADOPAGO_SUCCESS_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('mercadopago')->createPayment($request);
+$session = Paykit::gateway('mercadopago')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl); // الـ init_point
 ```
@@ -650,7 +654,7 @@ MOLLIE_WEBHOOK_URL=https://your-app.test/webhooks/mollie
 ```
 
 ```php
-$session = Tahseel::gateway('mollie')->createPayment($request);
+$session = Paykit::gateway('mollie')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl); // رابط _links.checkout
 ```
@@ -676,7 +680,7 @@ ADYEN_RETURN_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('adyen')->createPayment($request);
+$session = Paykit::gateway('adyen')->createPayment($request);
 
 return redirect()->away($session->checkoutUrl); // رابط صفحة الدفع المستضافة
 ```
@@ -701,7 +705,7 @@ FLUTTERWAVE_PAYMENT_OPTIONS=card, ussd, mobilemoneyghana   # اختياري
 ```
 
 ```php
-$session = Tahseel::gateway('flutterwave')->createPayment($request);
+$session = Paykit::gateway('flutterwave')->createPayment($request);
 
 header('Location: '.$session->checkoutUrl);
 ```
@@ -723,12 +727,12 @@ PayTabs هو عاشر درايفر دولي ومعالج الخليج نفسه: 
 PAYTABS_PROFILE_ID=987654
 PAYTABS_SERVER_KEY=...                              # Dashboard -> Developers -> Key management
 PAYTABS_BASE_URL=https://secure-egypt.paytabs.com    # هوست المنطقة بتاعتك؛ الغلط منه بيفشل التوثيق
-PAYTABS_CALLBACK_URL=https://your-app.test/tahseel/webhooks/paytabs
+PAYTABS_CALLBACK_URL=https://your-app.test/paykit/webhooks/paytabs
 PAYTABS_RETURN_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('paytabs')->createPayment($request);
+$session = Paykit::gateway('paytabs')->createPayment($request);
 
 header('Location: '.$session->checkoutUrl);
 ```
@@ -755,12 +759,12 @@ KLARNA_PURCHASE_COUNTRY=SE
 KLARNA_LOCALE=en-SE
 KLARNA_CURRENCY=SEK
 KLARNA_RETURN_URL=https://your-app.test/checkout/done
-KLARNA_CALLBACK_URL=https://your-app.test/tahseel/webhooks/klarna
+KLARNA_CALLBACK_URL=https://your-app.test/paykit/webhooks/klarna
 KLARNA_CALLBACK_TOKEN=...                             # نص عشوائي طويل بتولّده انت
 ```
 
 ```php
-$session = Tahseel::gateway('klarna')->createPayment($request);
+$session = Paykit::gateway('klarna')->createPayment($request);
 
 header('Location: '.$session->checkoutUrl);
 ```
@@ -784,12 +788,12 @@ SQUARE_ACCESS_TOKEN=...                                  # Developer Console -> 
 SQUARE_LOCATION_ID=L88917AVBK2S5
 SQUARE_SQUARE_VERSION=2026-11-18                         # نسخة الـ API اللي بتثبّتها
 SQUARE_SIGNATURE_KEY=...                                 # Webhooks -> الاشتراك بتاعك
-SQUARE_NOTIFICATION_URL=https://your-app.test/tahseel/webhooks/square
+SQUARE_NOTIFICATION_URL=https://your-app.test/paykit/webhooks/square
 SQUARE_RETURN_URL=https://your-app.test/checkout/done
 ```
 
 ```php
-$session = Tahseel::gateway('square')->createPayment($request);
+$session = Paykit::gateway('square')->createPayment($request);
 
 header('Location: '.$session->checkoutUrl);
 ```
@@ -819,7 +823,7 @@ XENDIT_CANCEL_URL=https://your-app.test/checkout/cancelled
 ```
 
 ```php
-$session = Tahseel::gateway('xendit')->createPayment($request);
+$session = Paykit::gateway('xendit')->createPayment($request);
 
 header('Location: '.$session->checkoutUrl);
 ```
@@ -849,7 +853,7 @@ TELR_CANCELLED_URL=https://your-app.test/checkout/cancelled
 ```
 
 ```php
-$session = Tahseel::gateway('telr')->createPayment($request);
+$session = Paykit::gateway('telr')->createPayment($request);
 
 header('Location: '.$session->checkoutUrl);
 ```
@@ -879,7 +883,7 @@ VIVA_REQUEST_LANGUAGE=en-GB
 ```
 
 ```php
-$session = Tahseel::gateway('viva')->createPayment($request);
+$session = Paykit::gateway('viva')->createPayment($request);
 
 header('Location: '.$session->checkoutUrl);
 ```
@@ -903,14 +907,14 @@ PAYU_CLIENT_ID=...                           # من الـ POS في لوحة ا�
 PAYU_CLIENT_SECRET=...
 PAYU_POS_ID=145227
 PAYU_SECOND_KEY=...                          # المفتاح التاني للـ POS اللي بيوقّع الإشعارات
-PAYU_NOTIFY_URL=https://your-app.test/tahseel/webhooks/payu
+PAYU_NOTIFY_URL=https://your-app.test/paykit/webhooks/payu
 PAYU_CONTINUE_URL=https://your-app.test/checkout/done
 PAYU_CUSTOMER_IP=127.0.0.1
 PAYU_LANGUAGE=en
 ```
 
 ```php
-$session = Tahseel::gateway('payu')->createPayment($request);
+$session = Paykit::gateway('payu')->createPayment($request);
 
 header('Location: '.$session->checkoutUrl);
 ```
@@ -940,7 +944,7 @@ TABBY_FAILURE_URL=https://your-app.test/checkout/failed
 ```
 
 ```php
-$session = Tahseel::gateway('tabby')->createPayment($request);
+$session = Paykit::gateway('tabby')->createPayment($request);
 
 header('Location: '.$session->checkoutUrl);
 ```
@@ -970,7 +974,7 @@ TAMARA_CANCEL_URL=https://your-app.test/checkout/cancel
 ```
 
 ```php
-$session = Tahseel::gateway('tamara')->createPayment($request);
+$session = Paykit::gateway('tamara')->createPayment($request);
 
 header('Location: '.$session->checkoutUrl);
 ```
@@ -991,13 +995,13 @@ header('Location: '.$session->checkoutUrl);
 ده مش بوابة، ومفيش فيه حاجة أوتوماتيك: القرار النهائي لبني آدم. اللي الباكدج بيعمله هو الجزء الممل والخطير مرة واحدة: مرجع محدش يقدر يخمّنه، مبلغ العميل مش قادر يغيّره، مكان خاص لإيصالات التحويل، ونفس حدث `PaymentSucceeded` اللي البوابات بتطلقه.
 
 ```dotenv
-TAHSEEL_VODAFONE_CASH_NUMBER=01000000000
-TAHSEEL_INSTAPAY_HANDLE=merchant@instapay
-TAHSEEL_MANUAL_PANEL_ABILITY=manage-payments
+PAYKIT_VODAFONE_CASH_NUMBER=01000000000
+PAYKIT_INSTAPAY_HANDLE=merchant@instapay
+PAYKIT_MANUAL_PANEL_ABILITY=manage-payments
 ```
 
 ```php
-$session = Tahseel::createPayment($request->withMethod('vodafone_cash'), 'manual');
+$session = Paykit::createPayment($request->withMethod('vodafone_cash'), 'manual');
 
 $session->paymentReference;      // MAN-7F3K9QX2AB، الكود اللي العميل بيقوله
 $session->raw['account'];        // الفلوس بتروح فين
@@ -1007,19 +1011,19 @@ $session->raw['instructions'];   // جملة واحدة تعرضها للعمي�
 
 الرحلة:
 
-1. **إنت بتفتح الدفعة.** `Tahseel::createPayment($request, 'manual')` بيكتب صف في الجدول وبيرجّع المرجع والحساب والمبلغ. اعرضهم على العميل.
-2. **العميل بيحوّل وبيقول.** `POST /tahseel/manual/{reference}/proof` بياخد `transfer_reference` وملف `proof` اختياري. المرجع هو وسيلة التحقق الوحيدة، فبيتولّد غير قابل للتخمين والراوت عليه rate limit.
-3. **إنت بتقرر.** `GET /tahseel/manual/panel` بيعرض اللي لسه مفتوح، والإيصال ورا لينك محمي بالصلاحية. الموافقة بتطلق `PaymentSucceeded` والرفض بيطلق `PaymentFailed`، والاتنين بالمبلغ المخزّن في الصف، مش اللي جاي في الفورم.
+1. **إنت بتفتح الدفعة.** `Paykit::createPayment($request, 'manual')` بيكتب صف في الجدول وبيرجّع المرجع والحساب والمبلغ. اعرضهم على العميل.
+2. **العميل بيحوّل وبيقول.** `POST /paykit/manual/{reference}/proof` بياخد `transfer_reference` وملف `proof` اختياري. المرجع هو وسيلة التحقق الوحيدة، فبيتولّد غير قابل للتخمين والراوت عليه rate limit.
+3. **إنت بتقرر.** `GET /paykit/manual/panel` بيعرض اللي لسه مفتوح، والإيصال ورا لينك محمي بالصلاحية. الموافقة بتطلق `PaymentSucceeded` والرفض بيطلق `PaymentFailed`، والاتنين بالمبلغ المخزّن في الصف، مش اللي جاي في الفورم.
 
-انشر الـ migration واعمل migrate (الجدول `tahseel_manual_payments`)، والـ views قابلة للنشر لو عايز تغيّر شكل اللوحة:
+انشر الـ migration واعمل migrate (الجدول `paykit_manual_payments`)، والـ views قابلة للنشر لو عايز تغيّر شكل اللوحة:
 
 ```bash
-php artisan vendor:publish --tag=tahseel-migrations
-php artisan vendor:publish --tag=tahseel-views
+php artisan vendor:publish --tag=paykit-migrations
+php artisan vendor:publish --tag=paykit-views
 php artisan migrate
 ```
 
-**اللوحة مقفولة افتراضيًا.** راوتسها بتتسجّل بس لما `tahseel.drivers.manual.panel.ability` يحدد اسم Gate ability، وكل طلب لازم يكون من مستخدم مسجّل دخول وبيعدّي الـ ability دي:
+**اللوحة مقفولة افتراضيًا.** راوتسها بتتسجّل بس لما `paykit.drivers.manual.panel.ability` يحدد اسم Gate ability، وكل طلب لازم يكون من مستخدم مسجّل دخول وبيعدّي الـ ability دي:
 
 ```php
 Gate::define('manage-payments', fn (User $user) => $user->is_admin);
@@ -1038,15 +1042,15 @@ Gate::define('manage-payments', fn (User $user) => $user->is_admin);
 كل ده مقفول لحد ما تفتحه: مفيش حاجة شغالة افتراضيًا.
 
 - **الحدود.** `methods.{method}.min_minor` و`max_minor` بيرفضوا دفعة برّه النطاق وقت إنشائها.
-- **الانتهاء.** جدول الأمر `php artisan tahseel:manual:expire` (مثلاً كل 5 دقايق). الدفعات المتأخرة بتبقى `expired` وبتطلق `PaymentFailed`. دفعة مستنية قرار حد (`awaiting_review`) بتتساب لوحدها إلا لو فعّلت `expire_awaiting_review`.
+- **الانتهاء.** جدول الأمر `php artisan paykit:manual:expire` (مثلاً كل 5 دقايق). الدفعات المتأخرة بتبقى `expired` وبتطلق `PaymentFailed`. دفعة مستنية قرار حد (`awaiting_review`) بتتساب لوحدها إلا لو فعّلت `expire_awaiting_review`.
 - **مرجع تحويل واحد لدفعة واحدة.** مرجع اتربط بدفعة بيترفض على غيرها (راوت الإثبات بيرد 409). شغّل الـ migration الجديد؛ بيضيف unique index على `transfer_reference`، فنضّف المراجع المكررة قبله لو عندك.
 - **أكتر من حساب.** اديّ الطريقة `accounts` (قايمة أرقام) بدل `account`؛ كل دفعة جديدة بتروح للحساب اللي عليه أقل دفعات مفتوحة.
-- **سجل المراجعة** (`TAHSEEL_MANUAL_AUDIT=true`). سجل بيتضاف عليه بس في `tahseel_manual_events` (اتفتحت، اتبعت إثبات، اتوافق عليها، اترفضت، انتهت) ومين عمل إيه. اللوحة بتعرضه على `GET {panel}/{reference}/history`.
-- **تنبيهات المراجعة.** الحدث `Tahseel\Events\ManualPaymentAwaitingReview` بيتطلق لما العميل يبعت إثبات. اسمعه عشان تبعت إيميل أو رسالة Slack أو إشعار. الباكدج نفسه مبيبعتش حاجة.
-- **حالة العميل** (`TAHSEEL_MANUAL_STATUS=true`). `GET /tahseel/manual/{reference}/status` بيرجّع `status` و`reference` و`amount` و`expires_at` عشان صفحتك تعمل polling. مفيش غير كده: لا حساب ولا اسم ولا تليفون.
+- **سجل المراجعة** (`PAYKIT_MANUAL_AUDIT=true`). سجل بيتضاف عليه بس في `paykit_manual_events` (اتفتحت، اتبعت إثبات، اتوافق عليها، اترفضت، انتهت) ومين عمل إيه. اللوحة بتعرضه على `GET {panel}/{reference}/history`.
+- **تنبيهات المراجعة.** الحدث `Paykit\Events\ManualPaymentAwaitingReview` بيتطلق لما العميل يبعت إثبات. اسمعه عشان تبعت إيميل أو رسالة Slack أو إشعار. الباكدج نفسه مبيبعتش حاجة.
+- **حالة العميل** (`PAYKIT_MANUAL_STATUS=true`). `GET /paykit/manual/{reference}/status` بيرجّع `status` و`reference` و`amount` و`expires_at` عشان صفحتك تعمل polling. مفيش غير كده: لا حساب ولا اسم ولا تليفون.
 - **إضافات اللوحة**، كل واحدة بمفتاح لوحدها: `panel.search` (المرجع، الطلب، مرجع التحويل، التليفون، الاسم) و`panel.export` (CSV؛ الخلايا اللي بتبدأ بـ `=` أو `+` أو `-` أو `@` بتتعطّل عشان اسم عميل ميشتغلش كمعادلة في إكسل). فلتر المنتهي موجود دايمًا.
-- **حذف الإيصالات القديمة.** الإيصال بيانات شخصية؛ جدول الأمر `php artisan tahseel:manual:prune-proofs --days=30` عشان يمسح إيصالات الدفعات المتقفولة الأقدم من 30 يوم. الدفعات المفتوحة مابيتلمسش.
-- **لغة اللوحة.** اللوحة بتتبع لغة التطبيق؛ حدّد `TAHSEEL_MANUAL_PANEL_LOCALE=ar` لو عايز اللوحة عربي من اليمين للشمال (ومعاها رسايل القرارات) والتطبيق نفسه إنجليزي. اعمل publish للـ `tahseel-lang` لو حابب تعدّل الصياغة.
+- **حذف الإيصالات القديمة.** الإيصال بيانات شخصية؛ جدول الأمر `php artisan paykit:manual:prune-proofs --days=30` عشان يمسح إيصالات الدفعات المتقفولة الأقدم من 30 يوم. الدفعات المفتوحة مابيتلمسش.
+- **لغة اللوحة.** اللوحة بتتبع لغة التطبيق؛ حدّد `PAYKIT_MANUAL_PANEL_LOCALE=ar` لو عايز اللوحة عربي من اليمين للشمال (ومعاها رسايل القرارات) والتطبيق نفسه إنجليزي. اعمل publish للـ `paykit-lang` لو حابب تعدّل الصياغة.
 - **`InstaPayLink::canonical($link)`** بتتحقق بصرامة من لينك `https://ipn.eg/S/{handle}`. الصيغة دي جاية من وصف طرف تالت مش من إنستاباي، فقارنها بلينك بيطلعه تطبيقك. ولينك إنستاباي مبيشيلش المبلغ.
 
 **مش في الإصدار ده: التأكيد التلقائي من رسايل SMS.** مطابقة رسالة "استلمت فلوس" متحوّلة مع دفعة (endpoint موقّع، ومطابقة، وpatterns اختيارية لرسايل فودافون كاش وبنوك إنستاباي، ومبلغ فريد) اتبنت وبعدين اتشالت من الإصدار لأنها لسه ما اتجرّبتش على رسالة وصلت لموبايل حقيقي. محفوظة في الفرع `feature/sms-ingest` وهترجع بعد ما نجرّبها على رسايل حقيقية.
@@ -1068,7 +1072,7 @@ Gate::define('manage-payments', fn (User $user) => $user->is_admin);
 - **إنستاباي مفيش لها API تجار معلن.** تابعة لشركة المدفوعات الوطنية، والانضمام بيتم عن طريق بنكك أو أكوايرر، ومفيش واجهة HTTP موثّقة للتجار.
 - **فودافون كاش وباقي المحافظ نفس الحكاية من المصدر.** الوصول عن طريق aggregator أو بنك أو PSP، مش API مطوّرين معلن. البوابات اللي فوق هي الطريق المدعوم.
 
-عشان كده الباكدج مش بيطلّع درايفر بوابة وهمي لأي منهم. ولو معندكش حساب بوابة خالص، [الدرايفر اليدوي](#الدفع-اليدوي-فودافون-كاش-وإنستاباي) هو الطريق: تحويل على محفظتك أو عنوان إنستاباي، وتأكيد من حد من فريقك. ولو أي شركة منهم نشرت API تجار، الدرايفر بيبقى تنفيذ لـ `Tahseel\Contracts\Gateway` وخلاص.
+عشان كده الباكدج مش بيطلّع درايفر بوابة وهمي لأي منهم. ولو معندكش حساب بوابة خالص، [الدرايفر اليدوي](#الدفع-اليدوي-فودافون-كاش-وإنستاباي) هو الطريق: تحويل على محفظتك أو عنوان إنستاباي، وتأكيد من حد من فريقك. ولو أي شركة منهم نشرت API تجار، الدرايفر بيبقى تنفيذ لـ `Paykit\Contracts\Gateway` وخلاص.
 
 ## اللي مش موجود في 0.1
 
@@ -1089,24 +1093,24 @@ Gate::define('manage-payments', fn (User $user) => $user->is_admin);
 ## بوابة جديدة
 
 ```php
-Tahseel::extend('fawry', fn ($app) => new FawryGateway($app['config']['tahseel.drivers.fawry']));
+Paykit::extend('fawry', fn ($app) => new FawryGateway($app['config']['paykit.drivers.fawry']));
 ```
 
-أي درايفر بينفّذ `Tahseel\Contracts\Gateway`: `name()` و`createPayment()` و`verifyAndParseWebhook()`.
+أي درايفر بينفّذ `Paykit\Contracts\Gateway`: `name()` و`createPayment()` و`verifyAndParseWebhook()`.
 
-الاسترداد والإلغاء والكابتشر كونتراكتات اختيارية منفصلة. نفّذ `SupportsRefunds` أو `SupportsVoids` أو `SupportsCapture` على الدرايفر بتاعك، و`Tahseel::refund()` و`Tahseel::void()` و`Tahseel::capture()` هيوصلوا له؛ والدرايفر اللي مش منفّذ واحد منهم هيفضل يرمي `UnsupportedOperationException` عليه.
+الاسترداد والإلغاء والكابتشر كونتراكتات اختيارية منفصلة. نفّذ `SupportsRefunds` أو `SupportsVoids` أو `SupportsCapture` على الدرايفر بتاعك، و`Paykit::refund()` و`Paykit::void()` و`Paykit::capture()` هيوصلوا له؛ والدرايفر اللي مش منفّذ واحد منهم هيفضل يرمي `UnsupportedOperationException` عليه.
 
 ## الاختبارات
 
-### اختبار الـ checkout بتاعك بـ `Tahseel::fake()`
+### اختبار الـ checkout بتاعك بـ `Paykit::fake()`
 
-اختبارات تطبيقك مش محتاجة مفاتيح بوابات ولا شبكة. `Tahseel::fake()` بيستبدل كل درايفر ببديل بيسجّل: `createPayment` بيرد بجلسة على رابط fake واضح، والاسترداد والإلغاء والـ capture بيردّوا نجاح، وكل نداء بيتسجّل عشان التأكيدات.
+اختبارات تطبيقك مش محتاجة مفاتيح بوابات ولا شبكة. `Paykit::fake()` بيستبدل كل درايفر ببديل بيسجّل: `createPayment` بيرد بجلسة على رابط fake واضح، والاسترداد والإلغاء والـ capture بيردّوا نجاح، وكل نداء بيتسجّل عشان التأكيدات.
 
 ```php
-use Tahseel\Facades\Tahseel;
+use Paykit\Facades\Paykit;
 
 it('starts a Paymob payment for a new order', function () {
-    $fake = Tahseel::fake();
+    $fake = Paykit::fake();
 
     $this->post('/checkout', ['cart' => 'ORDER-77'])->assertRedirect();
 

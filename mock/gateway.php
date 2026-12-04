@@ -35,19 +35,19 @@ declare(strict_types=1);
  *   GEIDEA_BASE_URL=http://127.0.0.1:8099
  *   GEIDEA_PUBLIC_KEY=pk_test_geidea_public
  *   GEIDEA_API_PASSWORD=mock-geidea-api-password
- *   GEIDEA_CALLBACK_URL=http://127.0.0.1:8000/tahseel/webhooks/geidea
+ *   GEIDEA_CALLBACK_URL=http://127.0.0.1:8000/paykit/webhooks/geidea
  *
  * Then open http://127.0.0.1:8099/ for a page that starts a payment and pays it.
  */
 
-use Tahseel\Gateways\Fawry\FawrySignature;
-use Tahseel\Gateways\Geidea\GeideaSignature;
-use Tahseel\Gateways\Kashier\KashierSignature;
-use Tahseel\Gateways\Paymob\PaymobSignature;
+use Paykit\Gateways\Fawry\FawrySignature;
+use Paykit\Gateways\Geidea\GeideaSignature;
+use Paykit\Gateways\Kashier\KashierSignature;
+use Paykit\Gateways\Paymob\PaymobSignature;
 
 require __DIR__.'/../vendor/autoload.php';
 
-$stateDir = sys_get_temp_dir().'/tahseel-mock';
+$stateDir = sys_get_temp_dir().'/paykit-mock';
 
 if (! is_dir($stateDir)) {
     mkdir($stateDir, 0770, true);
@@ -316,7 +316,7 @@ if ($method === 'GET' && str_starts_with($path, '/mock/checkout/')) {
         .'Reference: <code>'.htmlspecialchars((string) $payment['reference'], ENT_QUOTES).'</code><br>'
         .'Amount: <code>'.number_format($payment['amount_cents'] / 100, 2).' '.htmlspecialchars((string) $payment['currency'], ENT_QUOTES).'</code></p>'
         .'<form method="post" action="'.$base.'/mock/checkout/'.htmlspecialchars($id, ENT_QUOTES).'">'
-        .'<p><label>Callback URL<br><input type="text" name="notify" value="'.htmlspecialchars($notify, ENT_QUOTES).'" placeholder="http://127.0.0.1:8000/tahseel/webhooks/'.$payment['gateway'].'"></label></p>'
+        .'<p><label>Callback URL<br><input type="text" name="notify" value="'.htmlspecialchars($notify, ENT_QUOTES).'" placeholder="http://127.0.0.1:8000/paykit/webhooks/'.$payment['gateway'].'"></label></p>'
         .'<button type="submit" name="action" value="pay">Pay</button>'
         .'<button type="submit" name="action" value="fail">Decline</button>'
         .'</form>');
@@ -434,7 +434,7 @@ if ($method === 'POST' && str_starts_with($path, '/mock/checkout/')) {
 // ---------------------------------------------------------------------------
 
 if ($method === 'GET' && $path === '/') {
-    $page('Tahseel mock gateway', '<h1>Tahseel mock gateway</h1>'
+    $page('Paykit mock gateway', '<h1>Paykit mock gateway</h1>'
         .'<p>Point a driver at <code>'.$base.'</code> and pay through the page it sends you to. '
         .'The mock signs its callbacks with the secrets below; keep them in the application .env.</p>'
         .'<ul>'

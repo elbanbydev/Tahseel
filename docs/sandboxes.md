@@ -13,7 +13,7 @@ The mock in `mock/gateway.php` proves the drivers agree with each other. Only a 
 
 Practical reading: **Kashier is the only one a developer can test end to end today with nothing but an email address.** Paymob is next, assuming the free signup gives test mode before activation (see the open questions below). Fawry and Geidea both route you through a human.
 
-## Pointing Tahseel at a sandbox
+## Pointing Paykit at a sandbox
 
 ```dotenv
 # Paymob: same host, test keys
@@ -114,7 +114,7 @@ Run with a free Kashier account in Test Mode, host `https://test-api.kashier.io`
 
 | Step | Result |
 | --- | --- |
-| `tahseel:check` and `tahseel:smoke --gateway=kashier` | Session created, hosted page opened with the test-mode badge |
+| `paykit:check` and `paykit:smoke --gateway=kashier` | Session created, hosted page opened with the test-mode badge |
 | Pay with the page's own "use testing data" card and the 3-D Secure emulator | Paid, redirected back with `paymentStatus=SUCCESS` |
 | Verify the signed redirect with `KashierSignature::verifyRedirect()` | Passed after a fix: the real signature is over raw values (the `******` in `maskedCard` is not encoded) |
 | Full refund through `refund()` | `REFUNDED`, result `SUCCESS` |
@@ -129,12 +129,12 @@ A free Paymob account (phone + SMS code, no documents) gives test mode, test API
 
 | Step | Result |
 | --- | --- |
-| Create an intention with the live test keys (`tahseel:smoke --gateway=paymob`) | Works. Real order and hosted checkout URL returned. |
-| Pay on the hosted checkout with the published test cards (3-D Secure emulator, answer `Y`) | **Declined** for all three cards with "Merchant acquirer relationship does not support this Merchant Transaction Frequency". This is a limit on the fresh test merchant, not a Tahseel fault. No successful payment was reached. |
+| Create an intention with the live test keys (`paykit:smoke --gateway=paymob`) | Works. Real order and hosted checkout URL returned. |
+| Pay on the hosted checkout with the published test cards (3-D Secure emulator, answer `Y`) | **Declined** for all three cards with "Merchant acquirer relationship does not support this Merchant Transaction Frequency". This is a limit on the fresh test merchant, not a Paykit fault. No successful payment was reached. |
 | Verify the signed redirect `hmac` with the real HMAC key | **Matches** the 20-field HMAC-SHA512 recipe. |
 | Webhook delivery, refund, void, capture | **Not tested live.** No successful transaction, and no public callback URL. |
 
-Found and fixed: the redirect Paymob sends the customer back to is a flat query (`order` is the order id, nested fields arrive as `source_data.pan`, or `source_data_pan` after PHP parses it). Tahseel could only verify the nested webhook body. `PaymobSignature::verifyRedirect()` now verifies the redirect, with a regression test.
+Found and fixed: the redirect Paymob sends the customer back to is a flat query (`order` is the order id, nested fields arrive as `source_data.pan`, or `source_data_pan` after PHP parses it). Paykit could only verify the nested webhook body. `PaymobSignature::verifyRedirect()` now verifies the redirect, with a regression test.
 
 ## Geidea and Fawry: not testable without a human (2026-11-30)
 

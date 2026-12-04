@@ -18,8 +18,8 @@ Six things were wrong. All six are fixed, each with a test that fails if the fix
 | F-02 | Medium | **URL injection through redirect and callback URLs.** `notificationUrl` and `redirectionUrl` were passed to the gateway unvalidated, so a `javascript:`, `file:` or `data:` URL could be handed to the gateway and then to the customer's browser wearing the gateway's name. | Only absolute `http` and `https` URLs are accepted now; anything else throws `InvalidPaymentRequestException`. |
 | F-03 | Medium | **Integer overflow on absurd amounts.** `Money::of()` accepted a numeric string of any length, so 30 nines overflowed the minor-unit integer and the amount became a float (or a `TypeError`), not a rejection. | More than 12 digits of major units is refused. 999,999,999,999.99 is far past any real payment and still fits in 64 bits. |
 | F-04 | Low | **Control characters in a payment reference.** A reference with a newline was accepted and went into gateway payloads, signatures and logs. | References containing control characters are refused. |
-| F-05 | Low | **Unknown gateway name returned 500.** `POST /tahseel/webhooks/not-a-gateway` let Laravel's `InvalidArgumentException` escape, producing a 500 and a stack trace in the log. | It answers 404 with a short JSON body. |
-| F-06 | Low | **The idempotency store could not be replaced.** The manager built it privately, so an application with a Redis-backed queue or a custom store had no way in. | `Tahseel\Contracts\IdempotencyStore` is bound in the container as a singleton and can be swapped. |
+| F-05 | Low | **Unknown gateway name returned 500.** `POST /paykit/webhooks/not-a-gateway` let Laravel's `InvalidArgumentException` escape, producing a 500 and a stack trace in the log. | It answers 404 with a short JSON body. |
+| F-06 | Low | **The idempotency store could not be replaced.** The manager built it privately, so an application with a Redis-backed queue or a custom store had no way in. | `Paykit\Contracts\IdempotencyStore` is bound in the container as a singleton and can be swapped. |
 
 One improvement came out of the amount-tampering attack rather than a bug: the package cannot compare a callback's amount with the order, because it does not store orders. What it can do is make the check one line, so `WebhookEvent::matchesAmount(Money $expected)` now exists and the README says to call it before fulfilling anything.
 
@@ -39,7 +39,7 @@ Each line is a test that would fail if the protection disappeared.
 
 **Hostile gateway responses.** A response that is not JSON becomes a `GatewayException` rather than a crash. A 500 from the gateway becomes a `GatewayException` and releases the idempotency claim.
 
-**Secrets.** No exception message contains a secret key, an API password or the expected signature. `tahseel:check` prints configuration state, never values.
+**Secrets.** No exception message contains a secret key, an API password or the expected signature. `paykit:check` prints configuration state, never values.
 
 **Language level.** No `unserialize`, `eval`, `shell_exec`, `passthru`, `proc_open` or `popen` anywhere in `src/`, asserted by a test that scans the tree.
 
@@ -68,7 +68,7 @@ A separate review of the v0.2.1 additions (audit trail, customer status endpoint
 | F-07 | Medium | **The duplicate-reference check ran after the proof upload.** A refused duplicate left its uploaded file on the disk, so repeated junk references filled storage. | The check now runs before any file is stored. |
 | F-08 | Medium | **The duplicate check was case- and space-sensitive.** `TRX 12`, `trx12` and ` TRX12 ` passed the check as three different references even though the unique index on `transfer_reference` may see them as one, depending on the database collation. | References are normalised (trimmed, inner whitespace collapsed, uppercased) before the check and before storage. |
 | F-09 | Medium | **A race past the duplicate check surfaced as a raw database error.** Two requests in the same instant both passed the check and the second hit the unique index. | The `QueryException` from the unique index is caught and re-thrown as `DuplicateTransferReferenceException`, the same answer a normal duplicate gets. |
-| F-10 | Medium | **An expired payment with a receipt in hand could never be decided.** The window check refused every decision after `expires_at`, including a human approving a receipt that arrived in time. `tahseel:manual:expire` also swept `awaiting_review` rows, deleting payments a human was looking at. | The window refusal now applies only to payments nobody answered (`pending`). `expireOverdue()` expires only `pending` rows unless the new `expire_awaiting_review` config (off by default) is turned on. This reverses the v0.1 note that an expired payment can never be approved; it is deliberate, and the README says so. |
+| F-10 | Medium | **An expired payment with a receipt in hand could never be decided.** The window check refused every decision after `expires_at`, including a human approving a receipt that arrived in time. `paykit:manual:expire` also swept `awaiting_review` rows, deleting payments a human was looking at. | The window refusal now applies only to payments nobody answered (`pending`). `expireOverdue()` expires only `pending` rows unless the new `expire_awaiting_review` config (off by default) is turned on. This reverses the v0.1 note that an expired payment can never be approved; it is deliberate, and the README says so. |
 | F-11 | Low | **`_` and `%` in panel search were LIKE wildcards.** Searching for a transfer reference containing `_` matched everything one character wide. | Search terms are escaped with an explicit `ESCAPE '!'` clause. |
 | F-12 | Low | **A failed audit write broke the payment flow.** The audit insert ran in-line, so a database hiccup on the log table could fail an approval. | Audit writes are wrapped in `try/catch` and reported through Laravel's exception handler instead. The `ManualPaymentAwaitingReview` event now fires before the audit row, so listeners hear about a payment even if the audit table is down. |
 
@@ -107,14 +107,14 @@ Residual risk this pass added or restated, plainly:
 
 ## Post-v0.2.2 additions review (Dec 3, 2026)
 
-A short pass over everything added after v0.2.2 (the open pull requests): the Arabic/RTL panel localization, panel pagination, `tahseel:check` warnings, `Tahseel::fake()`, `tahseel:manual:prune-proofs`, the CI changes and the new docs.
+A short pass over everything added after v0.2.2 (the open pull requests): the Arabic/RTL panel localization, panel pagination, `paykit:check` warnings, `Paykit::fake()`, `paykit:manual:prune-proofs`, the CI changes and the new docs.
 
 Findings, plainly:
 
 - **No new trust boundary was added.** The localization reads a server-side config value; statuses render through the enum; pagination parameters pass through Laravel's paginator and Blade escaping.
-- **`tahseel:manual:prune-proofs` deletes files named by `proof_path`.** Those paths are generated by the package itself on upload (`Storage::putFile` style server-side names), never taken from a request, so a path like `../../` cannot arrive through the proof route. Only console users can run the command, and only rows whose status is approved or rejected are touched.
-- **`Tahseel::fake()` is a loaded foot-gun only if called outside tests**: after it runs, `createPayment` returns sessions no gateway ever saw. It swaps nothing on its own; a merchant has to call it. Documented as test-only.
-- **The `tahseel:check` warnings read config and print**; they change nothing and keep failing only on missing keys, as before.
+- **`paykit:manual:prune-proofs` deletes files named by `proof_path`.** Those paths are generated by the package itself on upload (`Storage::putFile` style server-side names), never taken from a request, so a path like `../../` cannot arrive through the proof route. Only console users can run the command, and only rows whose status is approved or rejected are touched.
+- **`Paykit::fake()` is a loaded foot-gun only if called outside tests**: after it runs, `createPayment` returns sessions no gateway ever saw. It swaps nothing on its own; a merchant has to call it. Documented as test-only.
+- **The `paykit:check` warnings read config and print**; they change nothing and keep failing only on missing keys, as before.
 - The new GitHub issue/PR templates warn against pasting secrets, but templates cannot enforce that.
 
 Residual risk unchanged from the sections above.

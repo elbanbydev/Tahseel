@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Http\Controllers;
+namespace Paykit\Http\Controllers;
 
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Events\PaymentFailed;
-use Tahseel\Events\PaymentPending;
-use Tahseel\Events\PaymentRefunded;
-use Tahseel\Events\PaymentSucceeded;
-use Tahseel\Events\PaymentVoided;
-use Tahseel\Events\WebhookReceived;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\TahseelManager;
-use Tahseel\Webhooks\WebhookGuard;
+use Paykit\Data\WebhookEvent;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Events\PaymentFailed;
+use Paykit\Events\PaymentPending;
+use Paykit\Events\PaymentRefunded;
+use Paykit\Events\PaymentSucceeded;
+use Paykit\Events\PaymentVoided;
+use Paykit\Events\WebhookReceived;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\PaykitManager;
+use Paykit\Webhooks\WebhookGuard;
 
 /**
  * Receives gateway callbacks: verifies the signature, drops replays, and
@@ -29,7 +29,7 @@ use Tahseel\Webhooks\WebhookGuard;
 final readonly class WebhookController
 {
     public function __construct(
-        private TahseelManager $tahseel,
+        private PaykitManager $paykit,
         private Dispatcher $events,
         private WebhookGuard $guard,
     ) {}
@@ -37,10 +37,10 @@ final readonly class WebhookController
     public function __invoke(Request $request): JsonResponse
     {
         $name = $request->route('gateway');
-        $name = is_string($name) && $name !== '' ? $name : $this->tahseel->getDefaultDriver();
+        $name = is_string($name) && $name !== '' ? $name : $this->paykit->getDefaultDriver();
 
         try {
-            $gateway = $this->tahseel->gateway($name);
+            $gateway = $this->paykit->gateway($name);
         } catch (InvalidArgumentException) {
             return response()->json(['status' => 'invalid', 'message' => 'Unknown gateway ['.mb_substr($name, 0, 40).'].'], 404);
         }

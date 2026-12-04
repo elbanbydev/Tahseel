@@ -10,7 +10,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('tahseel_manual_payments', function (Blueprint $table): void {
+        // Installed under the old Tahseel name: keep the rows, take the new name.
+        if (Schema::hasTable('tahseel_manual_payments') && ! Schema::hasTable('paykit_manual_payments')) {
+            Schema::rename('tahseel_manual_payments', 'paykit_manual_payments');
+
+            return;
+        }
+
+        Schema::create('paykit_manual_payments', function (Blueprint $table): void {
             $table->id();
 
             // Our own code, handed to the customer. Unique and unguessable, so
@@ -47,6 +54,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('tahseel_manual_payments');
+        Schema::dropIfExists('paykit_manual_payments');
     }
 };

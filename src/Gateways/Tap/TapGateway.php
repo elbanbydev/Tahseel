@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\Tap;
+namespace Paykit\Gateways\Tap;
 
 use DateTimeImmutable;
-use Tahseel\Contracts\Gateway;
-use Tahseel\Contracts\IdempotencyStore;
-use Tahseel\Contracts\SupportsRefunds;
-use Tahseel\Data\Money;
-use Tahseel\Data\OperationResult;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\PaymentSession;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Idempotency\IdempotentCreation;
+use Paykit\Contracts\Gateway;
+use Paykit\Contracts\IdempotencyStore;
+use Paykit\Contracts\SupportsRefunds;
+use Paykit\Data\Money;
+use Paykit\Data\OperationResult;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\PaymentSession;
+use Paykit\Data\RefundRequest;
+use Paykit\Data\WebhookEvent;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Idempotency\IdempotentCreation;
 
 /**
  * Tap driver (Saudi Arabia, Kuwait, UAE and the rest of the Gulf), built on
@@ -116,7 +116,7 @@ final class TapGateway implements Gateway, SupportsRefunds
         $secret = $this->string('secret_key');
 
         if ($secret === null) {
-            throw ConfigurationException::missing(self::NAME, ['tahseel.drivers.tap.secret_key']);
+            throw ConfigurationException::missing(self::NAME, ['paykit.drivers.tap.secret_key']);
         }
 
         $object = strtolower((string) ($payload['object'] ?? ''));
@@ -172,7 +172,7 @@ final class TapGateway implements Gateway, SupportsRefunds
         $redirect = $request->redirectionUrl ?? $this->string('redirect_url');
 
         if ($redirect === null) {
-            throw new InvalidPaymentRequestException('A Tap charge needs a redirect url (request or TAHSEEL_TAP redirect_url config): the hosted page sends the payer back there.');
+            throw new InvalidPaymentRequestException('A Tap charge needs a redirect url (request or PAYKIT_TAP redirect_url config): the hosted page sends the payer back there.');
         }
 
         $payload['redirect'] = ['url' => $redirect];
@@ -401,7 +401,7 @@ final class TapGateway implements Gateway, SupportsRefunds
 
         foreach ($required as $key) {
             if ($this->string($key) === null) {
-                $missing[] = 'tahseel.drivers.tap.'.$key;
+                $missing[] = 'paykit.drivers.tap.'.$key;
             }
         }
 

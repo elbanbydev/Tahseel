@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\Kashier;
+namespace Paykit\Gateways\Kashier;
 
-use Tahseel\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidSignatureException;
 
 /**
  * Kashier signs webhooks with HMAC-SHA256, keyed with the Payment API Key.

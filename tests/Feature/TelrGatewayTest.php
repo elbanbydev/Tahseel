@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Telr\TelrGateway;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Telr\TelrGateway;
 
 function telrRequest(array $overrides = []): PaymentRequest
 {
@@ -75,8 +75,8 @@ function telrAdvice(string $status = 'A'): array
 }
 
 it('resolves the telr driver by name', function () {
-    expect(Tahseel::gateway('telr'))->toBeInstanceOf(TelrGateway::class)
-        ->and(Tahseel::gateway('telr')->name())->toBe('telr');
+    expect(Paykit::gateway('telr'))->toBeInstanceOf(TelrGateway::class)
+        ->and(Paykit::gateway('telr')->name())->toBe('telr');
 });
 
 it('creates a hosted payment page and returns its url', function () {
@@ -84,7 +84,7 @@ it('creates a hosted payment page and returns its url', function () {
         'secure.telr.com/gateway/order.json' => Http::response($this->fixture('telr/create-session.json'), 200),
     ]);
 
-    $session = Tahseel::gateway('telr')->createPayment(telrRequest());
+    $session = Paykit::gateway('telr')->createPayment(telrRequest());
 
     expect($session->gateway)->toBe('telr')
         ->and($session->intentionId)->toBe('A08299C25E0644F309FE2DE42F292BE7D02298F807B3C1CE00C47DC88C9BA763')
@@ -105,16 +105,16 @@ it('creates a hosted payment page and returns its url', function () {
 });
 
 it('demands the store, the auth key and the return urls', function () {
-    config()->set('tahseel.drivers.telr.auth_key', null);
+    config()->set('paykit.drivers.telr.auth_key', null);
 
-    Tahseel::gateway('telr')->createPayment(telrRequest());
+    Paykit::gateway('telr')->createPayment(telrRequest());
 })->throws(ConfigurationException::class);
 
 it('verifies a transaction advice and reports it as paid', function () {
     $payload = telrAdvice('A');
     $payload['tran_check'] = telrSign($payload);
 
-    $event = Tahseel::gateway('telr')->verifyAndParseWebhook($payload);
+    $event = Paykit::gateway('telr')->verifyAndParseWebhook($payload);
 
     expect($event->gateway)->toBe('telr')
         ->and($event->status)->toBe(PaymentStatus::Succeeded)
@@ -129,12 +129,12 @@ it('rejects an advice with the wrong hash', function () {
     $payload = telrAdvice('A');
     $payload['tran_check'] = sha1('not-the-right-string');
 
-    expect(fn () => Tahseel::gateway('telr')->verifyAndParseWebhook($payload))
+    expect(fn () => Paykit::gateway('telr')->verifyAndParseWebhook($payload))
         ->toThrow(InvalidSignatureException::class);
 });
 
 it('rejects an advice with no hash at all', function () {
-    expect(fn () => Tahseel::gateway('telr')->verifyAndParseWebhook(telrAdvice('A')))
+    expect(fn () => Paykit::gateway('telr')->verifyAndParseWebhook(telrAdvice('A')))
         ->toThrow(InvalidSignatureException::class);
 });
 
@@ -143,7 +143,7 @@ it('decodes percent-encoded values before hashing, as the docs say', function ()
     $payload['tran_desc'] = 'Order%20ORDER-6112';
     $payload['tran_check'] = telrSign($payload);
 
-    $event = Tahseel::gateway('telr')->verifyAndParseWebhook($payload);
+    $event = Paykit::gateway('telr')->verifyAndParseWebhook($payload);
 
     expect($event->status)->toBe(PaymentStatus::Succeeded);
 });
@@ -153,7 +153,7 @@ it('treats a missing signed field as an empty value, as the docs say', function 
     unset($payload['tran_authmessage']);
     $payload['tran_check'] = telrSign($payload);
 
-    $event = Tahseel::gateway('telr')->verifyAndParseWebhook($payload);
+    $event = Paykit::gateway('telr')->verifyAndParseWebhook($payload);
 
     expect($event->status)->toBe(PaymentStatus::Succeeded);
 });
@@ -162,7 +162,7 @@ it('reports an authorised-but-held transaction as pending', function () {
     $payload = telrAdvice('H');
     $payload['tran_check'] = telrSign($payload);
 
-    $event = Tahseel::gateway('telr')->verifyAndParseWebhook($payload);
+    $event = Paykit::gateway('telr')->verifyAndParseWebhook($payload);
 
     expect($event->status)->toBe(PaymentStatus::Pending)
         ->and($event->pending)->toBeTrue()
@@ -173,14 +173,14 @@ it('maps a declined transaction to failed', function () {
     $payload = telrAdvice('D');
     $payload['tran_check'] = telrSign($payload);
 
-    expect(Tahseel::gateway('telr')->verifyAndParseWebhook($payload)->status)->toBe(PaymentStatus::Failed);
+    expect(Paykit::gateway('telr')->verifyAndParseWebhook($payload)->status)->toBe(PaymentStatus::Failed);
 });
 
 it('refuses a transaction status outside the documented set', function () {
     $payload = telrAdvice('Z');
     $payload['tran_check'] = telrSign($payload);
 
-    Tahseel::gateway('telr')->verifyAndParseWebhook($payload);
+    Paykit::gateway('telr')->verifyAndParseWebhook($payload);
 })->throws(InvalidWebhookException::class);
 
 it('reads a transaction status through the documented check call', function () {
@@ -188,7 +188,7 @@ it('reads a transaction status through the documented check call', function () {
         'secure.telr.com/gateway/order.json' => Http::response($this->fixture('telr/check-authorised.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('telr')->fetchPaymentStatus('A08299C25E0644F309FE2DE42F292BE7D02298F807B3C1CE00C47DC88C9BA763');
+    $result = Paykit::gateway('telr')->fetchPaymentStatus('A08299C25E0644F309FE2DE42F292BE7D02298F807B3C1CE00C47DC88C9BA763');
 
     expect($result->status)->toBe(PaymentStatus::Succeeded)
         ->and($result->orderId)->toBe('ORDER-6112')
@@ -204,7 +204,7 @@ it('reports a pending check as pending', function () {
         'secure.telr.com/gateway/order.json' => Http::response($this->fixture('telr/check-pending.json'), 200),
     ]);
 
-    expect(Tahseel::gateway('telr')->fetchPaymentStatus('A08299C25E0644F309FE2DE42F292BE7D02298F807B3C1CE00C47DC88C9BA763')->status)
+    expect(Paykit::gateway('telr')->fetchPaymentStatus('A08299C25E0644F309FE2DE42F292BE7D02298F807B3C1CE00C47DC88C9BA763')->status)
         ->toBe(PaymentStatus::Pending);
 });
 
@@ -216,11 +216,11 @@ it('refuses a status text it does not recognise', function () {
         'secure.telr.com/gateway/order.json' => Http::response($fixture, 200),
     ]);
 
-    Tahseel::gateway('telr')->fetchPaymentStatus('A08299C25E0644F309FE2DE42F292BE7D02298F807B3C1CE00C47DC88C9BA763');
+    Paykit::gateway('telr')->fetchPaymentStatus('A08299C25E0644F309FE2DE42F292BE7D02298F807B3C1CE00C47DC88C9BA763');
 })->throws(InvalidWebhookException::class);
 
 it('demands an order reference for a status read', function () {
-    Tahseel::gateway('telr')->fetchPaymentStatus('   ');
+    Paykit::gateway('telr')->fetchPaymentStatus('   ');
 })->throws(InvalidPaymentRequestException::class);
 
 it('surfaces a telr error instead of inventing a status', function () {
@@ -228,5 +228,5 @@ it('surfaces a telr error instead of inventing a status', function () {
         'secure.telr.com/gateway/order.json' => Http::response(['error' => ['code' => 4, 'message' => 'Invalid store ID']], 400),
     ]);
 
-    Tahseel::gateway('telr')->createPayment(telrRequest());
+    Paykit::gateway('telr')->createPayment(telrRequest());
 })->throws(GatewayException::class);

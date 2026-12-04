@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\LineItem;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Geidea\GeideaGateway;
-use Tahseel\Gateways\Geidea\GeideaSignature;
+use Paykit\Data\Customer;
+use Paykit\Data\LineItem;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Geidea\GeideaGateway;
+use Paykit\Gateways\Geidea\GeideaSignature;
 
 function geideaRequest(): PaymentRequest
 {
@@ -34,8 +34,8 @@ beforeEach(function () {
 });
 
 it('resolves the geidea driver by name', function () {
-    expect(Tahseel::gateway('geidea'))->toBeInstanceOf(GeideaGateway::class)
-        ->and(Tahseel::gateway('geidea')->name())->toBe('geidea');
+    expect(Paykit::gateway('geidea'))->toBeInstanceOf(GeideaGateway::class)
+        ->and(Paykit::gateway('geidea')->name())->toBe('geidea');
 });
 
 it('creates a checkout session and returns the hosted checkout url', function () {
@@ -43,7 +43,7 @@ it('creates a checkout session and returns the hosted checkout url', function ()
         'api.merchant.geidea.net/*' => Http::response($this->fixture('geidea/session-created.json'), 200),
     ]);
 
-    $session = Tahseel::gateway('geidea')->createPayment(geideaRequest());
+    $session = Paykit::gateway('geidea')->createPayment(geideaRequest());
 
     expect($session->gateway)->toBe('geidea')
         ->and($session->intentionId)->toBe('0b02b503-fbf8-49dd-cdec-08dcdb056790')
@@ -59,7 +59,7 @@ it('creates a checkout session and returns the hosted checkout url', function ()
             && $request['timestamp'] === '2026/11/30 02:25:00'
             && $request['merchantReferenceId'] === 'ORDER-1042'
             && $request['signature'] === '6hQPC7TNd8OZtv3FXgSjSAN9x+wY1ZUTuTp4L9uvuII='
-            && $request['callbackUrl'] === 'https://example.test/tahseel/webhooks/geidea'
+            && $request['callbackUrl'] === 'https://example.test/paykit/webhooks/geidea'
             && $request['returnUrl'] === 'https://example.test/checkout/done'
             && $request['paymentOperation'] === 'Pay'
             && $request['language'] === 'en'
@@ -86,7 +86,7 @@ it('keeps the decimal amount exact for whole and fractional amounts', function (
         'api.merchant.geidea.net/*' => Http::response($this->fixture('geidea/session-created.json'), 200),
     ]);
 
-    Tahseel::gateway('geidea')->createPayment(new PaymentRequest(
+    Paykit::gateway('geidea')->createPayment(new PaymentRequest(
         reference: 'ORDER-1043',
         amount: Money::minor(1999, 'EGP'),
         customer: new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '+201070645696'),
@@ -101,7 +101,7 @@ it('turns a Geidea rejection into a GatewayException', function () {
     ]);
 
     try {
-        Tahseel::gateway('geidea')->createPayment(geideaRequest());
+        Paykit::gateway('geidea')->createPayment(geideaRequest());
         $this->fail('Expected a GatewayException.');
     } catch (GatewayException $exception) {
         expect($exception->statusCode)->toBe(401)
@@ -119,25 +119,25 @@ it('rejects a session response whose response code is not 000', function () {
         ], 200),
     ]);
 
-    Tahseel::gateway('geidea')->createPayment(geideaRequest());
+    Paykit::gateway('geidea')->createPayment(geideaRequest());
 })->throws(GatewayException::class);
 
 it('refuses to run without Geidea credentials', function () {
-    config()->set('tahseel.drivers.geidea.api_password', null);
+    config()->set('paykit.drivers.geidea.api_password', null);
 
-    expect(fn () => Tahseel::gateway('geidea')->createPayment(geideaRequest()))
+    expect(fn () => Paykit::gateway('geidea')->createPayment(geideaRequest()))
         ->toThrow(ConfigurationException::class);
 });
 
 it('refuses to run without a callback url, which Geidea requires', function () {
-    config()->set('tahseel.drivers.geidea.callback_url', null);
+    config()->set('paykit.drivers.geidea.callback_url', null);
 
-    expect(fn () => Tahseel::gateway('geidea')->createPayment(geideaRequest()))
+    expect(fn () => Paykit::gateway('geidea')->createPayment(geideaRequest()))
         ->toThrow(ConfigurationException::class);
 });
 
 it('verifies and normalises a signed success callback', function () {
-    $event = Tahseel::gateway('geidea')->verifyAndParseWebhook($this->fixture('geidea/callback-success.json'));
+    $event = Paykit::gateway('geidea')->verifyAndParseWebhook($this->fixture('geidea/callback-success.json'));
 
     expect($event->status)->toBe(PaymentStatus::Succeeded)
         ->and($event->isSuccessful())->toBeTrue()
@@ -153,7 +153,7 @@ it('treats a success status with a failing response code as failed', function ()
     $payload = $this->fixture('geidea/callback-success.json');
     $payload['order']['responseCode'] = '102';
 
-    $event = Tahseel::gateway('geidea')->verifyAndParseWebhook($payload);
+    $event = Paykit::gateway('geidea')->verifyAndParseWebhook($payload);
 
     expect($event->status)->toBe(PaymentStatus::Failed)
         ->and($event->isSuccessful())->toBeFalse();
@@ -163,14 +163,14 @@ it('rejects a callback with a bad signature', function () {
     $payload = $this->fixture('geidea/callback-success.json');
     $payload['order']['amount'] = 1;
 
-    Tahseel::gateway('geidea')->verifyAndParseWebhook($payload);
+    Paykit::gateway('geidea')->verifyAndParseWebhook($payload);
 })->throws(InvalidSignatureException::class);
 
 it('rejects a callback without a signature', function () {
     $payload = $this->fixture('geidea/callback-success.json');
     unset($payload['signature']);
 
-    Tahseel::gateway('geidea')->verifyAndParseWebhook($payload);
+    Paykit::gateway('geidea')->verifyAndParseWebhook($payload);
 })->throws(InvalidSignatureException::class);
 
 it('rejects a callback event it does not handle', function () {
@@ -178,11 +178,11 @@ it('rejects a callback event it does not handle', function () {
     $payload['order']['status'] = 'SomethingElse';
     $payload['signature'] = GeideaSignature::callback($payload['order'], 'geidea_api_password');
 
-    Tahseel::gateway('geidea')->verifyAndParseWebhook($payload);
+    Paykit::gateway('geidea')->verifyAndParseWebhook($payload);
 })->throws(InvalidWebhookException::class);
 
 it('accepts a geidea callback through the endpoint', function () {
-    $this->postJson('/tahseel/webhooks/geidea', $this->fixture('geidea/callback-success.json'))
+    $this->postJson('/paykit/webhooks/geidea', $this->fixture('geidea/callback-success.json'))
         ->assertOk()
         ->assertJson(['status' => 'ok']);
 });

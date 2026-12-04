@@ -10,9 +10,16 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // Installed under the old Tahseel name: keep the trail, take the new name.
+        if (Schema::hasTable('tahseel_manual_events') && ! Schema::hasTable('paykit_manual_events')) {
+            Schema::rename('tahseel_manual_events', 'paykit_manual_events');
+
+            return;
+        }
+
         // An append-only trail of what happened to each manual payment and who
         // did it. The package only ever inserts into it.
-        Schema::create('tahseel_manual_events', function (Blueprint $table): void {
+        Schema::create('paykit_manual_events', function (Blueprint $table): void {
             $table->id();
             $table->string('payment_reference', 40)->index();
             $table->string('event', 32)->index();
@@ -24,6 +31,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('tahseel_manual_events');
+        Schema::dropIfExists('paykit_manual_events');
     }
 };

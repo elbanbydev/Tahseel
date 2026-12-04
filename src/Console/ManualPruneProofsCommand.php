@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Console;
+namespace Paykit\Console;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
-use Tahseel\Enums\ManualPaymentStatus;
-use Tahseel\Gateways\Manual\ManualPayments;
-use Tahseel\Models\ManualPayment;
+use Paykit\Enums\ManualPaymentStatus;
+use Paykit\Gateways\Manual\ManualPayments;
+use Paykit\Models\ManualPayment;
 
 /**
  * Deletes stored customer receipts of decided payments older than a given
@@ -18,13 +18,13 @@ use Tahseel\Models\ManualPayment;
  * pruned: anything still open may still need its receipt.
  *
  * Schedule it, for example
- * `$schedule->command('tahseel:manual:prune-proofs --days=30')->daily();`.
+ * `$schedule->command('paykit:manual:prune-proofs --days=30')->daily();`.
  */
 final class ManualPruneProofsCommand extends Command
 {
     private ManualPayments $payments;
 
-    protected $signature = 'tahseel:manual:prune-proofs {--days=30 : Delete receipts of payments decided at least this many days ago}';
+    protected $signature = 'paykit:manual:prune-proofs {--days=30 : Delete receipts of payments decided at least this many days ago}';
 
     protected $description = 'Delete stored receipts of decided manual payments older than a given age';
 

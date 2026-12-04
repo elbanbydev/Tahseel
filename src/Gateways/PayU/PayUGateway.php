@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\PayU;
+namespace Paykit\Gateways\PayU;
 
-use Tahseel\Contracts\Gateway;
-use Tahseel\Contracts\IdempotencyStore;
-use Tahseel\Contracts\SupportsRefunds;
-use Tahseel\Data\Money;
-use Tahseel\Data\OperationResult;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\PaymentSession;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Idempotency\IdempotentCreation;
+use Paykit\Contracts\Gateway;
+use Paykit\Contracts\IdempotencyStore;
+use Paykit\Contracts\SupportsRefunds;
+use Paykit\Data\Money;
+use Paykit\Data\OperationResult;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\PaymentSession;
+use Paykit\Data\RefundRequest;
+use Paykit\Data\WebhookEvent;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Idempotency\IdempotentCreation;
 
 /**
  * PayU driver (PayU Global, the European platform at secure.payu.com - not
@@ -196,7 +196,7 @@ final class PayUGateway implements Gateway, SupportsRefunds
         $secondKey = $this->string('second_key');
 
         if ($secondKey === null) {
-            throw ConfigurationException::missing(self::NAME, ['tahseel.drivers.payu.second_key']);
+            throw ConfigurationException::missing(self::NAME, ['paykit.drivers.payu.second_key']);
         }
 
         $raw = $payload['_raw'] ?? null;
@@ -325,7 +325,7 @@ final class PayUGateway implements Gateway, SupportsRefunds
 
         foreach ($required as $key) {
             if ($this->string($key) === null) {
-                $missing[] = 'tahseel.drivers.payu.'.$key;
+                $missing[] = 'paykit.drivers.payu.'.$key;
             }
         }
 

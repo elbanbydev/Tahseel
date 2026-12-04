@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Facades\Tahseel;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Facades\Paykit;
 
 function paymobPaymentRequest(): PaymentRequest
 {
@@ -24,7 +24,7 @@ it('turns a connection failure into an exception that says the outcome is unknow
     Http::fake(fn () => throw new ConnectionException('cURL error 28: Operation timed out after 30000 milliseconds'));
 
     try {
-        Tahseel::gateway('paymob')->createPayment(paymobPaymentRequest());
+        Paykit::gateway('paymob')->createPayment(paymobPaymentRequest());
         $this->fail('Expected a GatewayException.');
     } catch (GatewayException $exception) {
         expect($exception->gateway)->toBe('paymob')
@@ -38,7 +38,7 @@ it('says the same for a refund, where a retry could refund twice', function () {
     Http::fake(fn () => throw new ConnectionException('Connection reset by peer'));
 
     try {
-        Tahseel::refund(RefundRequest::forTransaction('555123456'), 'paymob');
+        Paykit::refund(RefundRequest::forTransaction('555123456'), 'paymob');
         $this->fail('Expected a GatewayException.');
     } catch (GatewayException $exception) {
         expect($exception->operation)->toBe('refund')
@@ -51,7 +51,7 @@ it('does the same for the other drivers', function () {
 
     foreach (['kashier', 'fawry', 'geidea'] as $driver) {
         try {
-            Tahseel::gateway($driver)->createPayment(paymobPaymentRequest());
+            Paykit::gateway($driver)->createPayment(paymobPaymentRequest());
             $this->fail('Expected a GatewayException for '.$driver);
         } catch (GatewayException $exception) {
             expect($exception->gateway)->toBe($driver)

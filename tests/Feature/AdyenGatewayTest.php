@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Adyen\AdyenGateway;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Adyen\AdyenGateway;
 
 const ADYEN_TEST_HMAC_KEY = '44782DEF547AAA06C910C43932B1EB0C71FC68D9D0C057550C48EC2ACF6BA056';
 
@@ -61,8 +61,8 @@ function adyenNotification(array $item): array
 }
 
 it('resolves the adyen driver by name', function () {
-    expect(Tahseel::gateway('adyen'))->toBeInstanceOf(AdyenGateway::class)
-        ->and(Tahseel::gateway('adyen')->name())->toBe('adyen');
+    expect(Paykit::gateway('adyen'))->toBeInstanceOf(AdyenGateway::class)
+        ->and(Paykit::gateway('adyen')->name())->toBe('adyen');
 });
 
 it('creates a session and returns the hosted checkout url', function () {
@@ -70,7 +70,7 @@ it('creates a session and returns the hosted checkout url', function () {
         'checkout-test.adyen.com/*' => Http::response($this->fixture('adyen/session-created.json'), 200),
     ]);
 
-    $session = Tahseel::gateway('adyen')->createPayment(adyenRequest());
+    $session = Paykit::gateway('adyen')->createPayment(adyenRequest());
 
     expect($session->gateway)->toBe('adyen')
         ->and($session->reference)->toBe('ORDER-6112')
@@ -95,7 +95,7 @@ it('sends minor units, the documented convention', function () {
         'checkout-test.adyen.com/*' => Http::response($this->fixture('adyen/session-created.json'), 200),
     ]);
 
-    Tahseel::gateway('adyen')->createPayment(new PaymentRequest(
+    Paykit::gateway('adyen')->createPayment(new PaymentRequest(
         reference: 'ORDER-6113',
         amount: Money::of('199.99', 'EUR'),
         customer: new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '+31612345678'),
@@ -105,9 +105,9 @@ it('sends minor units, the documented convention', function () {
 });
 
 it('demands a return url', function () {
-    config()->set('tahseel.drivers.adyen.return_url', null);
+    config()->set('paykit.drivers.adyen.return_url', null);
 
-    Tahseel::gateway('adyen')->createPayment(new PaymentRequest(
+    Paykit::gateway('adyen')->createPayment(new PaymentRequest(
         reference: 'ORDER-6114',
         amount: Money::of('10', 'EUR'),
         customer: new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '+31612345678'),
@@ -115,9 +115,9 @@ it('demands a return url', function () {
 })->throws(InvalidPaymentRequestException::class);
 
 it('demands an api key and a merchant account', function () {
-    config()->set('tahseel.drivers.adyen.api_key', null);
+    config()->set('paykit.drivers.adyen.api_key', null);
 
-    Tahseel::gateway('adyen')->createPayment(adyenRequest());
+    Paykit::gateway('adyen')->createPayment(adyenRequest());
 })->throws(ConfigurationException::class);
 
 it('verifies the official docs test vector', function () {
@@ -134,7 +134,7 @@ it('verifies the official docs test vector', function () {
         'success' => 'true',
     ];
 
-    $event = Tahseel::gateway('adyen')->verifyAndParseWebhook(adyenNotification($item));
+    $event = Paykit::gateway('adyen')->verifyAndParseWebhook(adyenNotification($item));
 
     expect($event->gateway)->toBe('adyen')
         ->and($event->status)->toBe(PaymentStatus::Succeeded)
@@ -155,7 +155,7 @@ it('maps a failed authorisation to failed', function () {
         'success' => 'false',
     ]);
 
-    $event = Tahseel::gateway('adyen')->verifyAndParseWebhook(adyenNotification($item));
+    $event = Paykit::gateway('adyen')->verifyAndParseWebhook(adyenNotification($item));
 
     expect($event->status)->toBe(PaymentStatus::Failed)
         ->and($event->success)->toBeFalse();
@@ -172,7 +172,7 @@ it('maps a refund webhook to refunded', function () {
         'success' => 'true',
     ]);
 
-    $event = Tahseel::gateway('adyen')->verifyAndParseWebhook(adyenNotification($item));
+    $event = Paykit::gateway('adyen')->verifyAndParseWebhook(adyenNotification($item));
 
     expect($event->status)->toBe(PaymentStatus::Refunded)
         ->and($event->refunded)->toBeTrue();
@@ -191,11 +191,11 @@ it('rejects a tampered notification', function () {
     // An attacker bumps the amount after signing.
     $item['amount']['value'] = 99;
 
-    Tahseel::gateway('adyen')->verifyAndParseWebhook(adyenNotification($item));
+    Paykit::gateway('adyen')->verifyAndParseWebhook(adyenNotification($item));
 })->throws(InvalidSignatureException::class);
 
 it('rejects a notification without the hmacSignature', function () {
-    Tahseel::gateway('adyen')->verifyAndParseWebhook(adyenNotification([
+    Paykit::gateway('adyen')->verifyAndParseWebhook(adyenNotification([
         'pspReference' => '7914073381342284',
         'merchantAccountCode' => 'TestMerchant',
         'merchantReference' => 'ORDER-6112',
@@ -215,11 +215,11 @@ it('rejects an unknown event code even when well signed', function () {
         'success' => 'true',
     ]);
 
-    Tahseel::gateway('adyen')->verifyAndParseWebhook(adyenNotification($item));
+    Paykit::gateway('adyen')->verifyAndParseWebhook(adyenNotification($item));
 })->throws(InvalidWebhookException::class);
 
 it('rejects a malformed notification', function () {
-    Tahseel::gateway('adyen')->verifyAndParseWebhook(['live' => 'false']);
+    Paykit::gateway('adyen')->verifyAndParseWebhook(['live' => 'false']);
 })->throws(GatewayException::class);
 
 it('verifies every item in a batch before parsing any', function () {
@@ -235,7 +235,7 @@ it('verifies every item in a batch before parsing any', function () {
     $bad = $good;
     $bad['pspReference'] = '9999999999999999';
 
-    Tahseel::gateway('adyen')->verifyAndParseWebhook([
+    Paykit::gateway('adyen')->verifyAndParseWebhook([
         'live' => 'false',
         'notificationItems' => [
             ['NotificationRequestItem' => $good],
@@ -245,9 +245,9 @@ it('verifies every item in a batch before parsing any', function () {
 })->throws(InvalidSignatureException::class);
 
 it('demands an hmac key for webhooks', function () {
-    config()->set('tahseel.drivers.adyen.hmac_key', null);
+    config()->set('paykit.drivers.adyen.hmac_key', null);
 
-    Tahseel::gateway('adyen')->verifyAndParseWebhook(adyenNotification(adyenSign([
+    Paykit::gateway('adyen')->verifyAndParseWebhook(adyenNotification(adyenSign([
         'pspReference' => '7914073381342284',
         'merchantAccountCode' => 'TestMerchant',
         'merchantReference' => 'ORDER-6112',
@@ -262,7 +262,7 @@ it('acknowledges a refund as pending until the webhook settles it', function () 
         'checkout-test.adyen.com/*' => Http::response($this->fixture('adyen/refund-received.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('adyen')->refund(new RefundRequest(
+    $result = Paykit::gateway('adyen')->refund(new RefundRequest(
         transactionId: '7914073381342284',
         amount: Money::of('11.30', 'EUR'),
         orderId: 'ORDER-6112',
@@ -280,9 +280,9 @@ it('acknowledges a refund as pending until the webhook settles it', function () 
 });
 
 it('demands an explicit amount for a refund', function () {
-    Tahseel::gateway('adyen')->refund(new RefundRequest(transactionId: '7914073381342284'));
+    Paykit::gateway('adyen')->refund(new RefundRequest(transactionId: '7914073381342284'));
 })->throws(InvalidPaymentRequestException::class);
 
 it('demands a transaction id for a refund', function () {
-    Tahseel::gateway('adyen')->refund(new RefundRequest(transactionId: null, amount: Money::of('1', 'EUR')));
+    Paykit::gateway('adyen')->refund(new RefundRequest(transactionId: null, amount: Money::of('1', 'EUR')));
 })->throws(InvalidPaymentRequestException::class);

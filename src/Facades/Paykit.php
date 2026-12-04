@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Facades;
+namespace Paykit\Facades;
 
 use Illuminate\Support\Facades\Facade;
+use Paykit\Contracts\Gateway;
+use Paykit\Data\CaptureRequest;
+use Paykit\Data\OperationResult;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\PaymentSession;
+use Paykit\Data\RefundRequest;
+use Paykit\Data\VoidRequest;
+use Paykit\Data\WebhookEvent;
+use Paykit\PaykitManager;
+use Paykit\Testing\FakePaykitManager;
 use RuntimeException;
-use Tahseel\Contracts\Gateway;
-use Tahseel\Data\CaptureRequest;
-use Tahseel\Data\OperationResult;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\PaymentSession;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Data\VoidRequest;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\TahseelManager;
-use Tahseel\Testing\FakeTahseelManager;
 
 /**
  * @method static Gateway gateway(?string $name = null)
@@ -27,13 +27,13 @@ use Tahseel\Testing\FakeTahseelManager;
  * @method static OperationResult capture(CaptureRequest $request, ?string $name = null)
  * @method static string getDefaultDriver()
  *
- * @see TahseelManager
+ * @see PaykitManager
  */
-final class Tahseel extends Facade
+final class Paykit extends Facade
 {
     protected static function getFacadeAccessor(): string
     {
-        return 'tahseel';
+        return 'paykit';
     }
 
     /**
@@ -42,18 +42,18 @@ final class Tahseel extends Facade
      * real driver can verify a signature); test webhook handling with
      * recorded fixtures against the real drivers instead.
      */
-    public static function fake(): FakeTahseelManager
+    public static function fake(): FakePaykitManager
     {
         $app = self::getFacadeApplication();
 
         if ($app === null) {
-            throw new RuntimeException('Tahseel::fake() needs a booted Laravel application; call it from a test.');
+            throw new RuntimeException('Paykit::fake() needs a booted Laravel application; call it from a test.');
         }
 
-        $fake = new FakeTahseelManager($app);
+        $fake = new FakePaykitManager($app);
 
-        $app->instance('tahseel', $fake);
-        $app->instance(TahseelManager::class, $fake);
+        $app->instance('paykit', $fake);
+        $app->instance(PaykitManager::class, $fake);
 
         return $fake;
     }

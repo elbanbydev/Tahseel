@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Console;
+namespace Paykit\Console;
 
 use Illuminate\Console\Command;
-use Tahseel\Gateways\Manual\ManualPayments;
+use Paykit\Gateways\Manual\ManualPayments;
 
 /**
  * Closes manual payments nobody confirmed in time. Schedule it, for example
- * `$schedule->command('tahseel:manual:expire')->everyFiveMinutes();`.
+ * `$schedule->command('paykit:manual:expire')->everyFiveMinutes();`.
  */
 final class ManualExpireCommand extends Command
 {
-    protected $signature = 'tahseel:manual:expire';
+    protected $signature = 'paykit:manual:expire';
 
     protected $description = 'Close manual payments whose window has passed';
 

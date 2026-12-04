@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Testing;
+namespace Paykit\Testing;
 
-use Tahseel\Contracts\Gateway;
-use Tahseel\Contracts\SupportsCapture;
-use Tahseel\Contracts\SupportsRefunds;
-use Tahseel\Contracts\SupportsVoids;
-use Tahseel\Data\CaptureRequest;
-use Tahseel\Data\OperationResult;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\PaymentSession;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Data\VoidRequest;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\InvalidWebhookException;
+use Paykit\Contracts\Gateway;
+use Paykit\Contracts\SupportsCapture;
+use Paykit\Contracts\SupportsRefunds;
+use Paykit\Contracts\SupportsVoids;
+use Paykit\Data\CaptureRequest;
+use Paykit\Data\OperationResult;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\PaymentSession;
+use Paykit\Data\RefundRequest;
+use Paykit\Data\VoidRequest;
+use Paykit\Data\WebhookEvent;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\InvalidWebhookException;
 
 /**
- * A stand-in gateway used by Tahseel::fake(). It records every call, answers
+ * A stand-in gateway used by Paykit::fake(). It records every call, answers
  * createPayment with a session on a clearly-fake URL, and answers refund,
  * void and capture with a normalised success. It never talks to a network,
  * and it refuses to parse webhooks: only a real driver can verify a real
@@ -46,7 +46,7 @@ final class FakeGateway implements Gateway, SupportsCapture, SupportsRefunds, Su
             reference: $request->reference,
             intentionId: 'fake-intention-'.$request->reference,
             orderId: 'fake-order-'.$request->reference,
-            checkoutUrl: 'https://tahseel.fake/checkout/'.$this->name.'/'.$request->reference,
+            checkoutUrl: 'https://paykit.fake/checkout/'.$this->name.'/'.$request->reference,
             paymentReference: $this->name === 'fawry' ? 'FAKE-'.$request->reference : null,
             raw: ['fake' => true],
         );
@@ -76,7 +76,7 @@ final class FakeGateway implements Gateway, SupportsCapture, SupportsRefunds, Su
     public function verifyAndParseWebhook(array $payload, array $query = [], array $headers = []): WebhookEvent
     {
         throw new InvalidWebhookException(
-            'Tahseel::fake() cannot parse webhooks: only the real driver can verify a signature. Test your webhook handling by posting a recorded fixture to the webhook route instead.',
+            'Paykit::fake() cannot parse webhooks: only the real driver can verify a signature. Test your webhook handling by posting a recorded fixture to the webhook route instead.',
         );
     }
 

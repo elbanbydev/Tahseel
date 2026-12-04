@@ -3,7 +3,7 @@
     "orderId": "LDLW5N7MF4140324GUEST000P01",
     "extOrderId": "ORDER-6112",
     "orderCreateDate": "2026-12-04T12:00:00",
-    "notifyUrl": "https://example.test/tahseel/webhooks/payu",
+    "notifyUrl": "https://example.test/paykit/webhooks/payu",
     "customerIp": "127.0.0.1",
     "merchantPosId": "145227",
     "description": "Order ORDER-6112",

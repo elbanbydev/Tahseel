@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 @php
-    $t = static fn (string $key, array $replace = []): string => trans('tahseel::panel.'.$key, $replace, $locale);
+    $t = static fn (string $key, array $replace = []): string => trans('paykit::panel.'.$key, $replace, $locale);
 @endphp
 <html lang="{{ $locale }}" dir="{{ $t('dir') }}">
 <head>
@@ -42,14 +42,14 @@
         <button type="submit">{{ $t('search_button') }}</button>
     @endif
     @if ($tools['export'])
-        <a href="{{ route('tahseel.manual.panel.export', ['status' => $filter, 'q' => $search]) }}">{{ $t('export_csv') }}</a>
+        <a href="{{ route('paykit.manual.panel.export', ['status' => $filter, 'q' => $search]) }}">{{ $t('export_csv') }}</a>
     @endif
 </form>
 @endif
 
 
-@if (session('tahseel'))
-    <p class="alert">{{ session('tahseel') }}</p>
+@if (session('paykit'))
+    <p class="alert">{{ session('paykit') }}</p>
 @endif
 
 @if ($errors->any())
@@ -98,18 +98,18 @@
                 <td>
                     {{ $payment->transfer_reference ?? '—' }}
                     @if ($payment->proof_path)
-                        <br><a href="{{ route('tahseel.manual.panel.proof', ['reference' => $payment->reference]) }}">{{ $t('receipt') }}</a>
+                        <br><a href="{{ route('paykit.manual.panel.proof', ['reference' => $payment->reference]) }}">{{ $t('receipt') }}</a>
                     @endif
                 </td>
                 <td>
                     @if ($payment->status->value === 'awaiting_review' || ($payment->status->isOpen() && ! $payment->hasExpired()))
                         {{-- A payment with a receipt in hand can be decided however late; one nobody answered cannot, once its window closed. --}}
-                        <form method="POST" action="{{ route('tahseel.manual.panel.approve', ['reference' => $payment->reference]) }}">
+                        <form method="POST" action="{{ route('paykit.manual.panel.approve', ['reference' => $payment->reference]) }}">
                             @csrf
                             <input type="text" name="note" maxlength="500" placeholder="{{ $t('note_optional') }}">
                             <button type="submit">{{ $t('approve') }}</button>
                         </form>
-                        <form method="POST" action="{{ route('tahseel.manual.panel.reject', ['reference' => $payment->reference]) }}">
+                        <form method="POST" action="{{ route('paykit.manual.panel.reject', ['reference' => $payment->reference]) }}">
                             @csrf
                             <button type="submit">{{ $t('reject') }}</button>
                         </form>
@@ -117,7 +117,7 @@
                         <span class="muted">{{ $payment->decided_at?->toDayDateTimeString() ?? '—' }}</span>
                         @if ($payment->status->value !== 'approved')
                             {{-- Approved is final: the money was confirmed. Rejected or expired can go back to a human. --}}
-                            <form method="POST" action="{{ route('tahseel.manual.panel.reopen', ['reference' => $payment->reference]) }}">
+                            <form method="POST" action="{{ route('paykit.manual.panel.reopen', ['reference' => $payment->reference]) }}">
                                 @csrf
                                 <input type="text" name="note" maxlength="500" placeholder="{{ $t('reopen_why') }}">
                                 <button type="submit">{{ $t('reopen') }}</button>

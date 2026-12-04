@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Contracts;
+namespace Paykit\Contracts;
 
-use Tahseel\Data\OperationResult;
-use Tahseel\Data\VoidRequest;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
+use Paykit\Data\OperationResult;
+use Paykit\Data\VoidRequest;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
 
 /**
  * A driver that can void a payment before it settles.

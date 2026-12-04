@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Console;
+namespace Paykit\Console;
 
 use Illuminate\Console\Command;
-use Tahseel\TahseelManager;
+use Paykit\PaykitManager;
 
 /**
  * Tells a merchant, before the first payment, which driver is missing which key.
@@ -15,24 +15,24 @@ use Tahseel\TahseelManager;
  */
 final class CheckCommand extends Command
 {
-    protected $signature = 'tahseel:check';
+    protected $signature = 'paykit:check';
 
-    protected $description = 'Check that the configured Tahseel drivers have every key they need';
+    protected $description = 'Check that the configured Paykit drivers have every key they need';
 
-    public function handle(TahseelManager $tahseel): int
+    public function handle(PaykitManager $paykit): int
     {
-        $default = $tahseel->getDefaultDriver();
+        $default = $paykit->getDefaultDriver();
 
-        $this->line('Tahseel configuration');
+        $this->line('Paykit configuration');
         $this->line('  default gateway: '.$default);
 
-        $webhooks = (bool) config('tahseel.webhooks.enabled', true);
-        $path = (string) config('tahseel.webhooks.path', 'tahseel/webhooks/{gateway}');
+        $webhooks = (bool) config('paykit.webhooks.enabled', true);
+        $path = (string) config('paykit.webhooks.path', 'paykit/webhooks/{gateway}');
         $this->line('  webhooks: '.($webhooks ? 'enabled at /'.ltrim($path, '/') : 'disabled'));
         $this->newLine();
 
         if (! DriverRequirements::knows($default)) {
-            $this->error(sprintf('The default gateway [%s] is not one of the drivers Tahseel ships: %s.', $default, implode(', ', DriverRequirements::names())));
+            $this->error(sprintf('The default gateway [%s] is not one of the drivers Paykit ships: %s.', $default, implode(', ', DriverRequirements::names())));
 
             return self::FAILURE;
         }
@@ -41,7 +41,7 @@ final class CheckCommand extends Command
         $failures = 0;
 
         foreach (DriverRequirements::KEYS as $driver => $keys) {
-            $config = $tahseel->configuration($driver);
+            $config = $paykit->configuration($driver);
             $missing = DriverRequirements::missing($driver, $config);
 
             if ($missing === []) {
@@ -64,7 +64,7 @@ final class CheckCommand extends Command
 
         $this->table(['driver', 'state', 'missing'], $rows);
 
-        foreach ($this->warnings($tahseel) as $warning) {
+        foreach ($this->warnings($paykit) as $warning) {
             $this->warn($warning);
         }
 
@@ -85,13 +85,13 @@ final class CheckCommand extends Command
      *
      * @return list<string>
      */
-    private function warnings(TahseelManager $tahseel): array
+    private function warnings(PaykitManager $paykit): array
     {
         $warnings = [];
 
         // A plain-HTTP base URL means card data and callbacks travel in clear.
         foreach (DriverRequirements::names() as $driver) {
-            $config = $tahseel->configuration($driver);
+            $config = $paykit->configuration($driver);
 
             foreach (['base_url', 'operation_base_url', 'callback_url'] as $key) {
                 $url = $config[$key] ?? null;
@@ -103,7 +103,7 @@ final class CheckCommand extends Command
         }
 
         // Webhooks over plain HTTP can be read and replayed by anyone on the path.
-        if ((bool) config('tahseel.webhooks.enabled', true) && $this->laravel->environment('production')) {
+        if ((bool) config('paykit.webhooks.enabled', true) && $this->laravel->environment('production')) {
             $appUrl = config('app.url');
 
             if (is_string($appUrl) && $appUrl !== '' && ! str_starts_with($appUrl, 'https://')) {
@@ -113,18 +113,18 @@ final class CheckCommand extends Command
 
         // A volatile cache store forgets idempotency keys between requests, so
         // a retried checkout would open a second payment at the gateway.
-        if ((bool) config('tahseel.idempotency.enabled', true)) {
-            $store = config('tahseel.idempotency.store');
+        if ((bool) config('paykit.idempotency.enabled', true)) {
+            $store = config('paykit.idempotency.store');
             $store = is_string($store) && $store !== '' ? $store : (string) config('cache.default');
             $driver = config('cache.stores.'.$store.'.driver');
 
             if (in_array($driver, ['array', 'null'], true)) {
-                $warnings[] = sprintf('Idempotency uses the [%s] cache store, which forgets keys between requests: a retried request could open a second payment. Point tahseel.idempotency.store at a persistent store.', $store);
+                $warnings[] = sprintf('Idempotency uses the [%s] cache store, which forgets keys between requests: a retried request could open a second payment. Point paykit.idempotency.store at a persistent store.', $store);
             }
         }
 
         // Receipts on the public disk are downloadable by anyone who guesses the path.
-        $manual = (array) config('tahseel.drivers.manual', []);
+        $manual = (array) config('paykit.drivers.manual', []);
         if ((bool) ($manual['enabled'] ?? true)) {
             $disk = is_array($manual['proof'] ?? null) ? ($manual['proof']['disk'] ?? 'local') : 'local';
 

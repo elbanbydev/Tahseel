@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Idempotency;
+namespace Paykit\Idempotency;
 
 use Closure;
-use Tahseel\Contracts\IdempotencyStore;
-use Tahseel\Data\PaymentSession;
-use Tahseel\Exceptions\ConcurrentPaymentException;
+use Paykit\Contracts\IdempotencyStore;
+use Paykit\Data\PaymentSession;
+use Paykit\Exceptions\ConcurrentPaymentException;
 use Throwable;
 
 /**

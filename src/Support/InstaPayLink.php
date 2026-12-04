@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Support;
+namespace Paykit\Support;
 
 /**
  * Checks an InstaPay payment link before a page shows it to a customer.

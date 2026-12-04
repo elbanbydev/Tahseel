@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Events;
+namespace Paykit\Events;
 
-use Tahseel\Data\WebhookEvent;
+use Paykit\Data\WebhookEvent;
 
 /**
  * Dispatched from the webhook endpoint after the signature has been verified.

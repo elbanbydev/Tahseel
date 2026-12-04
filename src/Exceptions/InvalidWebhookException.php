@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Exceptions;
+namespace Paykit\Exceptions;
 
 /**
- * Thrown when a correctly signed webhook is of a kind Tahseel does not understand.
+ * Thrown when a correctly signed webhook is of a kind Paykit does not understand.
  */
-final class InvalidWebhookException extends TahseelException
+final class InvalidWebhookException extends PaykitException
 {
     public static function unsupportedType(string $gateway, string $type): self
     {

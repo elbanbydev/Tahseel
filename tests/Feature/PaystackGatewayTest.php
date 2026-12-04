@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Paystack\PaystackGateway;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Paystack\PaystackGateway;
 
 function paystackRequest(): PaymentRequest
 {
@@ -54,8 +54,8 @@ function paystackSignatureHeader(string $raw, string $secret = 'whsec_test_payst
 }
 
 it('resolves the paystack driver by name', function () {
-    expect(Tahseel::gateway('paystack'))->toBeInstanceOf(PaystackGateway::class)
-        ->and(Tahseel::gateway('paystack')->name())->toBe('paystack');
+    expect(Paykit::gateway('paystack'))->toBeInstanceOf(PaystackGateway::class)
+        ->and(Paykit::gateway('paystack')->name())->toBe('paystack');
 });
 
 it('initializes a transaction and returns the hosted checkout url', function () {
@@ -63,7 +63,7 @@ it('initializes a transaction and returns the hosted checkout url', function () 
         'api.paystack.co/*' => Http::response($this->fixture('paystack/transaction-initialized.json'), 200),
     ]);
 
-    $session = Tahseel::gateway('paystack')->createPayment(paystackRequest());
+    $session = Paykit::gateway('paystack')->createPayment(paystackRequest());
 
     expect($session->gateway)->toBe('paystack')
         ->and($session->reference)->toBe('ORDER-1042')
@@ -87,7 +87,7 @@ it('sends subunits, so a fractional amount stays exact', function () {
         'api.paystack.co/*' => Http::response($this->fixture('paystack/transaction-initialized.json'), 200),
     ]);
 
-    Tahseel::gateway('paystack')->createPayment(new PaymentRequest(
+    Paykit::gateway('paystack')->createPayment(new PaymentRequest(
         reference: 'ORDER-1043',
         amount: Money::minor(199950, 'NGN'),
         customer: new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '+2348123456789', email: 'ahmed@example.com'),
@@ -97,7 +97,7 @@ it('sends subunits, so a fractional amount stays exact', function () {
 });
 
 it('needs the customer email, the API requires it', function () {
-    expect(fn () => Tahseel::gateway('paystack')->createPayment(new PaymentRequest(
+    expect(fn () => Paykit::gateway('paystack')->createPayment(new PaymentRequest(
         reference: 'ORDER-1043',
         amount: Money::of('25000.00', 'NGN'),
         customer: new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '+2348123456789'),
@@ -105,16 +105,16 @@ it('needs the customer email, the API requires it', function () {
 });
 
 it('demands a callback url', function () {
-    config()->set('tahseel.drivers.paystack.callback_url', null);
+    config()->set('paykit.drivers.paystack.callback_url', null);
 
-    expect(fn () => Tahseel::gateway('paystack')->createPayment(paystackRequest()))
+    expect(fn () => Paykit::gateway('paystack')->createPayment(paystackRequest()))
         ->toThrow(InvalidPaymentRequestException::class);
 });
 
 it('refuses to run without a secret key', function () {
-    config()->set('tahseel.drivers.paystack.secret_key', null);
+    config()->set('paykit.drivers.paystack.secret_key', null);
 
-    expect(fn () => Tahseel::gateway('paystack')->createPayment(paystackRequest()))
+    expect(fn () => Paykit::gateway('paystack')->createPayment(paystackRequest()))
         ->toThrow(ConfigurationException::class);
 });
 
@@ -124,7 +124,7 @@ it('turns a rejection into a GatewayException', function () {
     ]);
 
     try {
-        Tahseel::gateway('paystack')->createPayment(paystackRequest());
+        Paykit::gateway('paystack')->createPayment(paystackRequest());
         $this->fail('Expected a GatewayException.');
     } catch (GatewayException $exception) {
         expect($exception->statusCode)->toBe(401)
@@ -137,7 +137,7 @@ it('turns a false status on a 2xx into a GatewayException', function () {
         'api.paystack.co/*' => Http::response(['status' => false, 'message' => 'Duplicate reference'], 200),
     ]);
 
-    expect(fn () => Tahseel::gateway('paystack')->createPayment(paystackRequest()))
+    expect(fn () => Paykit::gateway('paystack')->createPayment(paystackRequest()))
         ->toThrow(GatewayException::class);
 });
 
@@ -146,7 +146,7 @@ it('verifies a transaction server-side after the callback', function () {
         'api.paystack.co/*' => Http::response($this->fixture('paystack/transaction-verified.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('paystack')->verifyTransactionStatus('ORDER-1042');
+    $result = Paykit::gateway('paystack')->verifyTransactionStatus('ORDER-1042');
 
     expect($result->operation)->toBe('verify')
         ->and($result->status)->toBe(PaymentStatus::Succeeded)
@@ -161,7 +161,7 @@ it('verifies a transaction server-side after the callback', function () {
 it('verifies the current webhook scheme and normalises a successful charge', function () {
     $payload = paystackPayload('webhook-charge-success.json');
 
-    $event = Tahseel::gateway('paystack')->verifyAndParseWebhook(
+    $event = Paykit::gateway('paystack')->verifyAndParseWebhook(
         $payload,
         [],
         ['Paystack-Signature' => paystackSignatureHeader($payload['_raw'])],
@@ -182,7 +182,7 @@ it('accepts any matching v1 when secrets rotate', function () {
     $stale = 'v1=whk_old:'.hash_hmac('sha512', $t.'.'.$payload['_raw'], 'whsec_old_secret');
     $fresh = 'v1=whk_new:'.hash_hmac('sha512', $t.'.'.$payload['_raw'], 'whsec_test_paystack_signing_secret');
 
-    $event = Tahseel::gateway('paystack')->verifyAndParseWebhook(
+    $event = Paykit::gateway('paystack')->verifyAndParseWebhook(
         $payload,
         [],
         ['Paystack-Signature' => 't='.$t.','.$stale.','.$fresh],
@@ -192,7 +192,7 @@ it('accepts any matching v1 when secrets rotate', function () {
 });
 
 it('rejects a stale, wrongly keyed or malformed current-scheme signature', function () {
-    $gateway = Tahseel::gateway('paystack');
+    $gateway = Paykit::gateway('paystack');
     $payload = paystackPayload('webhook-charge-success.json');
 
     // signed 20 minutes ago: the documented 300-second window rejects it
@@ -212,31 +212,31 @@ it('falls back to the documented legacy scheme when only x-paystack-signature ar
     $payload = paystackPayload('webhook-charge-success.json');
     $legacy = hash_hmac('sha512', $payload['_raw'], 'sk_test_paystack_secret');
 
-    $event = Tahseel::gateway('paystack')->verifyAndParseWebhook($payload, [], ['x-paystack-signature' => $legacy]);
+    $event = Paykit::gateway('paystack')->verifyAndParseWebhook($payload, [], ['x-paystack-signature' => $legacy]);
 
     expect($event->status)->toBe(PaymentStatus::Succeeded)
         ->and($event->transactionId)->toBe('4099260516');
 
-    expect(fn () => Tahseel::gateway('paystack')->verifyAndParseWebhook($payload, [], ['x-paystack-signature' => hash_hmac('sha512', $payload['_raw'], 'sk_wrong')]))
+    expect(fn () => Paykit::gateway('paystack')->verifyAndParseWebhook($payload, [], ['x-paystack-signature' => hash_hmac('sha512', $payload['_raw'], 'sk_wrong')]))
         ->toThrow(InvalidSignatureException::class);
 
-    expect(fn () => Tahseel::gateway('paystack')->verifyAndParseWebhook($payload, [], []))
+    expect(fn () => Paykit::gateway('paystack')->verifyAndParseWebhook($payload, [], []))
         ->toThrow(InvalidSignatureException::class);
 });
 
 it('demands the signing secret for the current scheme', function () {
-    config()->set('tahseel.drivers.paystack.webhook_secret', null);
+    config()->set('paykit.drivers.paystack.webhook_secret', null);
 
     $payload = paystackPayload('webhook-charge-success.json');
 
-    expect(fn () => Tahseel::gateway('paystack')->verifyAndParseWebhook($payload, [], ['Paystack-Signature' => paystackSignatureHeader($payload['_raw'])]))
+    expect(fn () => Paykit::gateway('paystack')->verifyAndParseWebhook($payload, [], ['Paystack-Signature' => paystackSignatureHeader($payload['_raw'])]))
         ->toThrow(ConfigurationException::class);
 });
 
 it('maps a processed refund to refunded', function () {
     $payload = paystackPayload('webhook-refund-processed.json');
 
-    $event = Tahseel::gateway('paystack')->verifyAndParseWebhook(
+    $event = Paykit::gateway('paystack')->verifyAndParseWebhook(
         $payload,
         [],
         ['Paystack-Signature' => paystackSignatureHeader($payload['_raw'])],
@@ -254,7 +254,7 @@ it('refuses an event type it does not handle, even correctly signed', function (
     $raw = json_encode(['event' => 'charge.dispute.create', 'data' => $payload['data']]);
     $payload['_raw'] = $raw;
 
-    expect(fn () => Tahseel::gateway('paystack')->verifyAndParseWebhook($payload, [], ['Paystack-Signature' => paystackSignatureHeader($raw)]))
+    expect(fn () => Paykit::gateway('paystack')->verifyAndParseWebhook($payload, [], ['Paystack-Signature' => paystackSignatureHeader($raw)]))
         ->toThrow(InvalidWebhookException::class);
 });
 
@@ -263,7 +263,7 @@ it('queues a refund and reports it pending until the webhook', function () {
         'api.paystack.co/*' => Http::response($this->fixture('paystack/refund-queued.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('paystack')->refund(new RefundRequest(
+    $result = Paykit::gateway('paystack')->refund(new RefundRequest(
         transactionId: 'ORDER-1042',
         orderId: 'ORDER-1042',
         amount: Money::of('25000.00', 'NGN'),
@@ -287,12 +287,12 @@ it('omits the amount for a full refund', function () {
         'api.paystack.co/*' => Http::response($this->fixture('paystack/refund-queued.json'), 200),
     ]);
 
-    Tahseel::gateway('paystack')->refund(new RefundRequest(transactionId: 'ORDER-1042'));
+    Paykit::gateway('paystack')->refund(new RefundRequest(transactionId: 'ORDER-1042'));
 
     Http::assertSent(fn (Request $request): bool => ! isset($request['amount']));
 });
 
 it('needs the transaction reference for a refund', function () {
-    expect(fn () => Tahseel::gateway('paystack')->refund(new RefundRequest(orderId: 'ORDER-1042', amount: Money::of('25000.00', 'NGN'))))
+    expect(fn () => Paykit::gateway('paystack')->refund(new RefundRequest(orderId: 'ORDER-1042', amount: Money::of('25000.00', 'NGN'))))
         ->toThrow(InvalidPaymentRequestException::class);
 });

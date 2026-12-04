@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Viva\VivaGateway;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Viva\VivaGateway;
 
 function vivaRequest(array $overrides = []): PaymentRequest
 {
@@ -40,8 +40,8 @@ function vivaSigned(array $payload, string $algo = 'sha256'): array
 }
 
 it('resolves the viva driver by name', function () {
-    expect(Tahseel::gateway('viva'))->toBeInstanceOf(VivaGateway::class)
-        ->and(Tahseel::gateway('viva')->name())->toBe('viva');
+    expect(Paykit::gateway('viva'))->toBeInstanceOf(VivaGateway::class)
+        ->and(Paykit::gateway('viva')->name())->toBe('viva');
 });
 
 it('gets a token and creates a payment order the checkout page opens', function () {
@@ -50,7 +50,7 @@ it('gets a token and creates a payment order the checkout page opens', function 
         'api.vivapayments.com/checkout/v2/orders' => Http::response($this->fixture('viva/order-created.json'), 200),
     ]);
 
-    $session = Tahseel::gateway('viva')->createPayment(vivaRequest());
+    $session = Paykit::gateway('viva')->createPayment(vivaRequest());
 
     expect($session->gateway)->toBe('viva')
         ->and($session->intentionId)->toBe('2271655739472609')
@@ -71,15 +71,15 @@ it('gets a token and creates a payment order the checkout page opens', function 
 });
 
 it('demands the payment source code', function () {
-    config()->set('tahseel.drivers.viva.source_code', null);
+    config()->set('paykit.drivers.viva.source_code', null);
 
-    Tahseel::gateway('viva')->createPayment(vivaRequest());
+    Paykit::gateway('viva')->createPayment(vivaRequest());
 })->throws(ConfigurationException::class);
 
 it('verifies a signed payment notification and reads it as paid', function () {
     [$payload, $headers] = vivaSigned($this->fixture('viva/payment-created.json'));
 
-    $event = Tahseel::gateway('viva')->verifyAndParseWebhook($payload, [], $headers);
+    $event = Paykit::gateway('viva')->verifyAndParseWebhook($payload, [], $headers);
 
     expect($event->gateway)->toBe('viva')
         ->and($event->status)->toBe(PaymentStatus::Succeeded)
@@ -93,33 +93,33 @@ it('verifies a signed payment notification and reads it as paid', function () {
 it('accepts the sha1 header when the sha256 one is absent', function () {
     [$payload, $headers] = vivaSigned($this->fixture('viva/payment-created.json'), 'sha1');
 
-    expect(Tahseel::gateway('viva')->verifyAndParseWebhook($payload, [], $headers)->status)
+    expect(Paykit::gateway('viva')->verifyAndParseWebhook($payload, [], $headers)->status)
         ->toBe(PaymentStatus::Succeeded);
 });
 
 it('rejects a notification with the wrong signature', function () {
     [$payload] = vivaSigned($this->fixture('viva/payment-created.json'));
 
-    expect(fn () => Tahseel::gateway('viva')->verifyAndParseWebhook($payload, [], ['viva-signature-256' => [hash_hmac('sha256', 'something else', 'viva-webhook-secret')]]))
+    expect(fn () => Paykit::gateway('viva')->verifyAndParseWebhook($payload, [], ['viva-signature-256' => [hash_hmac('sha256', 'something else', 'viva-webhook-secret')]]))
         ->toThrow(InvalidSignatureException::class);
 });
 
 it('rejects a notification with no signature at all', function () {
     [$payload] = vivaSigned($this->fixture('viva/payment-created.json'));
 
-    expect(fn () => Tahseel::gateway('viva')->verifyAndParseWebhook($payload))
+    expect(fn () => Paykit::gateway('viva')->verifyAndParseWebhook($payload))
         ->toThrow(InvalidSignatureException::class);
 });
 
 it('refuses a body it cannot see the raw bytes of', function () {
-    expect(fn () => Tahseel::gateway('viva')->verifyAndParseWebhook($this->fixture('viva/payment-created.json'), [], ['viva-signature-256' => ['anything']]))
+    expect(fn () => Paykit::gateway('viva')->verifyAndParseWebhook($this->fixture('viva/payment-created.json'), [], ['viva-signature-256' => ['anything']]))
         ->toThrow(InvalidWebhookException::class);
 });
 
 it('maps a failed payment event to failed', function () {
     [$payload, $headers] = vivaSigned($this->fixture('viva/payment-failed.json'));
 
-    $event = Tahseel::gateway('viva')->verifyAndParseWebhook($payload, [], $headers);
+    $event = Paykit::gateway('viva')->verifyAndParseWebhook($payload, [], $headers);
 
     expect($event->status)->toBe(PaymentStatus::Failed)
         ->and($event->success)->toBeFalse();
@@ -131,7 +131,7 @@ it('refuses an event id it does not understand', function () {
 
     [$signed, $headers] = vivaSigned($payload);
 
-    Tahseel::gateway('viva')->verifyAndParseWebhook($signed, [], $headers);
+    Paykit::gateway('viva')->verifyAndParseWebhook($signed, [], $headers);
 })->throws(InvalidWebhookException::class);
 
 it('refuses an event whose status contradicts the transaction', function () {
@@ -140,7 +140,7 @@ it('refuses an event whose status contradicts the transaction', function () {
 
     [$signed, $headers] = vivaSigned($payload);
 
-    Tahseel::gateway('viva')->verifyAndParseWebhook($signed, [], $headers);
+    Paykit::gateway('viva')->verifyAndParseWebhook($signed, [], $headers);
 })->throws(InvalidWebhookException::class);
 
 it('refuses a status id outside the documented set', function () {
@@ -149,7 +149,7 @@ it('refuses a status id outside the documented set', function () {
 
     [$signed, $headers] = vivaSigned($payload);
 
-    Tahseel::gateway('viva')->verifyAndParseWebhook($signed, [], $headers);
+    Paykit::gateway('viva')->verifyAndParseWebhook($signed, [], $headers);
 })->throws(InvalidWebhookException::class);
 
 it('surfaces a viva error instead of inventing an order', function () {
@@ -158,5 +158,5 @@ it('surfaces a viva error instead of inventing an order', function () {
         'api.vivapayments.com/checkout/v2/orders' => Http::response(['error' => 'invalid_source'], 400),
     ]);
 
-    Tahseel::gateway('viva')->createPayment(vivaRequest());
+    Paykit::gateway('viva')->createPayment(vivaRequest());
 })->throws(GatewayException::class);

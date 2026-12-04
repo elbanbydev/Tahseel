@@ -2,28 +2,28 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\Kashier;
+namespace Paykit\Gateways\Kashier;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Tahseel\Contracts\Gateway;
-use Tahseel\Contracts\IdempotencyStore;
-use Tahseel\Contracts\SupportsRefunds;
-use Tahseel\Contracts\SupportsVoids;
-use Tahseel\Data\Money;
-use Tahseel\Data\OperationResult;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\PaymentSession;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Data\VoidRequest;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Idempotency\IdempotentCreation;
+use Paykit\Contracts\Gateway;
+use Paykit\Contracts\IdempotencyStore;
+use Paykit\Contracts\SupportsRefunds;
+use Paykit\Contracts\SupportsVoids;
+use Paykit\Data\Money;
+use Paykit\Data\OperationResult;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\PaymentSession;
+use Paykit\Data\RefundRequest;
+use Paykit\Data\VoidRequest;
+use Paykit\Data\WebhookEvent;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Idempotency\IdempotentCreation;
 
 /**
  * Kashier driver, built on the v3 payment sessions API and its signed webhooks.
@@ -86,7 +86,7 @@ final class KashierGateway implements Gateway, SupportsRefunds, SupportsVoids
         $apiKey = $this->string('api_key');
 
         if ($apiKey === null) {
-            throw ConfigurationException::missing(self::NAME, ['tahseel.drivers.kashier.api_key']);
+            throw ConfigurationException::missing(self::NAME, ['paykit.drivers.kashier.api_key']);
         }
 
         $event = $payload['event'] ?? null;
@@ -131,7 +131,7 @@ final class KashierGateway implements Gateway, SupportsRefunds, SupportsVoids
         // ("merchantRedirect" is required), so fail here with a clear message.
         if ($redirect === null) {
             throw ConfigurationException::missing(self::NAME, [
-                'a redirection URL (PaymentRequest redirectionUrl or tahseel.drivers.kashier.redirection_url), which Kashier requires',
+                'a redirection URL (PaymentRequest redirectionUrl or paykit.drivers.kashier.redirection_url), which Kashier requires',
             ]);
         }
 
@@ -387,7 +387,7 @@ final class KashierGateway implements Gateway, SupportsRefunds, SupportsVoids
 
         foreach ($required as $key) {
             if ($this->string($key) === null) {
-                $missing[] = 'tahseel.drivers.kashier.'.$key;
+                $missing[] = 'paykit.drivers.kashier.'.$key;
             }
         }
 

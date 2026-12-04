@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Flutterwave\FlutterwaveGateway;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Flutterwave\FlutterwaveGateway;
 
 const FLUTTERWAVE_SECRET_HASH = 'test_flutterwave_secret_hash';
 
@@ -65,8 +65,8 @@ function flutterwaveChargeWebhook(int $id = 288200108, string $status = 'success
 }
 
 it('resolves the flutterwave driver by name', function () {
-    expect(Tahseel::gateway('flutterwave'))->toBeInstanceOf(FlutterwaveGateway::class)
-        ->and(Tahseel::gateway('flutterwave')->name())->toBe('flutterwave');
+    expect(Paykit::gateway('flutterwave'))->toBeInstanceOf(FlutterwaveGateway::class)
+        ->and(Paykit::gateway('flutterwave')->name())->toBe('flutterwave');
 });
 
 it('creates a payment and returns the hosted checkout url', function () {
@@ -74,7 +74,7 @@ it('creates a payment and returns the hosted checkout url', function () {
         'api.flutterwave.com/v3/payments' => Http::response($this->fixture('flutterwave/payment-created.json'), 200),
     ]);
 
-    $session = Tahseel::gateway('flutterwave')->createPayment(flutterwaveRequest());
+    $session = Paykit::gateway('flutterwave')->createPayment(flutterwaveRequest());
 
     expect($session->gateway)->toBe('flutterwave')
         ->and($session->reference)->toBe('ORDER-6112')
@@ -99,7 +99,7 @@ it('sends major units, the documented convention', function () {
         'api.flutterwave.com/v3/payments' => Http::response($this->fixture('flutterwave/payment-created.json'), 200),
     ]);
 
-    Tahseel::gateway('flutterwave')->createPayment(flutterwaveRequest([
+    Paykit::gateway('flutterwave')->createPayment(flutterwaveRequest([
         'amount' => Money::of('7500', 'NGN'),
     ]));
 
@@ -112,7 +112,7 @@ it('keeps the minor units in a decimal string', function () {
         'api.flutterwave.com/v3/payments' => Http::response($this->fixture('flutterwave/payment-created.json'), 200),
     ]);
 
-    Tahseel::gateway('flutterwave')->createPayment(flutterwaveRequest([
+    Paykit::gateway('flutterwave')->createPayment(flutterwaveRequest([
         'amount' => Money::of('199.99', 'NGN'),
     ]));
 
@@ -124,20 +124,20 @@ it('maps an expiry to the documented session window', function () {
         'api.flutterwave.com/v3/payments' => Http::response($this->fixture('flutterwave/payment-created.json'), 200),
     ]);
 
-    Tahseel::gateway('flutterwave')->createPayment(flutterwaveRequest(['expirationSeconds' => 1800]));
+    Paykit::gateway('flutterwave')->createPayment(flutterwaveRequest(['expirationSeconds' => 1800]));
 
     Http::assertSent(fn (Request $request): bool => $request['session_duration'] === 30);
 });
 
 it('passes the configured payment options and title', function () {
-    config()->set('tahseel.drivers.flutterwave.payment_options', 'card, ussd, mobilemoneyghana');
-    config()->set('tahseel.drivers.flutterwave.title', 'Elbanby Store');
+    config()->set('paykit.drivers.flutterwave.payment_options', 'card, ussd, mobilemoneyghana');
+    config()->set('paykit.drivers.flutterwave.title', 'Elbanby Store');
 
     Http::fake([
         'api.flutterwave.com/v3/payments' => Http::response($this->fixture('flutterwave/payment-created.json'), 200),
     ]);
 
-    Tahseel::gateway('flutterwave')->createPayment(flutterwaveRequest());
+    Paykit::gateway('flutterwave')->createPayment(flutterwaveRequest());
 
     Http::assertSent(fn (Request $request): bool => $request['payment_options'] === 'card, ussd, mobilemoneyghana'
         && $request['customizations']['title'] === 'Elbanby Store');
@@ -148,7 +148,7 @@ it('uses the request redirect url over the configured one', function () {
         'api.flutterwave.com/v3/payments' => Http::response($this->fixture('flutterwave/payment-created.json'), 200),
     ]);
 
-    Tahseel::gateway('flutterwave')->createPayment(flutterwaveRequest([
+    Paykit::gateway('flutterwave')->createPayment(flutterwaveRequest([
         'redirectionUrl' => 'https://example.test/orders/6112',
     ]));
 
@@ -156,21 +156,21 @@ it('uses the request redirect url over the configured one', function () {
 });
 
 it('demands a customer email', function () {
-    Tahseel::gateway('flutterwave')->createPayment(flutterwaveRequest([
+    Paykit::gateway('flutterwave')->createPayment(flutterwaveRequest([
         'customer' => new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '08012345678'),
     ]));
 })->throws(InvalidPaymentRequestException::class);
 
 it('demands a redirect url', function () {
-    config()->set('tahseel.drivers.flutterwave.redirect_url', null);
+    config()->set('paykit.drivers.flutterwave.redirect_url', null);
 
-    Tahseel::gateway('flutterwave')->createPayment(flutterwaveRequest());
+    Paykit::gateway('flutterwave')->createPayment(flutterwaveRequest());
 })->throws(InvalidPaymentRequestException::class);
 
 it('demands a secret key', function () {
-    config()->set('tahseel.drivers.flutterwave.secret_key', null);
+    config()->set('paykit.drivers.flutterwave.secret_key', null);
 
-    Tahseel::gateway('flutterwave')->createPayment(flutterwaveRequest());
+    Paykit::gateway('flutterwave')->createPayment(flutterwaveRequest());
 })->throws(ConfigurationException::class);
 
 it('treats the documented HTTP 200 error envelope as a failure', function () {
@@ -178,7 +178,7 @@ it('treats the documented HTTP 200 error envelope as a failure', function () {
         'api.flutterwave.com/*' => Http::response($this->fixture('flutterwave/webhook-error-envelope.json'), 200),
     ]);
 
-    Tahseel::gateway('flutterwave')->fetchPaymentStatus('999');
+    Paykit::gateway('flutterwave')->fetchPaymentStatus('999');
 })->throws(GatewayException::class);
 
 it('verifies a charge through the api, not through the webhook body', function () {
@@ -186,7 +186,7 @@ it('verifies a charge through the api, not through the webhook body', function (
         'api.flutterwave.com/v3/transactions/288200108/verify' => Http::response($this->fixture('flutterwave/transaction-verified.json'), 200),
     ]);
 
-    $event = Tahseel::gateway('flutterwave')->verifyAndParseWebhook(
+    $event = Paykit::gateway('flutterwave')->verifyAndParseWebhook(
         flutterwaveChargeWebhook(),
         [],
         flutterwaveHeaders(),
@@ -211,7 +211,7 @@ it('believes the api when the webhook body claims a success the api denies', fun
         'api.flutterwave.com/v3/transactions/408136545/verify' => Http::response($this->fixture('flutterwave/transaction-failed.json'), 200),
     ]);
 
-    $event = Tahseel::gateway('flutterwave')->verifyAndParseWebhook(
+    $event = Paykit::gateway('flutterwave')->verifyAndParseWebhook(
         flutterwaveChargeWebhook(408136545, 'successful', 'ORDER-6113'),
         [],
         flutterwaveHeaders(),
@@ -224,7 +224,7 @@ it('believes the api when the webhook body claims a success the api denies', fun
 it('rejects a webhook with the wrong secret hash and never calls the api', function () {
     Http::fake();
 
-    expect(fn () => Tahseel::gateway('flutterwave')->verifyAndParseWebhook(
+    expect(fn () => Paykit::gateway('flutterwave')->verifyAndParseWebhook(
         flutterwaveChargeWebhook(),
         [],
         flutterwaveHeaders('not-the-secret'),
@@ -236,22 +236,22 @@ it('rejects a webhook with the wrong secret hash and never calls the api', funct
 it('rejects a webhook with no secret hash', function () {
     Http::fake();
 
-    expect(fn () => Tahseel::gateway('flutterwave')->verifyAndParseWebhook(flutterwaveChargeWebhook()))
+    expect(fn () => Paykit::gateway('flutterwave')->verifyAndParseWebhook(flutterwaveChargeWebhook()))
         ->toThrow(InvalidSignatureException::class);
 
     Http::assertNothingSent();
 });
 
 it('demands a secret hash for webhooks', function () {
-    config()->set('tahseel.drivers.flutterwave.secret_hash', null);
+    config()->set('paykit.drivers.flutterwave.secret_hash', null);
 
-    Tahseel::gateway('flutterwave')->verifyAndParseWebhook(flutterwaveChargeWebhook(), [], flutterwaveHeaders());
+    Paykit::gateway('flutterwave')->verifyAndParseWebhook(flutterwaveChargeWebhook(), [], flutterwaveHeaders());
 })->throws(ConfigurationException::class);
 
 it('refuses an event it does not understand', function () {
     Http::fake();
 
-    Tahseel::gateway('flutterwave')->verifyAndParseWebhook(
+    Paykit::gateway('flutterwave')->verifyAndParseWebhook(
         ['event' => 'transfer.completed', 'data' => ['id' => 1, 'status' => 'SUCCESSFUL']],
         [],
         flutterwaveHeaders(),
@@ -261,7 +261,7 @@ it('refuses an event it does not understand', function () {
 it('refuses a charge notification without a transaction id', function () {
     Http::fake();
 
-    Tahseel::gateway('flutterwave')->verifyAndParseWebhook(
+    Paykit::gateway('flutterwave')->verifyAndParseWebhook(
         ['event' => 'charge.completed', 'data' => ['status' => 'successful']],
         [],
         flutterwaveHeaders(),
@@ -275,7 +275,7 @@ it('settles a refund notification through the refund read', function () {
 
     // The documented refund notification: a flat PascalCase object with no
     // event field.
-    $event = Tahseel::gateway('flutterwave')->verifyAndParseWebhook([
+    $event = Paykit::gateway('flutterwave')->verifyAndParseWebhook([
         'id' => 89074,
         'AmountRefunded' => 5000,
         'status' => 'completed',
@@ -300,7 +300,7 @@ it('refunds the whole payment when no amount is given', function () {
         'api.flutterwave.com/v3/transactions/288200108/refund' => Http::response($this->fixture('flutterwave/refund-initiated.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('flutterwave')->refund(new RefundRequest(
+    $result = Paykit::gateway('flutterwave')->refund(new RefundRequest(
         transactionId: '288200108',
         orderId: 'ORDER-6112',
     ));
@@ -320,7 +320,7 @@ it('sends a partial refund in major units', function () {
         'api.flutterwave.com/v3/transactions/288200108/refund' => Http::response($this->fixture('flutterwave/refund-initiated.json'), 200),
     ]);
 
-    Tahseel::gateway('flutterwave')->refund(new RefundRequest(
+    Paykit::gateway('flutterwave')->refund(new RefundRequest(
         transactionId: '288200108',
         amount: Money::of('1500', 'NGN'),
         reason: 'Product out of stock',
@@ -338,7 +338,7 @@ it('reports a completed-* refund as refunded', function () {
         'api.flutterwave.com/v3/transactions/288200108/refund' => Http::response($fixture, 200),
     ]);
 
-    $result = Tahseel::gateway('flutterwave')->refund(new RefundRequest(transactionId: '288200108'));
+    $result = Paykit::gateway('flutterwave')->refund(new RefundRequest(transactionId: '288200108'));
 
     expect($result->status)->toBe(PaymentStatus::Refunded)
         ->and($result->pending())->toBeFalse();
@@ -352,13 +352,13 @@ it('reports a failed refund as failed', function () {
         'api.flutterwave.com/v3/transactions/288200108/refund' => Http::response($fixture, 200),
     ]);
 
-    $result = Tahseel::gateway('flutterwave')->refund(new RefundRequest(transactionId: '288200108'));
+    $result = Paykit::gateway('flutterwave')->refund(new RefundRequest(transactionId: '288200108'));
 
     expect($result->status)->toBe(PaymentStatus::Failed);
 });
 
 it('demands a transaction id for a refund', function () {
-    Tahseel::gateway('flutterwave')->refund(new RefundRequest(orderId: 'ORDER-6112'));
+    Paykit::gateway('flutterwave')->refund(new RefundRequest(orderId: 'ORDER-6112'));
 })->throws(InvalidPaymentRequestException::class);
 
 it('fetches a transaction status for the post-redirect check', function () {
@@ -366,7 +366,7 @@ it('fetches a transaction status for the post-redirect check', function () {
         'api.flutterwave.com/v3/transactions/288200108/verify' => Http::response($this->fixture('flutterwave/transaction-verified.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('flutterwave')->fetchPaymentStatus('288200108');
+    $result = Paykit::gateway('flutterwave')->fetchPaymentStatus('288200108');
 
     expect($result->operation)->toBe('verify')
         ->and($result->status)->toBe(PaymentStatus::Succeeded)

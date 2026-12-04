@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Moyasar\MoyasarGateway;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Moyasar\MoyasarGateway;
 
 function moyasarRequest(array $overrides = []): PaymentRequest
 {
@@ -47,8 +47,8 @@ function moyasarFixture(string $fixture): array
 }
 
 it('resolves the moyasar driver by name', function () {
-    expect(Tahseel::gateway('moyasar'))->toBeInstanceOf(MoyasarGateway::class)
-        ->and(Tahseel::gateway('moyasar')->name())->toBe('moyasar');
+    expect(Paykit::gateway('moyasar'))->toBeInstanceOf(MoyasarGateway::class)
+        ->and(Paykit::gateway('moyasar')->name())->toBe('moyasar');
 });
 
 it('creates a card payment and returns the 3DS challenge url', function () {
@@ -56,7 +56,7 @@ it('creates a card payment and returns the 3DS challenge url', function () {
         'api.moyasar.com/*' => Http::response($this->fixture('moyasar/payment-initiated.json'), 200),
     ]);
 
-    $session = Tahseel::gateway('moyasar')->createPayment(moyasarRequest());
+    $session = Paykit::gateway('moyasar')->createPayment(moyasarRequest());
 
     expect($session->gateway)->toBe('moyasar')
         ->and($session->reference)->toBe('ORDER-2048')
@@ -88,7 +88,7 @@ it('lets the merchant choose the given_id, Moyasar adopts it as the payment id',
     $extras = $request->extras;
     $extras['given_id'] = '11111111-2222-4333-8444-555555555555';
 
-    Tahseel::gateway('moyasar')->createPayment(new PaymentRequest(
+    Paykit::gateway('moyasar')->createPayment(new PaymentRequest(
         reference: 'ORDER-2048',
         amount: Money::of('500.00', 'SAR'),
         customer: new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '+966512345678'),
@@ -105,7 +105,7 @@ it('sends minor units, so a fractional amount stays exact', function () {
 
     $request = moyasarRequest();
 
-    Tahseel::gateway('moyasar')->createPayment(new PaymentRequest(
+    Paykit::gateway('moyasar')->createPayment(new PaymentRequest(
         reference: 'ORDER-2049',
         amount: Money::minor(19950, 'SAR'),
         customer: $request->customer,
@@ -116,7 +116,7 @@ it('sends minor units, so a fractional amount stays exact', function () {
 });
 
 it('needs the card the customer entered', function () {
-    expect(fn () => Tahseel::gateway('moyasar')->createPayment(new PaymentRequest(
+    expect(fn () => Paykit::gateway('moyasar')->createPayment(new PaymentRequest(
         reference: 'ORDER-2049',
         amount: Money::of('500.00', 'SAR'),
         customer: new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '+966512345678'),
@@ -124,7 +124,7 @@ it('needs the card the customer entered', function () {
 });
 
 it('rejects a card number that is not the documented 16-19 digits', function () {
-    expect(fn () => Tahseel::gateway('moyasar')->createPayment(new PaymentRequest(
+    expect(fn () => Paykit::gateway('moyasar')->createPayment(new PaymentRequest(
         reference: 'ORDER-2049',
         amount: Money::of('500.00', 'SAR'),
         customer: new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '+966512345678'),
@@ -144,7 +144,7 @@ it('creates an STC Pay payment from the customer mobile, no redirect url', funct
         ], 200),
     ]);
 
-    $session = Tahseel::gateway('moyasar')->createPayment(moyasarRequest([
+    $session = Paykit::gateway('moyasar')->createPayment(moyasarRequest([
         'method' => 'stcpay',
         'extras' => ['mobile' => '0512345678'],
     ]));
@@ -157,23 +157,23 @@ it('creates an STC Pay payment from the customer mobile, no redirect url', funct
 });
 
 it('rejects a malformed STC Pay mobile', function () {
-    expect(fn () => Tahseel::gateway('moyasar')->createPayment(moyasarRequest([
+    expect(fn () => Paykit::gateway('moyasar')->createPayment(moyasarRequest([
         'method' => 'stcpay',
         'extras' => ['mobile' => '12345'],
     ])))->toThrow(InvalidPaymentRequestException::class);
 });
 
 it('demands a callback url', function () {
-    config()->set('tahseel.drivers.moyasar.callback_url', null);
+    config()->set('paykit.drivers.moyasar.callback_url', null);
 
-    expect(fn () => Tahseel::gateway('moyasar')->createPayment(moyasarRequest()))
+    expect(fn () => Paykit::gateway('moyasar')->createPayment(moyasarRequest()))
         ->toThrow(InvalidPaymentRequestException::class);
 });
 
 it('refuses to run without a secret key', function () {
-    config()->set('tahseel.drivers.moyasar.secret_key', null);
+    config()->set('paykit.drivers.moyasar.secret_key', null);
 
-    expect(fn () => Tahseel::gateway('moyasar')->createPayment(moyasarRequest()))
+    expect(fn () => Paykit::gateway('moyasar')->createPayment(moyasarRequest()))
         ->toThrow(ConfigurationException::class);
 });
 
@@ -183,7 +183,7 @@ it('turns a rejection into a GatewayException', function () {
     ]);
 
     try {
-        Tahseel::gateway('moyasar')->createPayment(moyasarRequest());
+        Paykit::gateway('moyasar')->createPayment(moyasarRequest());
         $this->fail('Expected a GatewayException.');
     } catch (GatewayException $exception) {
         expect($exception->statusCode)->toBe(401)
@@ -196,7 +196,7 @@ it('fetches a payment server-side after the callback', function () {
         'api.moyasar.com/*' => Http::response($this->fixture('moyasar/payment-paid.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('moyasar')->fetchPaymentStatus('3fa85f64-5717-4562-b3fc-2c963f66afa6');
+    $result = Paykit::gateway('moyasar')->fetchPaymentStatus('3fa85f64-5717-4562-b3fc-2c963f66afa6');
 
     expect($result->operation)->toBe('verify')
         ->and($result->status)->toBe(PaymentStatus::Succeeded)
@@ -210,7 +210,7 @@ it('fetches a payment server-side after the callback', function () {
 });
 
 it('verifies the echoed secret token and normalises a paid payment', function () {
-    $event = Tahseel::gateway('moyasar')->verifyAndParseWebhook(moyasarFixture('webhook-payment-paid.json'));
+    $event = Paykit::gateway('moyasar')->verifyAndParseWebhook(moyasarFixture('webhook-payment-paid.json'));
 
     expect($event->status)->toBe(PaymentStatus::Succeeded)
         ->and($event->isSuccessful())->toBeTrue()
@@ -225,24 +225,24 @@ it('rejects a wrong or missing secret token', function () {
     $payload = moyasarFixture('webhook-payment-paid.json');
     $payload['secret_token'] = 'not_the_token';
 
-    expect(fn () => Tahseel::gateway('moyasar')->verifyAndParseWebhook($payload))
+    expect(fn () => Paykit::gateway('moyasar')->verifyAndParseWebhook($payload))
         ->toThrow(InvalidSignatureException::class);
 
     unset($payload['secret_token']);
 
-    expect(fn () => Tahseel::gateway('moyasar')->verifyAndParseWebhook($payload))
+    expect(fn () => Paykit::gateway('moyasar')->verifyAndParseWebhook($payload))
         ->toThrow(InvalidSignatureException::class);
 });
 
 it('demands the shared secret token for webhooks', function () {
-    config()->set('tahseel.drivers.moyasar.webhook_secret', null);
+    config()->set('paykit.drivers.moyasar.webhook_secret', null);
 
-    expect(fn () => Tahseel::gateway('moyasar')->verifyAndParseWebhook(moyasarFixture('webhook-payment-paid.json')))
+    expect(fn () => Paykit::gateway('moyasar')->verifyAndParseWebhook(moyasarFixture('webhook-payment-paid.json')))
         ->toThrow(ConfigurationException::class);
 });
 
 it('maps a refunded payment to refunded', function () {
-    $event = Tahseel::gateway('moyasar')->verifyAndParseWebhook(moyasarFixture('webhook-payment-refunded.json'));
+    $event = Paykit::gateway('moyasar')->verifyAndParseWebhook(moyasarFixture('webhook-payment-refunded.json'));
 
     expect($event->status)->toBe(PaymentStatus::Refunded)
         ->and($event->refunded)->toBeTrue()
@@ -254,7 +254,7 @@ it('refuses an event type it does not handle, even with the right token', functi
     $payload = moyasarFixture('webhook-payment-paid.json');
     $payload['type'] = 'card_auth_authenticated';
 
-    expect(fn () => Tahseel::gateway('moyasar')->verifyAndParseWebhook($payload))
+    expect(fn () => Paykit::gateway('moyasar')->verifyAndParseWebhook($payload))
         ->toThrow(InvalidWebhookException::class);
 });
 
@@ -263,7 +263,7 @@ it('refunds synchronously and reports refunded', function () {
         'api.moyasar.com/*' => Http::response($this->fixture('moyasar/payment-refunded.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('moyasar')->refund(new RefundRequest(
+    $result = Paykit::gateway('moyasar')->refund(new RefundRequest(
         transactionId: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
         orderId: 'ORDER-2048',
         amount: Money::of('500.00', 'SAR'),
@@ -283,12 +283,12 @@ it('sends no amount for a full refund', function () {
         'api.moyasar.com/*' => Http::response($this->fixture('moyasar/payment-refunded.json'), 200),
     ]);
 
-    Tahseel::gateway('moyasar')->refund(new RefundRequest(transactionId: '3fa85f64-5717-4562-b3fc-2c963f66afa6'));
+    Paykit::gateway('moyasar')->refund(new RefundRequest(transactionId: '3fa85f64-5717-4562-b3fc-2c963f66afa6'));
 
     Http::assertSent(fn (Request $request): bool => $request->data() === []);
 });
 
 it('needs the payment id for a refund', function () {
-    expect(fn () => Tahseel::gateway('moyasar')->refund(new RefundRequest(orderId: 'ORDER-2048', amount: Money::of('500.00', 'SAR'))))
+    expect(fn () => Paykit::gateway('moyasar')->refund(new RefundRequest(orderId: 'ORDER-2048', amount: Money::of('500.00', 'SAR'))))
         ->toThrow(InvalidPaymentRequestException::class);
 });

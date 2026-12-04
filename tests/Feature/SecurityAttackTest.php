@@ -10,25 +10,25 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
-use Tahseel\Contracts\IdempotencyStore;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Events\PaymentSucceeded;
-use Tahseel\Exceptions\ConcurrentPaymentException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Fawry\FawrySignature;
-use Tahseel\Gateways\Geidea\GeideaSignature;
-use Tahseel\Gateways\Kashier\KashierSignature;
-use Tahseel\Gateways\Paymob\PaymobSignature;
-use Tahseel\Http\Middleware\AuthorizeManualPanel;
-use Tahseel\Models\ManualPayment;
-use Tahseel\Tests\Support\TestUser;
-use Tahseel\Webhooks\WebhookGuard;
+use Paykit\Contracts\IdempotencyStore;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\WebhookEvent;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Events\PaymentSucceeded;
+use Paykit\Exceptions\ConcurrentPaymentException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Fawry\FawrySignature;
+use Paykit\Gateways\Geidea\GeideaSignature;
+use Paykit\Gateways\Kashier\KashierSignature;
+use Paykit\Gateways\Paymob\PaymobSignature;
+use Paykit\Http\Middleware\AuthorizeManualPanel;
+use Paykit\Models\ManualPayment;
+use Paykit\Tests\Support\TestUser;
+use Paykit\Webhooks\WebhookGuard;
 
 uses(RefreshDatabase::class);
 
@@ -53,7 +53,7 @@ function attackFixture(string $name): array
 
 function signedPaymob(array $payload, string $secret = 'test-hmac-secret'): string
 {
-    return '/tahseel/webhooks/paymob?hmac='.PaymobSignature::compute($payload['obj'], $secret);
+    return '/paykit/webhooks/paymob?hmac='.PaymobSignature::compute($payload['obj'], $secret);
 }
 
 function signedKashier(array $payload): array
@@ -84,7 +84,7 @@ function secAdmin(): TestUser
 
 function secPayment(string $reference = 'SEC-1', string $amount = '250.00'): ManualPayment
 {
-    Tahseel::createPayment(PaymentRequest::make($reference, Money::of($amount, 'EGP'), new Customer(
+    Paykit::createPayment(PaymentRequest::make($reference, Money::of($amount, 'EGP'), new Customer(
         firstName: 'Ahmed',
         lastName: 'Elbanby',
         phone: '01070645696',
@@ -104,16 +104,16 @@ beforeEach(function () {
 it('A1 rejects a callback with no signature at all on every gateway', function () {
     Event::fake([PaymentSucceeded::class]);
 
-    $this->postJson('/tahseel/webhooks/paymob', attackFixture('paymob/transaction-processed.json'))->assertStatus(401);
-    $this->postJson('/tahseel/webhooks/kashier', attackFixture('kashier/webhook-pay.json'))->assertStatus(401);
+    $this->postJson('/paykit/webhooks/paymob', attackFixture('paymob/transaction-processed.json'))->assertStatus(401);
+    $this->postJson('/paykit/webhooks/kashier', attackFixture('kashier/webhook-pay.json'))->assertStatus(401);
     $fawry = attackFixture('fawry/notification-paid.json');
     unset($fawry['messageSignature']);
 
-    $this->postJson('/tahseel/webhooks/fawry', $fawry)->assertStatus(401);
+    $this->postJson('/paykit/webhooks/fawry', $fawry)->assertStatus(401);
     $geidea = attackFixture('geidea/callback-success.json');
     unset($geidea['signature']);
 
-    $this->postJson('/tahseel/webhooks/geidea', $geidea)->assertStatus(401);
+    $this->postJson('/paykit/webhooks/geidea', $geidea)->assertStatus(401);
 
     Event::assertNotDispatched(PaymentSucceeded::class);
 });
@@ -125,16 +125,16 @@ it('A2 rejects an empty signature on every gateway', function () {
     $geidea = attackFixture('geidea/callback-success.json');
     $geidea['signature'] = '';
 
-    $this->postJson('/tahseel/webhooks/paymob?hmac=', attackFixture('paymob/transaction-processed.json'))->assertStatus(401);
-    $this->withHeaders(['x-kashier-signature' => ''])->postJson('/tahseel/webhooks/kashier', $kashier)->assertStatus(401);
-    $this->postJson('/tahseel/webhooks/fawry', $fawry)->assertStatus(401);
-    $this->postJson('/tahseel/webhooks/geidea', $geidea)->assertStatus(401);
+    $this->postJson('/paykit/webhooks/paymob?hmac=', attackFixture('paymob/transaction-processed.json'))->assertStatus(401);
+    $this->withHeaders(['x-kashier-signature' => ''])->postJson('/paykit/webhooks/kashier', $kashier)->assertStatus(401);
+    $this->postJson('/paykit/webhooks/fawry', $fawry)->assertStatus(401);
+    $this->postJson('/paykit/webhooks/geidea', $geidea)->assertStatus(401);
 });
 
 it('A3 rejects a signature made with another secret', function () {
     $payload = attackFixture('paymob/transaction-processed.json');
 
-    $this->postJson('/tahseel/webhooks/paymob?hmac='.PaymobSignature::compute($payload['obj'], 'not-the-secret'), $payload)
+    $this->postJson('/paykit/webhooks/paymob?hmac='.PaymobSignature::compute($payload['obj'], 'not-the-secret'), $payload)
         ->assertStatus(401);
 });
 
@@ -152,7 +152,7 @@ it('A4 rejects a signed Kashier callback whose amount was changed afterwards', f
     $payload['data']['amount'] = 1;
 
     $this->withHeaders(['x-kashier-signature' => $payload['data']['signature']])
-        ->postJson('/tahseel/webhooks/kashier', $payload)
+        ->postJson('/paykit/webhooks/kashier', $payload)
         ->assertStatus(401);
 });
 
@@ -160,7 +160,7 @@ it('A4 rejects a signed Fawry notification whose amount was changed afterwards',
     $payload = signedFawry(attackFixture('fawry/notification-paid.json'));
     $payload['paymentAmount'] = 1;
 
-    $this->postJson('/tahseel/webhooks/fawry', $payload)->assertStatus(401);
+    $this->postJson('/paykit/webhooks/fawry', $payload)->assertStatus(401);
 });
 
 it('A4 rejects a signed Geidea callback whose amount was changed afterwards', function () {
@@ -168,7 +168,7 @@ it('A4 rejects a signed Geidea callback whose amount was changed afterwards', fu
     $payload['order']['amount'] = 1;
     $payload['order']['totalAmount'] = 1;
 
-    $this->postJson('/tahseel/webhooks/geidea', $payload)->assertStatus(401);
+    $this->postJson('/paykit/webhooks/geidea', $payload)->assertStatus(401);
 });
 
 it('A5 accepts an upper-case Paymob hmac but not a truncated one', function () {
@@ -177,9 +177,9 @@ it('A5 accepts an upper-case Paymob hmac but not a truncated one', function () {
     $payload = attackFixture('paymob/transaction-processed.json');
     $hmac = PaymobSignature::compute($payload['obj'], 'test-hmac-secret');
 
-    $this->postJson('/tahseel/webhooks/paymob?hmac='.strtoupper($hmac), $payload)->assertOk();
-    $this->postJson('/tahseel/webhooks/paymob?hmac='.substr($hmac, 0, 32), $payload)->assertStatus(401);
-    $this->postJson('/tahseel/webhooks/paymob?hmac='.$hmac.'00', $payload)->assertStatus(401);
+    $this->postJson('/paykit/webhooks/paymob?hmac='.strtoupper($hmac), $payload)->assertOk();
+    $this->postJson('/paykit/webhooks/paymob?hmac='.substr($hmac, 0, 32), $payload)->assertStatus(401);
+    $this->postJson('/paykit/webhooks/paymob?hmac='.$hmac.'00', $payload)->assertStatus(401);
 });
 
 it('A6 rejects a Kashier payload on the Paymob route and the reverse', function () {
@@ -188,12 +188,12 @@ it('A6 rejects a Kashier payload on the Paymob route and the reverse', function 
 
     // Rejected before the signature is even read: Paymob's shape check fails
     // first, which is still a rejection. Nothing is dispatched either way.
-    $this->postJson('/tahseel/webhooks/paymob?hmac='.$kashier['data']['signature'], $kashier)->assertStatus(400);
+    $this->postJson('/paykit/webhooks/paymob?hmac='.$kashier['data']['signature'], $kashier)->assertStatus(400);
 
     // Kashier rejects the shape first: a Paymob body is not a Kashier "pay"
     // event. Rejection, not acceptance.
     $this->withHeaders(['x-kashier-signature' => PaymobSignature::compute($paymob['obj'], 'test-hmac-secret')])
-        ->postJson('/tahseel/webhooks/kashier', $paymob)
+        ->postJson('/paykit/webhooks/kashier', $paymob)
         ->assertStatus(400);
 });
 
@@ -201,12 +201,12 @@ it('A8 reads the signature only from where the gateway actually puts it', functi
     $paymob = attackFixture('paymob/transaction-processed.json');
     $paymob['hmac'] = PaymobSignature::compute($paymob['obj'], 'test-hmac-secret');
 
-    $this->postJson('/tahseel/webhooks/paymob', $paymob)->assertStatus(401);
+    $this->postJson('/paykit/webhooks/paymob', $paymob)->assertStatus(401);
 
     $kashier = attackFixture('kashier/webhook-pay.json');
     $kashier['data']['signature'] = KashierSignature::compute($kashier['data'], 'pk_test_kashier_api_key');
 
-    $this->postJson('/tahseel/webhooks/kashier', $kashier)->assertStatus(401);
+    $this->postJson('/paykit/webhooks/kashier', $kashier)->assertStatus(401);
 });
 
 // B. Replay, duplication, ordering ---------------------------------------------
@@ -243,7 +243,7 @@ it('B4 accepts a callback with no timestamp and never calls it stale', function 
     $payload = signedKashier($payload);
 
     $this->withHeaders(['x-kashier-signature' => $payload['data']['signature']])
-        ->postJson('/tahseel/webhooks/kashier', $payload)
+        ->postJson('/paykit/webhooks/kashier', $payload)
         ->assertOk()
         ->assertJson(['status' => 'ok']);
 });
@@ -315,8 +315,8 @@ it('E1 creates one intention for two calls with the same idempotency key', funct
     $customer = new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '01070645696', email: 'a@example.com');
     $request = PaymentRequest::make('ORDER-9', Money::of('250.00', 'EGP'), $customer)->withIdempotencyKey('key-1');
 
-    $first = Tahseel::createPayment($request, 'paymob');
-    $second = Tahseel::createPayment($request, 'paymob');
+    $first = Paykit::createPayment($request, 'paymob');
+    $second = Paykit::createPayment($request, 'paymob');
 
     expect($second->clientSecret)->toBe($first->clientSecret);
 
@@ -330,7 +330,7 @@ it('E2 refuses a second call while the first is still in flight', function () {
     $customer = new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '01070645696', email: 'a@example.com');
     $request = PaymentRequest::make('ORDER-10', Money::of('250.00', 'EGP'), $customer)->withIdempotencyKey('key-2');
 
-    expect(fn () => Tahseel::createPayment($request, 'paymob'))->toThrow(ConcurrentPaymentException::class);
+    expect(fn () => Paykit::createPayment($request, 'paymob'))->toThrow(ConcurrentPaymentException::class);
 });
 
 it('E3 releases the claim when the gateway call fails, so a retry can proceed', function () {
@@ -350,21 +350,21 @@ it('E3 releases the claim when the gateway call fails, so a retry can proceed', 
     $customer = new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '01070645696', email: 'a@example.com');
     $request = PaymentRequest::make('ORDER-11', Money::of('250.00', 'EGP'), $customer)->withIdempotencyKey('key-3');
 
-    expect(fn () => Tahseel::createPayment($request, 'paymob'))->toThrow(GatewayException::class);
+    expect(fn () => Paykit::createPayment($request, 'paymob'))->toThrow(GatewayException::class);
 
-    $session = Tahseel::createPayment($request, 'paymob');
+    $session = Paykit::createPayment($request, 'paymob');
 
     expect($session->clientSecret)->toBe('cs_retry');
 });
 
 // F. Hostile responses and hostile URLs ---------------------------------------
 
-it('F1 turns a gateway response that is not JSON into a Tahseel exception', function () {
+it('F1 turns a gateway response that is not JSON into a Paykit exception', function () {
     Http::fake(['accept.paymob.com/*' => Http::response('<html>gateway down</html>', 200)]);
 
     $customer = new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '01070645696', email: 'a@example.com');
 
-    expect(fn () => Tahseel::createPayment(PaymentRequest::make('ORDER-12', Money::of('250.00', 'EGP'), $customer), 'paymob'))
+    expect(fn () => Paykit::createPayment(PaymentRequest::make('ORDER-12', Money::of('250.00', 'EGP'), $customer), 'paymob'))
         ->toThrow(GatewayException::class);
 });
 
@@ -393,7 +393,7 @@ it('G1 never puts a secret in an exception message', function () {
     $customer = new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '01070645696', email: 'a@example.com');
 
     try {
-        Tahseel::createPayment(PaymentRequest::make('ORDER-15', Money::of('250.00', 'EGP'), $customer), 'paymob');
+        Paykit::createPayment(PaymentRequest::make('ORDER-15', Money::of('250.00', 'EGP'), $customer), 'paymob');
         $this->fail('The call should have failed.');
     } catch (GatewayException $exception) {
         expect($exception->getMessage())->not->toContain('sk_test_abc123')
@@ -404,7 +404,7 @@ it('G1 never puts a secret in an exception message', function () {
 it('G1 never puts the expected signature in an invalid-signature exception', function () {
     $payload = attackFixture('paymob/transaction-processed.json');
 
-    $response = $this->postJson('/tahseel/webhooks/paymob?hmac='.str_repeat('b', 128), $payload);
+    $response = $this->postJson('/paykit/webhooks/paymob?hmac='.str_repeat('b', 128), $payload);
 
     $body = (string) $response->getContent();
 
@@ -413,7 +413,7 @@ it('G1 never puts the expected signature in an invalid-signature exception', fun
 });
 
 it('G2 never prints a secret from the diagnostic command', function () {
-    Artisan::call('tahseel:check');
+    Artisan::call('paykit:check');
 
     $output = Artisan::output();
 
@@ -427,7 +427,7 @@ it('G2 never prints a secret from the diagnostic command', function () {
 // H. The panel and the proof upload -------------------------------------------
 
 it('H3 keeps every panel write behind the web middleware, which carries CSRF', function () {
-    foreach (['tahseel.manual.panel.approve', 'tahseel.manual.panel.reject'] as $name) {
+    foreach (['paykit.manual.panel.approve', 'paykit.manual.panel.reject'] as $name) {
         $route = collect(Route::getRoutes()->getRoutes())->first(fn ($route): bool => $route->getName() === $name);
 
         expect($route)->not->toBeNull()
@@ -439,13 +439,13 @@ it('H3 keeps every panel write behind the web middleware, which carries CSRF', f
 it('H1 and H2 refuse the panel with no user or without the ability', function () {
     secPayment('SEC-PANEL');
 
-    $this->get('/tahseel/manual/panel')->assertForbidden();
-    $this->actingAs(new TestUser(2, 'someone@example.com'))->get('/tahseel/manual/panel')->assertForbidden();
+    $this->get('/paykit/manual/panel')->assertForbidden();
+    $this->actingAs(new TestUser(2, 'someone@example.com'))->get('/paykit/manual/panel')->assertForbidden();
 });
 
 it('H4 and H12 answer an unknown reference with 404, never with a decision', function () {
     $this->actingAs(secAdmin())
-        ->post('/tahseel/manual/panel/MAN-NOTREAL/approve')
+        ->post('/paykit/manual/panel/MAN-NOTREAL/approve')
         ->assertNotFound();
 
     expect(ManualPayment::query()->count())->toBe(0);
@@ -456,8 +456,8 @@ it('H5 dispatches once when the same payment is approved twice', function () {
 
     $payment = secPayment('SEC-TWICE');
 
-    $this->actingAs(secAdmin())->post('/tahseel/manual/panel/'.$payment->reference.'/approve')->assertRedirect();
-    $this->actingAs(secAdmin())->post('/tahseel/manual/panel/'.$payment->reference.'/approve')->assertRedirect();
+    $this->actingAs(secAdmin())->post('/paykit/manual/panel/'.$payment->reference.'/approve')->assertRedirect();
+    $this->actingAs(secAdmin())->post('/paykit/manual/panel/'.$payment->reference.'/approve')->assertRedirect();
 
     Event::assertDispatchedTimes(PaymentSucceeded::class, 1);
 });
@@ -468,9 +468,9 @@ it('H6 refuses to approve a payment after its window closed', function () {
     ManualPayment::query()->whereKey($payment->getKey())->update(['expires_at' => now()->subMinute()]);
 
     $this->actingAs(secAdmin())
-        ->post('/tahseel/manual/panel/'.$payment->reference.'/approve')
+        ->post('/paykit/manual/panel/'.$payment->reference.'/approve')
         ->assertRedirect()
-        ->assertSessionHasErrors('tahseel');
+        ->assertSessionHasErrors('paykit');
 
     expect($payment->refresh()->status->value)->toBe('pending');
 });
@@ -478,7 +478,7 @@ it('H6 refuses to approve a payment after its window closed', function () {
 it('H7 ignores amount, status and currency posted with a decision', function () {
     $payment = secPayment('SEC-MASS', '250.00');
 
-    $this->actingAs(secAdmin())->post('/tahseel/manual/panel/'.$payment->reference.'/approve', [
+    $this->actingAs(secAdmin())->post('/paykit/manual/panel/'.$payment->reference.'/approve', [
         'amount_minor' => 1,
         'currency' => 'USD',
         'status' => 'approved',
@@ -494,7 +494,7 @@ it('H7 ignores amount, status and currency posted with a decision', function () 
 it('H8 refuses a script disguised as a proof screenshot', function () {
     $payment = secPayment('SEC-UPLOAD');
 
-    $this->post('/tahseel/manual/'.$payment->reference.'/proof', [
+    $this->post('/paykit/manual/'.$payment->reference.'/proof', [
         'proof' => UploadedFile::fake()->create('shell.php', 10, 'application/x-php'),
     ])->assertSessionHasErrors('proof');
 });
@@ -502,32 +502,32 @@ it('H8 refuses a script disguised as a proof screenshot', function () {
 it('H9 refuses a proof upload larger than the configured limit', function () {
     $payment = secPayment('SEC-BIG');
 
-    $this->post('/tahseel/manual/'.$payment->reference.'/proof', [
+    $this->post('/paykit/manual/'.$payment->reference.'/proof', [
         'proof' => UploadedFile::fake()->create('receipt.jpg', 2048, 'image/jpeg'),
     ])->assertSessionHasErrors('proof');
 });
 
 it('H10 refuses a proof to a user without the ability and blocks path traversal', function () {
     $payment = secPayment('SEC-PROOF');
-    Storage::disk('local')->put('tahseel/proofs/'.$payment->reference.'/receipt.png', 'x');
+    Storage::disk('local')->put('paykit/proofs/'.$payment->reference.'/receipt.png', 'x');
 
-    ManualPayment::query()->whereKey($payment->getKey())->update(['proof_path' => 'tahseel/proofs/'.$payment->reference.'/receipt.png']);
+    ManualPayment::query()->whereKey($payment->getKey())->update(['proof_path' => 'paykit/proofs/'.$payment->reference.'/receipt.png']);
 
-    $this->get('/tahseel/manual/panel/'.$payment->reference.'/proof')->assertForbidden();
+    $this->get('/paykit/manual/panel/'.$payment->reference.'/proof')->assertForbidden();
 
     $this->actingAs(new TestUser(2, 'someone@example.com'))
-        ->get('/tahseel/manual/panel/'.$payment->reference.'/proof')
+        ->get('/paykit/manual/panel/'.$payment->reference.'/proof')
         ->assertForbidden();
 
     $this->actingAs(secAdmin())
-        ->get('/tahseel/manual/panel/..%2F..%2Fetc%2Fpasswd/proof')
+        ->get('/paykit/manual/panel/..%2F..%2Fetc%2Fpasswd/proof')
         ->assertNotFound();
 });
 
 it('H11 cannot change a payment through the public proof route', function () {
     $payment = secPayment('SEC-PROOF-2', '250.00');
 
-    $this->post('/tahseel/manual/'.$payment->reference.'/proof', [
+    $this->post('/paykit/manual/'.$payment->reference.'/proof', [
         'transfer_reference' => 'TRX-1',
         'amount_minor' => 1,
         'status' => 'approved',

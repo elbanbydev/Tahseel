@@ -8,14 +8,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Events\ManualPaymentAwaitingReview;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Manual\ManualPayments;
-use Tahseel\Models\ManualPayment;
-use Tahseel\Tests\Support\TestUser;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Events\ManualPaymentAwaitingReview;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Manual\ManualPayments;
+use Paykit\Models\ManualPayment;
+use Paykit\Tests\Support\TestUser;
 
 uses(RefreshDatabase::class);
 
@@ -25,7 +25,7 @@ beforeEach(function () {
 
 function toolsPayment(string $ref, string $amount = '250.00', string $name = 'Ahmed'): ManualPayment
 {
-    Tahseel::createPayment(PaymentRequest::make($ref, Money::of($amount, 'EGP'), new Customer(firstName: $name, lastName: 'Test', phone: '01000000009', email: 'a@example.com')), 'manual');
+    Paykit::createPayment(PaymentRequest::make($ref, Money::of($amount, 'EGP'), new Customer(firstName: $name, lastName: 'Test', phone: '01000000009', email: 'a@example.com')), 'manual');
 
     return ManualPayment::query()->where('merchant_reference', $ref)->sole();
 }
@@ -35,7 +35,7 @@ it('keeps an audit trail of who did what', function () {
     app(ManualPayments::class)->submitProof($payment->reference, 'R-1');
     app(ManualPayments::class)->approve($payment->reference, 'user:7', 'looks right');
 
-    $events = DB::table('tahseel_manual_events')->where('payment_reference', $payment->reference)->orderBy('id')->get();
+    $events = DB::table('paykit_manual_events')->where('payment_reference', $payment->reference)->orderBy('id')->get();
 
     expect($events->pluck('event')->all())->toBe(['opened', 'proof_submitted', 'approved'])
         ->and($events->last()->actor)->toBe('user:7');
@@ -53,7 +53,7 @@ it('announces a payment that needs a human, once per submission', function () {
 it('shows the customer a status and nothing private', function () {
     $payment = toolsPayment('ORDER-1');
 
-    $this->getJson('/tahseel/manual/'.$payment->reference.'/status')
+    $this->getJson('/paykit/manual/'.$payment->reference.'/status')
         ->assertOk()
         ->assertExactJson([
             'status' => 'pending',
@@ -64,12 +64,12 @@ it('shows the customer a status and nothing private', function () {
 
     $payment->forceFill(['expires_at' => now()->subMinute()])->save();
 
-    $this->getJson('/tahseel/manual/'.$payment->reference.'/status')->assertJsonPath('status', 'expired');
-    $this->getJson('/tahseel/manual/MAN-NOPE/status')->assertNotFound();
+    $this->getJson('/paykit/manual/'.$payment->reference.'/status')->assertJsonPath('status', 'expired');
+    $this->getJson('/paykit/manual/MAN-NOPE/status')->assertNotFound();
 });
 
 it('spreads payments over several accounts of one method', function () {
-    config()->set('tahseel.drivers.manual.methods.vodafone_cash.accounts', ['01000000001', '01000000002']);
+    config()->set('paykit.drivers.manual.methods.vodafone_cash.accounts', ['01000000001', '01000000002']);
 
     $accounts = [toolsPayment('A')->account, toolsPayment('B')->account, toolsPayment('C')->account, toolsPayment('D')->account];
 
@@ -80,13 +80,13 @@ it('searches, filters and exports in the panel, and keeps the panel closed to ot
     toolsPayment('ORDER-AAA', '100.00', 'Mona');
     toolsPayment('ORDER-BBB', '200.00', '=HYPERLINK("x")');
 
-    $this->actingAs(otherUser())->get('/tahseel/manual/panel?q=Mona')->assertForbidden();
-    $this->actingAs(otherUser())->get('/tahseel/manual/panel/export')->assertForbidden();
+    $this->actingAs(otherUser())->get('/paykit/manual/panel?q=Mona')->assertForbidden();
+    $this->actingAs(otherUser())->get('/paykit/manual/panel/export')->assertForbidden();
 
-    $this->actingAs(adminUser())->get('/tahseel/manual/panel?q=Mona')
+    $this->actingAs(adminUser())->get('/paykit/manual/panel?q=Mona')
         ->assertOk()->assertSee('ORDER-AAA')->assertDontSee('ORDER-BBB');
 
-    $csv = $this->actingAs(adminUser())->get('/tahseel/manual/panel/export')->assertOk()->streamedContent();
+    $csv = $this->actingAs(adminUser())->get('/paykit/manual/panel/export')->assertOk()->streamedContent();
 
     expect($csv)->toContain('ORDER-AAA')->toContain("'=HYPERLINK")->not->toContain(',=HYPERLINK');
 });
@@ -94,21 +94,21 @@ it('searches, filters and exports in the panel, and keeps the panel closed to ot
 it('treats a wildcard in the search box as plain text', function () {
     toolsPayment('ORDER-AAA');
 
-    $this->actingAs(adminUser())->get('/tahseel/manual/panel?q=%25')->assertOk()->assertDontSee('ORDER-AAA');
+    $this->actingAs(adminUser())->get('/paykit/manual/panel?q=%25')->assertOk()->assertDontSee('ORDER-AAA');
 });
 
 it('serves a payment history only to the panel', function () {
     $payment = toolsPayment('ORDER-1');
 
-    $this->getJson('/tahseel/manual/panel/'.$payment->reference.'/history')->assertForbidden();
-    $this->actingAs(otherUser())->getJson('/tahseel/manual/panel/'.$payment->reference.'/history')->assertForbidden();
-    $this->actingAs(adminUser())->getJson('/tahseel/manual/panel/'.$payment->reference.'/history')
+    $this->getJson('/paykit/manual/panel/'.$payment->reference.'/history')->assertForbidden();
+    $this->actingAs(otherUser())->getJson('/paykit/manual/panel/'.$payment->reference.'/history')->assertForbidden();
+    $this->actingAs(adminUser())->getJson('/paykit/manual/panel/'.$payment->reference.'/history')
         ->assertOk()->assertJsonPath('events.0.event', 'opened');
 });
 
 it('has no search, export, status or audit unless they are turned on', function () {
     // The routes are registered at boot from config, so check the defaults the package ships.
-    $defaults = require __DIR__.'/../../config/tahseel.php';
+    $defaults = require __DIR__.'/../../config/paykit.php';
     $manual = $defaults['drivers']['manual'];
 
     expect($manual['status']['enabled'])->toBeFalse()
@@ -122,7 +122,7 @@ it('searches an underscore or percent sign as plain text', function () {
     toolsPayment('ORDER_A1');
     toolsPayment('ORDERXA2');
 
-    $this->actingAs(adminUser())->get('/tahseel/manual/panel?q=ORDER_A')->assertOk()->assertSee('ORDER_A1')->assertDontSee('ORDERXA2');
+    $this->actingAs(adminUser())->get('/paykit/manual/panel?q=ORDER_A')->assertOk()->assertSee('ORDER_A1')->assertDontSee('ORDERXA2');
 });
 
 it('prunes receipts of decided payments older than the given age only', function () {
@@ -145,7 +145,7 @@ it('prunes receipts of decided payments older than the given age only', function
     $open->refresh()->forceFill(['decided_at' => now()->subDays(40)])->save();
     $openPath = $open->proof_path;
 
-    $this->artisan('tahseel:manual:prune-proofs', ['--days' => 30])
+    $this->artisan('paykit:manual:prune-proofs', ['--days' => 30])
         ->assertExitCode(0)
         ->expectsOutputToContain('Pruned 1 receipt');
 
@@ -158,5 +158,5 @@ it('prunes receipts of decided payments older than the given age only', function
 });
 
 it('refuses a non-positive prune age', function () {
-    $this->artisan('tahseel:manual:prune-proofs', ['--days' => 0])->assertExitCode(1);
+    $this->artisan('paykit:manual:prune-proofs', ['--days' => 0])->assertExitCode(1);
 });

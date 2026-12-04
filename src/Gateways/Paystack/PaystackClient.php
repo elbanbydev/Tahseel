@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\Paystack;
+namespace Paykit\Gateways\Paystack;
 
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Support\HandlesTransportFailures;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Support\HandlesTransportFailures;
 
 /**
  * Thin HTTP layer over Paystack's API: JSON with a Bearer secret key. One

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Data;
+namespace Paykit\Data;
 
-use Tahseel\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
 
 /**
  * One void: cancelling a payment before it settles.

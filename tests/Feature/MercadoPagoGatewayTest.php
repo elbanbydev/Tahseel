@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\MercadoPago\MercadoPagoGateway;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\MercadoPago\MercadoPagoGateway;
 
 function mercadopagoRequest(array $overrides = []): PaymentRequest
 {
@@ -55,8 +55,8 @@ function mercadopagoSignatureHeaders(string $dataId, ?int $ts = null, string $re
 }
 
 it('resolves the mercadopago driver by name', function () {
-    expect(Tahseel::gateway('mercadopago'))->toBeInstanceOf(MercadoPagoGateway::class)
-        ->and(Tahseel::gateway('mercadopago')->name())->toBe('mercadopago');
+    expect(Paykit::gateway('mercadopago'))->toBeInstanceOf(MercadoPagoGateway::class)
+        ->and(Paykit::gateway('mercadopago')->name())->toBe('mercadopago');
 });
 
 it('creates a preference and returns the hosted init_point', function () {
@@ -64,7 +64,7 @@ it('creates a preference and returns the hosted init_point', function () {
         'api.mercadopago.com/*' => Http::response($this->fixture('mercadopago/preference-created.json'), 201),
     ]);
 
-    $session = Tahseel::gateway('mercadopago')->createPayment(mercadopagoRequest());
+    $session = Paykit::gateway('mercadopago')->createPayment(mercadopagoRequest());
 
     expect($session->gateway)->toBe('mercadopago')
         ->and($session->reference)->toBe('ORDER-4112')
@@ -91,7 +91,7 @@ it('sends major units with decimals, the documented convention here', function (
         'api.mercadopago.com/*' => Http::response($this->fixture('mercadopago/preference-created.json'), 201),
     ]);
 
-    Tahseel::gateway('mercadopago')->createPayment(new PaymentRequest(
+    Paykit::gateway('mercadopago')->createPayment(new PaymentRequest(
         reference: 'ORDER-4113',
         amount: Money::minor(1999, 'BRL'),
         customer: new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '+5511987654321'),
@@ -105,7 +105,7 @@ it('bounds the preference validity window when an expiration is given', function
         'api.mercadopago.com/*' => Http::response($this->fixture('mercadopago/preference-created.json'), 201),
     ]);
 
-    Tahseel::gateway('mercadopago')->createPayment(new PaymentRequest(
+    Paykit::gateway('mercadopago')->createPayment(new PaymentRequest(
         reference: 'ORDER-4114',
         amount: Money::of('850.50', 'BRL'),
         customer: new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '+5511987654321'),
@@ -118,16 +118,16 @@ it('bounds the preference validity window when an expiration is given', function
 });
 
 it('demands a return url', function () {
-    config()->set('tahseel.drivers.mercadopago.success_url', null);
+    config()->set('paykit.drivers.mercadopago.success_url', null);
 
-    expect(fn () => Tahseel::gateway('mercadopago')->createPayment(mercadopagoRequest()))
+    expect(fn () => Paykit::gateway('mercadopago')->createPayment(mercadopagoRequest()))
         ->toThrow(InvalidPaymentRequestException::class);
 });
 
 it('refuses to run without an access token', function () {
-    config()->set('tahseel.drivers.mercadopago.access_token', null);
+    config()->set('paykit.drivers.mercadopago.access_token', null);
 
-    expect(fn () => Tahseel::gateway('mercadopago')->createPayment(mercadopagoRequest()))
+    expect(fn () => Paykit::gateway('mercadopago')->createPayment(mercadopagoRequest()))
         ->toThrow(ConfigurationException::class);
 });
 
@@ -137,7 +137,7 @@ it('turns a rejection into a GatewayException', function () {
     ]);
 
     try {
-        Tahseel::gateway('mercadopago')->createPayment(mercadopagoRequest());
+        Paykit::gateway('mercadopago')->createPayment(mercadopagoRequest());
         $this->fail('Expected a GatewayException.');
     } catch (GatewayException $exception) {
         expect($exception->statusCode)->toBe(401)
@@ -150,7 +150,7 @@ it('fetches the payment as the documented source of truth', function () {
         'api.mercadopago.com/*' => Http::response($this->fixture('mercadopago/payment-approved.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('mercadopago')->fetchPaymentStatus('999999999');
+    $result = Paykit::gateway('mercadopago')->fetchPaymentStatus('999999999');
 
     expect($result->operation)->toBe('verify')
         ->and($result->status)->toBe(PaymentStatus::Succeeded)
@@ -170,7 +170,7 @@ it('verifies the signature, then fetches the payment the notification points at'
 
     $payload = mercadopagoFixture('webhook-payment.json');
 
-    $event = Tahseel::gateway('mercadopago')->verifyAndParseWebhook(
+    $event = Paykit::gateway('mercadopago')->verifyAndParseWebhook(
         $payload,
         [],
         mercadopagoSignatureHeaders('999999999'),
@@ -191,7 +191,7 @@ it('reads the data.id from the query string when the body lacks it', function ()
         'api.mercadopago.com/*' => Http::response($this->fixture('mercadopago/payment-approved.json'), 200),
     ]);
 
-    $event = Tahseel::gateway('mercadopago')->verifyAndParseWebhook(
+    $event = Paykit::gateway('mercadopago')->verifyAndParseWebhook(
         ['type' => 'payment'],
         ['data.id' => '999999999'],
         mercadopagoSignatureHeaders('999999999'),
@@ -201,7 +201,7 @@ it('reads the data.id from the query string when the body lacks it', function ()
 });
 
 it('rejects a tampered, stale or missing signature', function () {
-    $gateway = Tahseel::gateway('mercadopago');
+    $gateway = Paykit::gateway('mercadopago');
     $payload = mercadopagoFixture('webhook-payment.json');
 
     // right shape, wrong secret
@@ -218,16 +218,16 @@ it('rejects a tampered, stale or missing signature', function () {
 });
 
 it('demands the webhook secret', function () {
-    config()->set('tahseel.drivers.mercadopago.webhook_secret', null);
+    config()->set('paykit.drivers.mercadopago.webhook_secret', null);
 
-    expect(fn () => Tahseel::gateway('mercadopago')->verifyAndParseWebhook(mercadopagoFixture('webhook-payment.json'), [], mercadopagoSignatureHeaders('999999999')))
+    expect(fn () => Paykit::gateway('mercadopago')->verifyAndParseWebhook(mercadopagoFixture('webhook-payment.json'), [], mercadopagoSignatureHeaders('999999999')))
         ->toThrow(ConfigurationException::class);
 });
 
 it('refuses a non-payment notification, even correctly signed', function () {
     $payload = ['type' => 'subscription', 'data' => ['id' => '999999999']];
 
-    expect(fn () => Tahseel::gateway('mercadopago')->verifyAndParseWebhook($payload, [], mercadopagoSignatureHeaders('999999999')))
+    expect(fn () => Paykit::gateway('mercadopago')->verifyAndParseWebhook($payload, [], mercadopagoSignatureHeaders('999999999')))
         ->toThrow(InvalidWebhookException::class);
 });
 
@@ -236,7 +236,7 @@ it('refunds in major units with the documented idempotency key', function () {
         'api.mercadopago.com/*' => Http::response($this->fixture('mercadopago/refund-approved.json'), 201),
     ]);
 
-    $result = Tahseel::gateway('mercadopago')->refund(new RefundRequest(
+    $result = Paykit::gateway('mercadopago')->refund(new RefundRequest(
         transactionId: '999999999',
         orderId: 'ORDER-4112',
         amount: Money::of('850.50', 'BRL'),
@@ -248,7 +248,7 @@ it('refunds in major units with the documented idempotency key', function () {
 
     Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.mercadopago.com/v1/payments/999999999/refunds'
         && $request['amount'] === 850.5
-        && $request->hasHeader('X-Idempotency-Key', 'tahseel-refund-999999999-85050'));
+        && $request->hasHeader('X-Idempotency-Key', 'paykit-refund-999999999-85050'));
 });
 
 it('sends an empty body for a full refund', function () {
@@ -256,12 +256,12 @@ it('sends an empty body for a full refund', function () {
         'api.mercadopago.com/*' => Http::response($this->fixture('mercadopago/refund-approved.json'), 201),
     ]);
 
-    Tahseel::gateway('mercadopago')->refund(new RefundRequest(transactionId: '999999999'));
+    Paykit::gateway('mercadopago')->refund(new RefundRequest(transactionId: '999999999'));
 
     Http::assertSent(fn (Request $request): bool => $request->data() === []);
 });
 
 it('needs the payment id for a refund', function () {
-    expect(fn () => Tahseel::gateway('mercadopago')->refund(new RefundRequest(orderId: 'ORDER-4112', amount: Money::of('850.50', 'BRL'))))
+    expect(fn () => Paykit::gateway('mercadopago')->refund(new RefundRequest(orderId: 'ORDER-4112', amount: Money::of('850.50', 'BRL'))))
         ->toThrow(InvalidPaymentRequestException::class);
 });

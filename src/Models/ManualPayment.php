@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Models;
+namespace Paykit\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
-use Tahseel\Enums\ManualPaymentStatus;
+use Paykit\Enums\ManualPaymentStatus;
 
 /**
  * One manual payment: a transfer the customer makes and a human confirms.
@@ -39,7 +39,7 @@ use Tahseel\Enums\ManualPaymentStatus;
  */
 final class ManualPayment extends Model
 {
-    protected $table = 'tahseel_manual_payments';
+    protected $table = 'paykit_manual_payments';
 
     /**
      * Nothing is mass assignable. Rows are built through open() and changed

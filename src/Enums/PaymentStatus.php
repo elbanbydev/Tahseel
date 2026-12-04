@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Enums;
+namespace Paykit\Enums;
 
 /**
  * The normalised state of a payment, independent of the gateway that reported it.

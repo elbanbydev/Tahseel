@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Data;
+namespace Paykit\Data;
 
 /**
  * The result of starting a payment: where to send the payer and what to store

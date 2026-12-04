@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tahseel;
+namespace Paykit;
 
 use Illuminate\Cache\CacheManager;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
@@ -11,38 +11,38 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Foundation\Console\AboutCommand;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
-use Tahseel\Console\CheckCommand;
-use Tahseel\Console\ManualExpireCommand;
-use Tahseel\Console\ManualPruneProofsCommand;
-use Tahseel\Console\SmokeCommand;
-use Tahseel\Contracts\IdempotencyStore;
-use Tahseel\Gateways\Manual\ManualPayments;
-use Tahseel\Http\Controllers\Manual\ManualPanelController;
-use Tahseel\Http\Controllers\Manual\ManualProofController;
-use Tahseel\Http\Controllers\Manual\ManualStatusController;
-use Tahseel\Http\Controllers\WebhookController;
-use Tahseel\Http\Middleware\AuthorizeManualPanel;
-use Tahseel\Idempotency\CacheIdempotencyStore;
-use Tahseel\Idempotency\NullIdempotencyStore;
+use Paykit\Console\CheckCommand;
+use Paykit\Console\ManualExpireCommand;
+use Paykit\Console\ManualPruneProofsCommand;
+use Paykit\Console\SmokeCommand;
+use Paykit\Contracts\IdempotencyStore;
+use Paykit\Gateways\Manual\ManualPayments;
+use Paykit\Http\Controllers\Manual\ManualPanelController;
+use Paykit\Http\Controllers\Manual\ManualProofController;
+use Paykit\Http\Controllers\Manual\ManualStatusController;
+use Paykit\Http\Controllers\WebhookController;
+use Paykit\Http\Middleware\AuthorizeManualPanel;
+use Paykit\Idempotency\CacheIdempotencyStore;
+use Paykit\Idempotency\NullIdempotencyStore;
 
-final class TahseelServiceProvider extends ServiceProvider
+final class PaykitServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->mergeConfigFrom(__DIR__.'/../config/tahseel.php', 'tahseel');
+        $this->mergeConfigFrom(__DIR__.'/../config/paykit.php', 'paykit');
 
-        $this->app->singleton(TahseelManager::class, static fn (Application $app): TahseelManager => new TahseelManager($app));
+        $this->app->singleton(PaykitManager::class, static fn (Application $app): PaykitManager => new PaykitManager($app));
 
-        $this->app->alias(TahseelManager::class, 'tahseel');
+        $this->app->alias(PaykitManager::class, 'paykit');
 
         $this->app->singleton(IdempotencyStore::class, static function (Application $app): IdempotencyStore {
             $config = $app->make(ConfigRepository::class);
 
-            if (! (bool) $config->get('tahseel.idempotency.enabled', true)) {
+            if (! (bool) $config->get('paykit.idempotency.enabled', true)) {
                 return new NullIdempotencyStore;
             }
 
-            $store = $config->get('tahseel.idempotency.store');
+            $store = $config->get('paykit.idempotency.store');
             $manager = $app->make(CacheManager::class);
             $cache = is_string($store) && $store !== '' ? $manager->store($store) : $manager->store();
 
@@ -51,7 +51,7 @@ final class TahseelServiceProvider extends ServiceProvider
 
         $this->app->singleton(ManualPayments::class, static fn (Application $app): ManualPayments => new ManualPayments(
             $app->make(Dispatcher::class),
-            (array) $app->make(ConfigRepository::class)->get('tahseel.drivers.manual', []),
+            (array) $app->make(ConfigRepository::class)->get('paykit.drivers.manual', []),
         ));
     }
 
@@ -59,31 +59,31 @@ final class TahseelServiceProvider extends ServiceProvider
     {
         if ($this->app->runningInConsole()) {
             if (class_exists(AboutCommand::class)) {
-                AboutCommand::add('Tahseel', static function (): array {
+                AboutCommand::add('Paykit', static function (): array {
                     $config = app(ConfigRepository::class);
 
                     return [
-                        'Default gateway' => $config->get('tahseel.default', 'paymob'),
-                        'Webhooks' => (bool) $config->get('tahseel.webhooks.enabled', true) ? 'enabled' : 'disabled',
+                        'Default gateway' => $config->get('paykit.default', 'paymob'),
+                        'Webhooks' => (bool) $config->get('paykit.webhooks.enabled', true) ? 'enabled' : 'disabled',
                     ];
                 });
             }
 
             $this->publishes([
-                __DIR__.'/../config/tahseel.php' => $this->app->configPath('tahseel.php'),
-            ], 'tahseel-config');
+                __DIR__.'/../config/paykit.php' => $this->app->configPath('paykit.php'),
+            ], 'paykit-config');
 
             $this->publishes([
                 __DIR__.'/../database/migrations' => $this->app->databasePath('migrations'),
-            ], 'tahseel-migrations');
+            ], 'paykit-migrations');
 
             $this->publishes([
-                __DIR__.'/../resources/views' => $this->app->resourcePath('views/vendor/tahseel'),
-            ], 'tahseel-views');
+                __DIR__.'/../resources/views' => $this->app->resourcePath('views/vendor/paykit'),
+            ], 'paykit-views');
 
             $this->publishes([
-                __DIR__.'/../resources/lang' => $this->app->langPath('vendor/tahseel'),
-            ], 'tahseel-lang');
+                __DIR__.'/../resources/lang' => $this->app->langPath('vendor/paykit'),
+            ], 'paykit-lang');
 
             $this->commands([
                 CheckCommand::class,
@@ -94,8 +94,8 @@ final class TahseelServiceProvider extends ServiceProvider
         }
 
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
-        $this->loadViewsFrom(__DIR__.'/../resources/views', 'tahseel');
-        $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'tahseel');
+        $this->loadViewsFrom(__DIR__.'/../resources/views', 'paykit');
+        $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'paykit');
 
         $this->registerWebhookRoute();
         $this->registerManualRoutes();
@@ -109,25 +109,25 @@ final class TahseelServiceProvider extends ServiceProvider
      */
     private function registerManualRoutes(): void
     {
-        $config = (array) $this->app->make(ConfigRepository::class)->get('tahseel.drivers.manual', []);
+        $config = (array) $this->app->make(ConfigRepository::class)->get('paykit.drivers.manual', []);
 
         if (! (bool) ($config['enabled'] ?? true)) {
             return;
         }
 
-        $proofPath = trim((string) ($config['proof_path'] ?? 'tahseel/manual'), '/');
+        $proofPath = trim((string) ($config['proof_path'] ?? 'paykit/manual'), '/');
         $proofMiddleware = $config['proof_middleware'] ?? ['web'];
 
         Route::post($proofPath.'/{reference}/proof', ManualProofController::class)
             ->where('reference', '[A-Za-z0-9\-]+')
             ->middleware(is_array($proofMiddleware) ? $proofMiddleware : [])
-            ->name('tahseel.manual.proof');
+            ->name('paykit.manual.proof');
 
         if ((bool) ($config['status']['enabled'] ?? false)) {
             Route::get($proofPath.'/{reference}/status', ManualStatusController::class)
                 ->where('reference', '[A-Za-z0-9\-]+')
                 ->middleware(is_array($proofMiddleware) ? $proofMiddleware : [])
-                ->name('tahseel.manual.status');
+                ->name('paykit.manual.status');
         }
 
         $panel = is_array($config['panel'] ?? null) ? $config['panel'] : [];
@@ -137,12 +137,12 @@ final class TahseelServiceProvider extends ServiceProvider
             return;
         }
 
-        $panelPath = trim((string) ($panel['path'] ?? 'tahseel/manual/panel'), '/');
+        $panelPath = trim((string) ($panel['path'] ?? 'paykit/manual/panel'), '/');
         $middleware = is_array($panel['middleware'] ?? null) ? $panel['middleware'] : ['web'];
         $middleware[] = AuthorizeManualPanel::class;
 
         Route::prefix($panelPath)
-            ->name('tahseel.manual.panel.')
+            ->name('paykit.manual.panel.')
             ->middleware($middleware)
             ->group(function () use ($panel, $config): void {
                 Route::get('/', [ManualPanelController::class, 'index'])->name('index');
@@ -168,15 +168,15 @@ final class TahseelServiceProvider extends ServiceProvider
 
     private function registerWebhookRoute(): void
     {
-        if (! (bool) $this->app->make(ConfigRepository::class)->get('tahseel.webhooks.enabled', true)) {
+        if (! (bool) $this->app->make(ConfigRepository::class)->get('paykit.webhooks.enabled', true)) {
             return;
         }
 
-        $path = (string) $this->app->make(ConfigRepository::class)->get('tahseel.webhooks.path', 'tahseel/webhooks/{gateway}');
-        $middleware = $this->app->make(ConfigRepository::class)->get('tahseel.webhooks.middleware', []);
+        $path = (string) $this->app->make(ConfigRepository::class)->get('paykit.webhooks.path', 'paykit/webhooks/{gateway}');
+        $middleware = $this->app->make(ConfigRepository::class)->get('paykit.webhooks.middleware', []);
 
         Route::post($path, WebhookController::class)
             ->middleware(is_array($middleware) ? $middleware : [])
-            ->name('tahseel.webhook');
+            ->name('paykit.webhook');
     }
 }

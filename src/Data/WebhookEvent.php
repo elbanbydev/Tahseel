@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Data;
+namespace Paykit\Data;
 
-use Tahseel\Enums\PaymentStatus;
+use Paykit\Enums\PaymentStatus;
 
 /**
  * A verified gateway callback, normalised.

@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\CheckoutCom\CheckoutComGateway;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\CheckoutCom\CheckoutComGateway;
 
 // Both values are HMAC-SHA-256 of the fixture's exact bytes, computed with an
 // independent implementation, not the class under test.
@@ -47,8 +47,8 @@ function ckoPayload(string $fixture, string $signature): array
 }
 
 it('resolves the checkoutcom driver by name', function () {
-    expect(Tahseel::gateway('checkoutcom'))->toBeInstanceOf(CheckoutComGateway::class)
-        ->and(Tahseel::gateway('checkoutcom')->name())->toBe('checkoutcom');
+    expect(Paykit::gateway('checkoutcom'))->toBeInstanceOf(CheckoutComGateway::class)
+        ->and(Paykit::gateway('checkoutcom')->name())->toBe('checkoutcom');
 });
 
 it('creates a hosted payment page and returns its url', function () {
@@ -56,7 +56,7 @@ it('creates a hosted payment page and returns its url', function () {
         'api.sandbox.checkout.com/*' => Http::response($this->fixture('checkoutcom/hosted-payment-created.json'), 201),
     ]);
 
-    $session = Tahseel::gateway('checkoutcom')->createPayment(ckoRequest());
+    $session = Paykit::gateway('checkoutcom')->createPayment(ckoRequest());
 
     expect($session->gateway)->toBe('checkoutcom')
         ->and($session->reference)->toBe('ORDER-1042')
@@ -83,7 +83,7 @@ it('sends minor units, so a fractional amount stays exact', function () {
         'api.sandbox.checkout.com/*' => Http::response($this->fixture('checkoutcom/hosted-payment-created.json'), 201),
     ]);
 
-    Tahseel::gateway('checkoutcom')->createPayment(new PaymentRequest(
+    Paykit::gateway('checkoutcom')->createPayment(new PaymentRequest(
         reference: 'ORDER-1043',
         amount: Money::minor(1999, 'SAR'),
         customer: new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '+966512345678'),
@@ -98,7 +98,7 @@ it('turns a rejection into a GatewayException', function () {
     ]);
 
     try {
-        Tahseel::gateway('checkoutcom')->createPayment(ckoRequest());
+        Paykit::gateway('checkoutcom')->createPayment(ckoRequest());
         $this->fail('Expected a GatewayException.');
     } catch (GatewayException $exception) {
         expect($exception->statusCode)->toBe(422)
@@ -107,21 +107,21 @@ it('turns a rejection into a GatewayException', function () {
 });
 
 it('demands a success url', function () {
-    config()->set('tahseel.drivers.checkoutcom.success_url', null);
+    config()->set('paykit.drivers.checkoutcom.success_url', null);
 
-    expect(fn () => Tahseel::gateway('checkoutcom')->createPayment(ckoRequest()))
+    expect(fn () => Paykit::gateway('checkoutcom')->createPayment(ckoRequest()))
         ->toThrow(InvalidPaymentRequestException::class);
 });
 
 it('refuses to run without a secret key', function () {
-    config()->set('tahseel.drivers.checkoutcom.secret_key', null);
+    config()->set('paykit.drivers.checkoutcom.secret_key', null);
 
-    expect(fn () => Tahseel::gateway('checkoutcom')->createPayment(ckoRequest()))
+    expect(fn () => Paykit::gateway('checkoutcom')->createPayment(ckoRequest()))
         ->toThrow(ConfigurationException::class);
 });
 
 it('verifies the raw body and normalises an approved payment', function () {
-    $event = Tahseel::gateway('checkoutcom')->verifyAndParseWebhook(
+    $event = Paykit::gateway('checkoutcom')->verifyAndParseWebhook(
         ckoPayload('webhook-approved.json', CKO_APPROVED_SIGNATURE),
         [],
         ['Cko-Signature' => [CKO_APPROVED_SIGNATURE]],
@@ -141,12 +141,12 @@ it('rejects a webhook signed over different bytes', function () {
     // Re-encode the JSON: same data, different bytes, so the HMAC must fail.
     $payload['_raw'] = json_encode(json_decode($payload['_raw'], true), JSON_PRETTY_PRINT);
 
-    expect(fn () => Tahseel::gateway('checkoutcom')->verifyAndParseWebhook($payload, [], ['cko-signature' => CKO_APPROVED_SIGNATURE]))
+    expect(fn () => Paykit::gateway('checkoutcom')->verifyAndParseWebhook($payload, [], ['cko-signature' => CKO_APPROVED_SIGNATURE]))
         ->toThrow(InvalidSignatureException::class);
 });
 
 it('rejects a webhook with a bad, missing or absent-raw signature setup', function () {
-    $gateway = Tahseel::gateway('checkoutcom');
+    $gateway = Paykit::gateway('checkoutcom');
 
     expect(fn () => $gateway->verifyAndParseWebhook(ckoPayload('webhook-approved.json', CKO_APPROVED_SIGNATURE), [], ['cko-signature' => str_repeat('0', 64)]))
         ->toThrow(InvalidSignatureException::class);
@@ -161,7 +161,7 @@ it('rejects a webhook with a bad, missing or absent-raw signature setup', functi
 });
 
 it('maps a refunded event', function () {
-    $event = Tahseel::gateway('checkoutcom')->verifyAndParseWebhook(
+    $event = Paykit::gateway('checkoutcom')->verifyAndParseWebhook(
         ckoPayload('webhook-refunded.json', CKO_REFUNDED_SIGNATURE),
         [],
         ['cko-signature' => CKO_REFUNDED_SIGNATURE],
@@ -179,7 +179,7 @@ it('refuses an event type it does not handle', function () {
     $payload = json_decode($raw, true);
     $payload['_raw'] = $raw;
 
-    expect(fn () => Tahseel::gateway('checkoutcom')->verifyAndParseWebhook($payload, [], ['cko-signature' => $signature]))
+    expect(fn () => Paykit::gateway('checkoutcom')->verifyAndParseWebhook($payload, [], ['cko-signature' => $signature]))
         ->toThrow(InvalidWebhookException::class);
 });
 
@@ -188,7 +188,7 @@ it('refunds a payment and reports it pending until the webhook', function () {
         'api.sandbox.checkout.com/*' => Http::response($this->fixture('checkoutcom/refund-accepted.json'), 202),
     ]);
 
-    $result = Tahseel::gateway('checkoutcom')->refund(new RefundRequest(
+    $result = Paykit::gateway('checkoutcom')->refund(new RefundRequest(
         transactionId: 'pay_mbabizu24mvu3mela5njyhpit4',
         orderId: 'ORDER-1042',
         amount: Money::of('250.00', 'SAR'),
@@ -211,19 +211,19 @@ it('omits the amount for a full refund', function () {
         'api.sandbox.checkout.com/*' => Http::response($this->fixture('checkoutcom/refund-accepted.json'), 202),
     ]);
 
-    Tahseel::gateway('checkoutcom')->refund(new RefundRequest(transactionId: 'pay_mbabizu24mvu3mela5njyhpit4'));
+    Paykit::gateway('checkoutcom')->refund(new RefundRequest(transactionId: 'pay_mbabizu24mvu3mela5njyhpit4'));
 
     Http::assertSent(fn (Request $request): bool => ! isset($request['amount']));
 });
 
 it('needs the payment id for a refund', function () {
-    expect(fn () => Tahseel::gateway('checkoutcom')->refund(new RefundRequest(orderId: 'ORDER-1042', amount: Money::of('250.00', 'SAR'))))
+    expect(fn () => Paykit::gateway('checkoutcom')->refund(new RefundRequest(orderId: 'ORDER-1042', amount: Money::of('250.00', 'SAR'))))
         ->toThrow(InvalidPaymentRequestException::class);
 });
 
 it('demands a webhook secret before parsing webhooks', function () {
-    config()->set('tahseel.drivers.checkoutcom.webhook_secret', null);
+    config()->set('paykit.drivers.checkoutcom.webhook_secret', null);
 
-    expect(fn () => Tahseel::gateway('checkoutcom')->verifyAndParseWebhook([], [], []))
+    expect(fn () => Paykit::gateway('checkoutcom')->verifyAndParseWebhook([], [], []))
         ->toThrow(ConfigurationException::class);
 });

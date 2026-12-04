@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\Geidea;
+namespace Paykit\Gateways\Geidea;
 
-use Tahseel\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidSignatureException;
 
 /**
  * Geidea signs with HMAC-SHA256, base64 encoded, over bare concatenated values.

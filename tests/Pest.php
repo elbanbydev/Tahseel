@@ -2,6 +2,6 @@
 
 declare(strict_types=1);
 
-use Tahseel\Tests\TestCase;
+use Paykit\Tests\TestCase;
 
 uses(TestCase::class)->in('Unit', 'Feature');

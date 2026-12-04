@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
-use Tahseel\Events\PaymentFailed;
-use Tahseel\Events\PaymentRefunded;
-use Tahseel\Events\PaymentSucceeded;
-use Tahseel\Events\WebhookReceived;
-use Tahseel\Gateways\Paymob\PaymobSignature;
+use Paykit\Events\PaymentFailed;
+use Paykit\Events\PaymentRefunded;
+use Paykit\Events\PaymentSucceeded;
+use Paykit\Events\WebhookReceived;
+use Paykit\Gateways\Paymob\PaymobSignature;
 
 function signedUrl(array $payload, string $secret = 'test-hmac-secret'): string
 {
     $hmac = PaymobSignature::compute($payload['obj'], $secret);
 
-    return '/tahseel/webhooks/paymob?hmac='.$hmac;
+    return '/paykit/webhooks/paymob?hmac='.$hmac;
 }
 
 it('accepts a signed callback and dispatches the payment event', function () {
@@ -39,7 +39,7 @@ it('refuses an unsigned callback and dispatches nothing', function () {
 
     $payload = $this->fixture('paymob/transaction-processed.json');
 
-    $this->postJson('/tahseel/webhooks/paymob?hmac='.str_repeat('a', 128), $payload)
+    $this->postJson('/paykit/webhooks/paymob?hmac='.str_repeat('a', 128), $payload)
         ->assertStatus(401)
         ->assertJson(['status' => 'rejected']);
 
@@ -50,7 +50,7 @@ it('refuses an unsigned callback and dispatches nothing', function () {
 it('refuses a callback with no signature', function () {
     $payload = $this->fixture('paymob/transaction-processed.json');
 
-    $this->postJson('/tahseel/webhooks/paymob', $payload)->assertStatus(401);
+    $this->postJson('/paykit/webhooks/paymob', $payload)->assertStatus(401);
 });
 
 it('ignores a replayed callback', function () {
@@ -102,6 +102,6 @@ it('rejects a webhook type it does not understand', function () {
 });
 
 it('registers a named webhook route at the configured path', function () {
-    expect(Route::has('tahseel.webhook'))->toBeTrue()
-        ->and(Route::getRoutes()->getByName('tahseel.webhook')->uri())->toBe('tahseel/webhooks/{gateway}');
+    expect(Route::has('paykit.webhook'))->toBeTrue()
+        ->and(Route::getRoutes()->getByName('paykit.webhook')->uri())->toBe('paykit/webhooks/{gateway}');
 });

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Data;
+namespace Paykit\Data;
 
 use JsonSerializable;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
 
 /**
  * An amount held in the currency's smallest unit (piastres for EGP), the way

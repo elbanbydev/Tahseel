@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Tap\TapGateway;
-use Tahseel\Gateways\Tap\TapSignature;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Tap\TapGateway;
+use Paykit\Gateways\Tap\TapSignature;
 
 // Both values come from an independent HMAC-SHA-256 implementation, not from
 // the class under test, so a wrong recipe fails loudly here.
@@ -34,8 +34,8 @@ function tapRequest(): PaymentRequest
 }
 
 it('resolves the tap driver by name', function () {
-    expect(Tahseel::gateway('tap'))->toBeInstanceOf(TapGateway::class)
-        ->and(Tahseel::gateway('tap')->name())->toBe('tap');
+    expect(Paykit::gateway('tap'))->toBeInstanceOf(TapGateway::class)
+        ->and(Paykit::gateway('tap')->name())->toBe('tap');
 });
 
 it('creates a hosted charge and returns its url', function () {
@@ -43,7 +43,7 @@ it('creates a hosted charge and returns its url', function () {
         'api.tap.payments/*' => Http::response($this->fixture('tap/charge-created.json'), 200),
     ]);
 
-    $session = Tahseel::gateway('tap')->createPayment(tapRequest());
+    $session = Paykit::gateway('tap')->createPayment(tapRequest());
 
     expect($session->gateway)->toBe('tap')
         ->and($session->reference)->toBe('ORDER-1042')
@@ -64,7 +64,7 @@ it('creates a hosted charge and returns its url', function () {
             && $request['reference']['transaction'] === 'ORDER-1042'
             && $request['reference']['order'] === 'ORDER-1042'
             && $request['redirect']['url'] === 'https://example.test/checkout/done'
-            && $request['post']['url'] === 'https://example.test/tahseel/webhooks/tap'
+            && $request['post']['url'] === 'https://example.test/paykit/webhooks/tap'
             && $request['description'] === 'Pro plan';
     });
 });
@@ -75,7 +75,7 @@ it('turns a Tap rejection into a GatewayException', function () {
     ]);
 
     try {
-        Tahseel::gateway('tap')->createPayment(tapRequest());
+        Paykit::gateway('tap')->createPayment(tapRequest());
         $this->fail('Expected a GatewayException.');
     } catch (GatewayException $exception) {
         expect($exception->statusCode)->toBe(400)
@@ -84,21 +84,21 @@ it('turns a Tap rejection into a GatewayException', function () {
 });
 
 it('demands a redirect url', function () {
-    config()->set('tahseel.drivers.tap.redirect_url', null);
+    config()->set('paykit.drivers.tap.redirect_url', null);
 
-    expect(fn () => Tahseel::gateway('tap')->createPayment(tapRequest()))
+    expect(fn () => Paykit::gateway('tap')->createPayment(tapRequest()))
         ->toThrow(InvalidPaymentRequestException::class);
 });
 
 it('refuses to run without a secret key', function () {
-    config()->set('tahseel.drivers.tap.secret_key', null);
+    config()->set('paykit.drivers.tap.secret_key', null);
 
-    expect(fn () => Tahseel::gateway('tap')->createPayment(tapRequest()))
+    expect(fn () => Paykit::gateway('tap')->createPayment(tapRequest()))
         ->toThrow(ConfigurationException::class);
 });
 
 it('verifies and normalises a signed charge webhook', function () {
-    $event = Tahseel::gateway('tap')->verifyAndParseWebhook(
+    $event = Paykit::gateway('tap')->verifyAndParseWebhook(
         $this->fixture('tap/webhook-charge.json'),
         [],
         ['hashstring' => TAP_CHARGE_SIGNATURE],
@@ -116,7 +116,7 @@ it('verifies and normalises a signed charge webhook', function () {
 });
 
 it('accepts the hashstring header whatever its case or shape', function () {
-    $event = Tahseel::gateway('tap')->verifyAndParseWebhook(
+    $event = Paykit::gateway('tap')->verifyAndParseWebhook(
         $this->fixture('tap/webhook-charge.json'),
         [],
         ['Hashstring' => [strtoupper(TAP_CHARGE_SIGNATURE)]],
@@ -126,7 +126,7 @@ it('accepts the hashstring header whatever its case or shape', function () {
 });
 
 it('rejects a webhook with a bad or missing hashstring', function () {
-    $gateway = Tahseel::gateway('tap');
+    $gateway = Paykit::gateway('tap');
 
     expect(fn () => $gateway->verifyAndParseWebhook($this->fixture('tap/webhook-charge.json'), [], ['hashstring' => str_repeat('0', 64)]))
         ->toThrow(InvalidSignatureException::class);
@@ -139,7 +139,7 @@ it('rejects a webhook whose signed status was tampered with', function () {
     $payload = $this->fixture('tap/webhook-charge.json');
     $payload['status'] = 'FAILED';
 
-    expect(fn () => Tahseel::gateway('tap')->verifyAndParseWebhook($payload, [], ['hashstring' => TAP_CHARGE_SIGNATURE]))
+    expect(fn () => Paykit::gateway('tap')->verifyAndParseWebhook($payload, [], ['hashstring' => TAP_CHARGE_SIGNATURE]))
         ->toThrow(InvalidSignatureException::class);
 });
 
@@ -149,7 +149,7 @@ it('refuses a charge status it does not know instead of guessing', function () {
 
     $signed = hash_hmac('sha256', TapSignature::signedString($payload), 'sk_test_tap_secret');
 
-    expect(fn () => Tahseel::gateway('tap')->verifyAndParseWebhook($payload, [], ['hashstring' => $signed]))
+    expect(fn () => Paykit::gateway('tap')->verifyAndParseWebhook($payload, [], ['hashstring' => $signed]))
         ->toThrow(InvalidWebhookException::class);
 });
 
@@ -166,7 +166,7 @@ it('formats the signed amount with three decimals for KWD', function () {
     // The empty gateway and payment references keep their labels, per the docs.
     $signature = 'c23d9dfdf567e75d4cc3c5c09cbf9cc5a0f41f01703f60287cd17eac03ee8e7c';
 
-    $event = Tahseel::gateway('tap')->verifyAndParseWebhook($payload, [], ['hashstring' => $signature]);
+    $event = Paykit::gateway('tap')->verifyAndParseWebhook($payload, [], ['hashstring' => $signature]);
 
     expect($event->isSuccessful())->toBeTrue()
         ->and($event->amount->minor)->toBe(25050)
@@ -174,7 +174,7 @@ it('formats the signed amount with three decimals for KWD', function () {
 });
 
 it('verifies and normalises a signed refund webhook', function () {
-    $event = Tahseel::gateway('tap')->verifyAndParseWebhook(
+    $event = Paykit::gateway('tap')->verifyAndParseWebhook(
         $this->fixture('tap/webhook-refund.json'),
         [],
         ['hashstring' => TAP_REFUND_SIGNATURE],
@@ -191,7 +191,7 @@ it('verifies and normalises a signed refund webhook', function () {
 it('refuses an object type it does not handle', function () {
     $payload = ['object' => 'invoice'];
 
-    expect(fn () => Tahseel::gateway('tap')->verifyAndParseWebhook($payload, [], ['hashstring' => 'irrelevant']))
+    expect(fn () => Paykit::gateway('tap')->verifyAndParseWebhook($payload, [], ['hashstring' => 'irrelevant']))
         ->toThrow(InvalidWebhookException::class);
 });
 
@@ -200,7 +200,7 @@ it('refunds a charge and reports the documented status', function () {
         'api.tap.payments/*' => Http::response($this->fixture('tap/refund-created.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('tap')->refund(new RefundRequest(
+    $result = Paykit::gateway('tap')->refund(new RefundRequest(
         transactionId: 'chg_TS05A4120230736x9K22710693',
         amount: Money::of('250.00', 'SAR'),
         reason: 'customer changed their mind',
@@ -217,12 +217,12 @@ it('refunds a charge and reports the documented status', function () {
             && $request['currency'] === 'SAR'
             // A free-text reason maps onto Tap's documented enum.
             && $request['reason'] === 'requested_by_customer'
-            && $request['post']['url'] === 'https://example.test/tahseel/webhooks/tap';
+            && $request['post']['url'] === 'https://example.test/paykit/webhooks/tap';
     });
 });
 
 it('needs a charge id and an amount for a refund', function () {
-    $gateway = Tahseel::gateway('tap');
+    $gateway = Paykit::gateway('tap');
 
     expect(fn () => $gateway->refund(new RefundRequest(orderId: 'ORDER-1042', amount: Money::of('250.00', 'SAR'))))
         ->toThrow(InvalidPaymentRequestException::class);
@@ -232,8 +232,8 @@ it('needs a charge id and an amount for a refund', function () {
 });
 
 it('demands a secret key before parsing webhooks', function () {
-    config()->set('tahseel.drivers.tap.secret_key', null);
+    config()->set('paykit.drivers.tap.secret_key', null);
 
-    expect(fn () => Tahseel::gateway('tap')->verifyAndParseWebhook($this->fixture('tap/webhook-charge.json'), [], []))
+    expect(fn () => Paykit::gateway('tap')->verifyAndParseWebhook($this->fixture('tap/webhook-charge.json'), [], []))
         ->toThrow(ConfigurationException::class);
 });

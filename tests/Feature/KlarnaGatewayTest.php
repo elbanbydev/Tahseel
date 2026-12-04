@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Klarna\KlarnaGateway;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Klarna\KlarnaGateway;
 
 const KLARNA_CALLBACK_TOKEN = 'one-time-callback-token';
 
@@ -58,8 +58,8 @@ function klarnaCallback(string $status = 'COMPLETED'): array
 }
 
 it('resolves the klarna driver by name', function () {
-    expect(Tahseel::gateway('klarna'))->toBeInstanceOf(KlarnaGateway::class)
-        ->and(Tahseel::gateway('klarna')->name())->toBe('klarna');
+    expect(Paykit::gateway('klarna'))->toBeInstanceOf(KlarnaGateway::class)
+        ->and(Paykit::gateway('klarna')->name())->toBe('klarna');
 });
 
 it('creates a payment session and a hosted page in one call', function () {
@@ -68,7 +68,7 @@ it('creates a payment session and a hosted page in one call', function () {
         'api.playground.klarna.com/hpp/v1/sessions' => Http::response($this->fixture('klarna/hpp-session.json'), 201),
     ]);
 
-    $session = Tahseel::gateway('klarna')->createPayment(klarnaRequest());
+    $session = Paykit::gateway('klarna')->createPayment(klarnaRequest());
 
     expect($session->gateway)->toBe('klarna')
         ->and($session->reference)->toBe('ORDER-6112')
@@ -95,9 +95,9 @@ it('creates a payment session and a hosted page in one call', function () {
 });
 
 it('demands the callback token it needs to authenticate callbacks', function () {
-    config()->set('tahseel.drivers.klarna.callback_token', null);
+    config()->set('paykit.drivers.klarna.callback_token', null);
 
-    Tahseel::gateway('klarna')->createPayment(klarnaRequest());
+    Paykit::gateway('klarna')->createPayment(klarnaRequest());
 })->throws(ConfigurationException::class);
 
 it('verifies a status callback through the documented one-time token and the api', function () {
@@ -105,7 +105,7 @@ it('verifies a status callback through the documented one-time token and the api
         'api.playground.klarna.com/hpp/v1/sessions/*' => Http::response($this->fixture('klarna/hpp-completed.json'), 200),
     ]);
 
-    $event = Tahseel::gateway('klarna')->verifyAndParseWebhook(klarnaCallback(), klarnaQuery());
+    $event = Paykit::gateway('klarna')->verifyAndParseWebhook(klarnaCallback(), klarnaQuery());
 
     expect($event->gateway)->toBe('klarna')
         ->and($event->status)->toBe(PaymentStatus::Succeeded)
@@ -120,7 +120,7 @@ it('verifies a status callback through the documented one-time token and the api
 it('rejects a callback with the wrong one-time token and never calls the api', function () {
     Http::fake();
 
-    expect(fn () => Tahseel::gateway('klarna')->verifyAndParseWebhook(klarnaCallback(), klarnaQuery('guessed-token')))
+    expect(fn () => Paykit::gateway('klarna')->verifyAndParseWebhook(klarnaCallback(), klarnaQuery('guessed-token')))
         ->toThrow(InvalidSignatureException::class);
 
     Http::assertNothingSent();
@@ -129,7 +129,7 @@ it('rejects a callback with the wrong one-time token and never calls the api', f
 it('rejects a callback with no token at all', function () {
     Http::fake();
 
-    expect(fn () => Tahseel::gateway('klarna')->verifyAndParseWebhook(klarnaCallback()))
+    expect(fn () => Paykit::gateway('klarna')->verifyAndParseWebhook(klarnaCallback()))
         ->toThrow(InvalidSignatureException::class);
 
     Http::assertNothingSent();
@@ -140,7 +140,7 @@ it('believes the api when the callback claims a status the session does not have
         'api.playground.klarna.com/hpp/v1/sessions/*' => Http::response($this->fixture('klarna/hpp-in-progress.json'), 200),
     ]);
 
-    $event = Tahseel::gateway('klarna')->verifyAndParseWebhook(klarnaCallback('COMPLETED'), klarnaQuery());
+    $event = Paykit::gateway('klarna')->verifyAndParseWebhook(klarnaCallback('COMPLETED'), klarnaQuery());
 
     expect($event->status)->toBe(PaymentStatus::Pending)
         ->and($event->pending)->toBeTrue()
@@ -152,7 +152,7 @@ it('maps a failed session to failed', function () {
         'api.playground.klarna.com/hpp/v1/sessions/*' => Http::response($this->fixture('klarna/hpp-failed.json'), 200),
     ]);
 
-    $event = Tahseel::gateway('klarna')->verifyAndParseWebhook(klarnaCallback('FAILED'), klarnaQuery());
+    $event = Paykit::gateway('klarna')->verifyAndParseWebhook(klarnaCallback('FAILED'), klarnaQuery());
 
     expect($event->status)->toBe(PaymentStatus::Failed);
 });
@@ -165,13 +165,13 @@ it('refuses a session status outside the documented set', function () {
         'api.playground.klarna.com/hpp/v1/sessions/*' => Http::response($fixture, 200),
     ]);
 
-    Tahseel::gateway('klarna')->verifyAndParseWebhook(klarnaCallback(), klarnaQuery());
+    Paykit::gateway('klarna')->verifyAndParseWebhook(klarnaCallback(), klarnaQuery());
 })->throws(InvalidWebhookException::class);
 
 it('refuses a callback without a session id', function () {
     Http::fake();
 
-    Tahseel::gateway('klarna')->verifyAndParseWebhook(['event_id' => 'evt_1', 'session' => ['status' => 'COMPLETED']], klarnaQuery());
+    Paykit::gateway('klarna')->verifyAndParseWebhook(['event_id' => 'evt_1', 'session' => ['status' => 'COMPLETED']], klarnaQuery());
 })->throws(GatewayException::class);
 
 it('places the order that actually charges the customer', function () {
@@ -179,7 +179,7 @@ it('places the order that actually charges the customer', function () {
         'api.playground.klarna.com/payments/v1/authorizations/*/order' => Http::response($this->fixture('klarna/order-placed.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('klarna')->placeOrder('b4bd3423-24e3-4c0f-9c3e-4d2f8a1b6c7d', klarnaRequest());
+    $result = Paykit::gateway('klarna')->placeOrder('b4bd3423-24e3-4c0f-9c3e-4d2f8a1b6c7d', klarnaRequest());
 
     expect($result->operation)->toBe('place_order')
         ->and($result->status)->toBe(PaymentStatus::Succeeded)
@@ -201,13 +201,13 @@ it('reports a rejected fraud assessment as failed', function () {
         'api.playground.klarna.com/payments/v1/authorizations/*/order' => Http::response($fixture, 200),
     ]);
 
-    $result = Tahseel::gateway('klarna')->placeOrder('token-123', klarnaRequest());
+    $result = Paykit::gateway('klarna')->placeOrder('token-123', klarnaRequest());
 
     expect($result->status)->toBe(PaymentStatus::Failed);
 });
 
 it('demands an authorization token to place an order', function () {
-    Tahseel::gateway('klarna')->placeOrder('  ', klarnaRequest());
+    Paykit::gateway('klarna')->placeOrder('  ', klarnaRequest());
 })->throws(InvalidPaymentRequestException::class);
 
 it('refunds a captured order in minor units with the documented idempotency key', function () {
@@ -215,7 +215,7 @@ it('refunds a captured order in minor units with the documented idempotency key'
         'api.playground.klarna.com/ordermanagement/v1/orders/*/refunds' => Http::response($this->fixture('klarna/refund-created.json'), 201),
     ]);
 
-    $result = Tahseel::gateway('klarna')->refund(new RefundRequest(
+    $result = Paykit::gateway('klarna')->refund(new RefundRequest(
         orderId: '3eaeb557-5e30-47f8-b840-b8d987f5945d',
         amount: Money::of('95', 'SEK'),
         reason: 'Returned the shoes',
@@ -232,9 +232,9 @@ it('refunds a captured order in minor units with the documented idempotency key'
 });
 
 it('demands an explicit amount for a refund', function () {
-    Tahseel::gateway('klarna')->refund(new RefundRequest(orderId: '3eaeb557-5e30-47f8-b840-b8d987f5945d'));
+    Paykit::gateway('klarna')->refund(new RefundRequest(orderId: '3eaeb557-5e30-47f8-b840-b8d987f5945d'));
 })->throws(InvalidPaymentRequestException::class);
 
 it('demands the klarna order id for a refund', function () {
-    Tahseel::gateway('klarna')->refund(new RefundRequest(transactionId: ' ', amount: Money::of('1', 'SEK')));
+    Paykit::gateway('klarna')->refund(new RefundRequest(transactionId: ' ', amount: Money::of('1', 'SEK')));
 })->throws(InvalidPaymentRequestException::class);

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\HyperPay;
+namespace Paykit\Gateways\HyperPay;
 
-use Tahseel\Enums\PaymentStatus;
+use Paykit\Enums\PaymentStatus;
 
 /**
  * Maps HyperPay's documented result-code families to a normalised status.

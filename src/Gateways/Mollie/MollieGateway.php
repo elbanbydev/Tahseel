@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\Mollie;
+namespace Paykit\Gateways\Mollie;
 
-use Tahseel\Contracts\Gateway;
-use Tahseel\Contracts\IdempotencyStore;
-use Tahseel\Contracts\SupportsRefunds;
-use Tahseel\Data\Money;
-use Tahseel\Data\OperationResult;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\PaymentSession;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Idempotency\IdempotentCreation;
+use Paykit\Contracts\Gateway;
+use Paykit\Contracts\IdempotencyStore;
+use Paykit\Contracts\SupportsRefunds;
+use Paykit\Data\Money;
+use Paykit\Data\OperationResult;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\PaymentSession;
+use Paykit\Data\RefundRequest;
+use Paykit\Data\WebhookEvent;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Idempotency\IdempotentCreation;
 
 /**
  * Mollie driver: create a payment, redirect the customer to its hosted
@@ -42,7 +42,7 @@ final class MollieGateway implements Gateway, SupportsRefunds
     public const NAME = 'mollie';
 
     /**
-     * The documented payment-status vocabulary mapped onto Tahseel's.
+     * The documented payment-status vocabulary mapped onto Paykit's.
      * open/pending/authorized are money not settled yet; canceled/expired
      * are the customer or the clock giving up, so they are failures.
      */
@@ -334,7 +334,7 @@ final class MollieGateway implements Gateway, SupportsRefunds
 
         foreach ($required as $key) {
             if ($this->string($key) === null) {
-                $missing[] = 'tahseel.drivers.mollie.'.$key;
+                $missing[] = 'paykit.drivers.mollie.'.$key;
             }
         }
 

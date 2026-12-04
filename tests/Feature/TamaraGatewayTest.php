@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Tamara\TamaraGateway;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Tamara\TamaraGateway;
 
 function tamaraRequest(): PaymentRequest
 {
@@ -53,8 +53,8 @@ function tamaraHeaders(string $token): array
 }
 
 it('resolves the tamara driver by name', function () {
-    expect(Tahseel::gateway('tamara'))->toBeInstanceOf(TamaraGateway::class)
-        ->and(Tahseel::gateway('tamara')->name())->toBe('tamara');
+    expect(Paykit::gateway('tamara'))->toBeInstanceOf(TamaraGateway::class)
+        ->and(Paykit::gateway('tamara')->name())->toBe('tamara');
 });
 
 it('creates a checkout session and returns its url', function () {
@@ -62,7 +62,7 @@ it('creates a checkout session and returns its url', function () {
         'api-sandbox.tamara.co/checkout' => Http::response($this->fixture('tamara/checkout-created.json'), 200),
     ]);
 
-    $session = Tahseel::gateway('tamara')->createPayment(tamaraRequest());
+    $session = Paykit::gateway('tamara')->createPayment(tamaraRequest());
 
     expect($session->gateway)->toBe('tamara')
         ->and($session->intentionId)->toBe('4fdb781f-5e13-4ae2-9dc6-3ee49e3878a3')
@@ -82,13 +82,13 @@ it('creates a checkout session and returns its url', function () {
 });
 
 it('demands the country code', function () {
-    config()->set('tahseel.drivers.tamara.country_code', null);
+    config()->set('paykit.drivers.tamara.country_code', null);
 
-    Tahseel::gateway('tamara')->createPayment(tamaraRequest());
+    Paykit::gateway('tamara')->createPayment(tamaraRequest());
 })->throws(ConfigurationException::class);
 
 it('treats an approved order as pending, because approved is not paid', function () {
-    $event = Tahseel::gateway('tamara')->verifyAndParseWebhook(
+    $event = Paykit::gateway('tamara')->verifyAndParseWebhook(
         $this->fixture('tamara/webhook-approved.json'),
         [],
         tamaraHeaders(tamaraToken()),
@@ -102,7 +102,7 @@ it('treats an approved order as pending, because approved is not paid', function
 });
 
 it('treats an authorised order as paid', function () {
-    $event = Tahseel::gateway('tamara')->verifyAndParseWebhook(
+    $event = Paykit::gateway('tamara')->verifyAndParseWebhook(
         $this->fixture('tamara/webhook-authorised.json'),
         [],
         tamaraHeaders(tamaraToken()),
@@ -113,7 +113,7 @@ it('treats an authorised order as paid', function () {
 });
 
 it('reads a refund notification and its amount', function () {
-    $event = Tahseel::gateway('tamara')->verifyAndParseWebhook(
+    $event = Paykit::gateway('tamara')->verifyAndParseWebhook(
         $this->fixture('tamara/webhook-refunded.json'),
         [],
         tamaraHeaders(tamaraToken()),
@@ -126,7 +126,7 @@ it('reads a refund notification and its amount', function () {
 });
 
 it('accepts the token from the query parameter too', function () {
-    $event = Tahseel::gateway('tamara')->verifyAndParseWebhook(
+    $event = Paykit::gateway('tamara')->verifyAndParseWebhook(
         $this->fixture('tamara/webhook-approved.json'),
         ['tamaraToken' => tamaraToken()],
     );
@@ -135,7 +135,7 @@ it('accepts the token from the query parameter too', function () {
 });
 
 it('rejects a token signed with the wrong secret', function () {
-    Tahseel::gateway('tamara')->verifyAndParseWebhook(
+    Paykit::gateway('tamara')->verifyAndParseWebhook(
         $this->fixture('tamara/webhook-approved.json'),
         [],
         tamaraHeaders(tamaraToken([], 'some-other-secret')),
@@ -143,7 +143,7 @@ it('rejects a token signed with the wrong secret', function () {
 })->throws(InvalidSignatureException::class);
 
 it('rejects a notification with no token at all', function () {
-    Tahseel::gateway('tamara')->verifyAndParseWebhook($this->fixture('tamara/webhook-approved.json'));
+    Paykit::gateway('tamara')->verifyAndParseWebhook($this->fixture('tamara/webhook-approved.json'));
 })->throws(InvalidSignatureException::class);
 
 it('refuses an algorithm other than the one Tamara documents', function () {
@@ -151,11 +151,11 @@ it('refuses an algorithm other than the one Tamara documents', function () {
     $payload = tamaraBase64((string) json_encode(['iss' => 'Tamara', 'exp' => time() + 300]));
     $token = $header.'.'.$payload.'.'.tamaraBase64('signature');
 
-    Tahseel::gateway('tamara')->verifyAndParseWebhook($this->fixture('tamara/webhook-approved.json'), [], tamaraHeaders($token));
+    Paykit::gateway('tamara')->verifyAndParseWebhook($this->fixture('tamara/webhook-approved.json'), [], tamaraHeaders($token));
 })->throws(InvalidWebhookException::class);
 
 it('rejects an expired token', function () {
-    Tahseel::gateway('tamara')->verifyAndParseWebhook(
+    Paykit::gateway('tamara')->verifyAndParseWebhook(
         $this->fixture('tamara/webhook-approved.json'),
         [],
         tamaraHeaders(tamaraToken(['exp' => time() - 4000])),
@@ -166,7 +166,7 @@ it('refuses an event type outside the documented set', function () {
     $payload = $this->fixture('tamara/webhook-approved.json');
     $payload['event_type'] = 'order_shipped';
 
-    Tahseel::gateway('tamara')->verifyAndParseWebhook($payload, [], tamaraHeaders(tamaraToken()));
+    Paykit::gateway('tamara')->verifyAndParseWebhook($payload, [], tamaraHeaders(tamaraToken()));
 })->throws(InvalidWebhookException::class);
 
 it('authorises an approved order', function () {
@@ -174,7 +174,7 @@ it('authorises an approved order', function () {
         'api-sandbox.tamara.co/orders/*/authorise' => Http::response($this->fixture('tamara/authorise-response.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('tamara')->authorise('4fdb781f-5e13-4ae2-9dc6-3ee49e3878a3');
+    $result = Paykit::gateway('tamara')->authorise('4fdb781f-5e13-4ae2-9dc6-3ee49e3878a3');
 
     expect($result->operation)->toBe('authorise')
         ->and($result->status)->toBe(PaymentStatus::Succeeded);
@@ -188,7 +188,7 @@ it('refunds with the amount, reference and comment Tamara requires', function ()
         'api-sandbox.tamara.co/payments/simplified-refund/*' => Http::response($this->fixture('tamara/refund-response.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('tamara')->refund(new RefundRequest(
+    $result = Paykit::gateway('tamara')->refund(new RefundRequest(
         orderId: '4fdb781f-5e13-4ae2-9dc6-3ee49e3878a3',
         amount: Money::minor(30000, 'SAR'),
         reason: 'Returned the lego',
@@ -204,7 +204,7 @@ it('refunds with the amount, reference and comment Tamara requires', function ()
 });
 
 it('refuses a refund without an amount, because Tamara has no amount-less full refund', function () {
-    Tahseel::gateway('tamara')->refund(new RefundRequest(orderId: '4fdb781f-5e13-4ae2-9dc6-3ee49e3878a3'));
+    Paykit::gateway('tamara')->refund(new RefundRequest(orderId: '4fdb781f-5e13-4ae2-9dc6-3ee49e3878a3'));
 })->throws(InvalidPaymentRequestException::class);
 
 it('surfaces a tamara error instead of inventing a session', function () {
@@ -212,5 +212,5 @@ it('surfaces a tamara error instead of inventing a session', function () {
         'api-sandbox.tamara.co/checkout' => Http::response(['message' => 'Invalid Phone Number'], 400),
     ]);
 
-    Tahseel::gateway('tamara')->createPayment(tamaraRequest());
+    Paykit::gateway('tamara')->createPayment(tamaraRequest());
 })->throws(GatewayException::class);

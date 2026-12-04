@@ -1,6 +1,6 @@
 # Payment state transitions
 
-Every state a payment can pass through in Tahseel, per driver, and what the package does at the edges: late, repeated, out-of-order and contradictory news about money. The normalised states are `pending`, `succeeded`, `failed`, `refunded`, `voided` (`Tahseel\Enums\PaymentStatus`).
+Every state a payment can pass through in Paykit, per driver, and what the package does at the edges: late, repeated, out-of-order and contradictory news about money. The normalised states are `pending`, `succeeded`, `failed`, `refunded`, `voided` (`Paykit\Enums\PaymentStatus`).
 
 Two guards run before any event reaches your code (`WebhookGuard`):
 
@@ -44,7 +44,7 @@ States come from four boolean flags on the transaction object: `is_refunded` →
 
 The signed `status` decides first: `Success` needs `responseCode` `000` or it is failed; `REFUNDED`/`PARTIALLY_REFUNDED` → refunded; `VOIDED` → voided; the failed and pending families map by name; anything unknown is refused.
 
-- On a refund callback Geidea keeps the signed `status` at `Success` and puts `Refunded` in `detailedStatus` (per its sample callbacks, not verified live). `detailedStatus` is NOT a signed field, so Tahseel trusts it only to turn a success into a refund or void, never the other way, and this is a documented residual risk: someone holding a captured genuine callback could replay it with a flipped unsigned field. Ordering uses the signed per-callback `timeStamp`, so such a replay is at least ordered after the real success.
+- On a refund callback Geidea keeps the signed `status` at `Success` and puts `Refunded` in `detailedStatus` (per its sample callbacks, not verified live). `detailedStatus` is NOT a signed field, so Paykit trusts it only to turn a success into a refund or void, never the other way, and this is a documented residual risk: someone holding a captured genuine callback could replay it with a flipped unsigned field. Ordering uses the signed per-callback `timeStamp`, so such a replay is at least ordered after the real success.
 
 ## Manual (Vodafone Cash, InstaPay)
 
@@ -53,7 +53,7 @@ The signed `status` decides first: `Success` needs `responseCode` `000` or it is
 - The amount and currency are read from the row at decision time; nothing in a request can change them.
 - A decision holds a row lock, so two clicks cannot both settle, and a settled payment refuses every later decision. A second identical decision is a no-op with no second event.
 - Proof submission locks the row too: an expiry or a human decision that lands while the screenshot uploads wins, and the refused upload is deleted from the disk.
-- A payment whose proof already arrived can be decided after its window; one nobody answered is closed by `tahseel:manual:expire`.
+- A payment whose proof already arrived can be decided after its window; one nobody answered is closed by `paykit:manual:expire`.
 - A resubmitted screenshot replaces the old file, which is deleted.
 - A partial or wrong transfer amount is a human decision: the package never compares the transferred amount, because it cannot see the transfer. The panel shows the expected amount next to the receipt.
 - **Reopen is the recovery path.** A rejected or expired payment can be reopened by a human (`ManualPayments::reopen`, or the panel's Reopen button): one with proof goes back to `awaiting_review`, one without starts a fresh window, the trail records it (`reopened`), and the application hears `PaymentPending` so it can un-fail the order. **Approved is final**: the money was confirmed, and reversing that is a refund, which the manual driver does not do.

@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Stripe\StripeGateway;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Stripe\StripeGateway;
 
 function stripeRequest(): PaymentRequest
 {
@@ -54,8 +54,8 @@ function stripeSignatureHeader(string $raw, string $secret = 'whsec_test_signing
 }
 
 it('resolves the stripe driver by name', function () {
-    expect(Tahseel::gateway('stripe'))->toBeInstanceOf(StripeGateway::class)
-        ->and(Tahseel::gateway('stripe')->name())->toBe('stripe');
+    expect(Paykit::gateway('stripe'))->toBeInstanceOf(StripeGateway::class)
+        ->and(Paykit::gateway('stripe')->name())->toBe('stripe');
 });
 
 it('creates a checkout session and returns its hosted url', function () {
@@ -63,7 +63,7 @@ it('creates a checkout session and returns its hosted url', function () {
         'api.stripe.com/*' => Http::response($this->fixture('stripe/checkout-session-created.json'), 200),
     ]);
 
-    $session = Tahseel::gateway('stripe')->createPayment(stripeRequest());
+    $session = Paykit::gateway('stripe')->createPayment(stripeRequest());
 
     expect($session->gateway)->toBe('stripe')
         ->and($session->reference)->toBe('ORDER-1042')
@@ -93,7 +93,7 @@ it('sends minor units, so a fractional amount stays exact', function () {
         'api.stripe.com/*' => Http::response($this->fixture('stripe/checkout-session-created.json'), 200),
     ]);
 
-    Tahseel::gateway('stripe')->createPayment(new PaymentRequest(
+    Paykit::gateway('stripe')->createPayment(new PaymentRequest(
         reference: 'ORDER-1043',
         amount: Money::minor(1999, 'USD'),
         customer: new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '+201070645696'),
@@ -112,7 +112,7 @@ it('turns a rejection into a GatewayException', function () {
     ]);
 
     try {
-        Tahseel::gateway('stripe')->createPayment(stripeRequest());
+        Paykit::gateway('stripe')->createPayment(stripeRequest());
         $this->fail('Expected a GatewayException.');
     } catch (GatewayException $exception) {
         expect($exception->statusCode)->toBe(400)
@@ -121,23 +121,23 @@ it('turns a rejection into a GatewayException', function () {
 });
 
 it('demands a success url', function () {
-    config()->set('tahseel.drivers.stripe.success_url', null);
+    config()->set('paykit.drivers.stripe.success_url', null);
 
-    expect(fn () => Tahseel::gateway('stripe')->createPayment(stripeRequest()))
+    expect(fn () => Paykit::gateway('stripe')->createPayment(stripeRequest()))
         ->toThrow(InvalidPaymentRequestException::class);
 });
 
 it('refuses to run without a secret key', function () {
-    config()->set('tahseel.drivers.stripe.secret_key', null);
+    config()->set('paykit.drivers.stripe.secret_key', null);
 
-    expect(fn () => Tahseel::gateway('stripe')->createPayment(stripeRequest()))
+    expect(fn () => Paykit::gateway('stripe')->createPayment(stripeRequest()))
         ->toThrow(ConfigurationException::class);
 });
 
 it('verifies the signed payload and normalises a completed session', function () {
     $payload = stripePayload('webhook-session-completed.json');
 
-    $event = Tahseel::gateway('stripe')->verifyAndParseWebhook(
+    $event = Paykit::gateway('stripe')->verifyAndParseWebhook(
         $payload,
         [],
         ['Stripe-Signature' => stripeSignatureHeader($payload['_raw'])],
@@ -157,12 +157,12 @@ it('rejects a webhook signed over different bytes', function () {
     // Re-encode the JSON: same data, different bytes, so the HMAC must fail.
     $payload['_raw'] = json_encode(json_decode($payload['_raw'], true), JSON_PRETTY_PRINT);
 
-    expect(fn () => Tahseel::gateway('stripe')->verifyAndParseWebhook($payload, [], ['Stripe-Signature' => stripeSignatureHeader($payload['_raw'].'tampered')]))
+    expect(fn () => Paykit::gateway('stripe')->verifyAndParseWebhook($payload, [], ['Stripe-Signature' => stripeSignatureHeader($payload['_raw'].'tampered')]))
         ->toThrow(InvalidSignatureException::class);
 });
 
 it('rejects a webhook with a wrong-secret, missing or v0-only signature', function () {
-    $gateway = Tahseel::gateway('stripe');
+    $gateway = Paykit::gateway('stripe');
     $payload = stripePayload('webhook-session-completed.json');
 
     expect(fn () => $gateway->verifyAndParseWebhook($payload, [], ['Stripe-Signature' => stripeSignatureHeader($payload['_raw'], 'whsec_wrong_secret')]))
@@ -183,23 +183,23 @@ it('rejects a correctly signed but stale webhook as a replay', function () {
     $payload = stripePayload('webhook-session-completed.json');
     $stale = stripeSignatureHeader($payload['_raw'], 'whsec_test_signing_secret', time() - 3600);
 
-    expect(fn () => Tahseel::gateway('stripe')->verifyAndParseWebhook($payload, [], ['Stripe-Signature' => $stale]))
+    expect(fn () => Paykit::gateway('stripe')->verifyAndParseWebhook($payload, [], ['Stripe-Signature' => $stale]))
         ->toThrow(InvalidSignatureException::class);
 });
 
 it('demands the webhook secret before verifying', function () {
-    config()->set('tahseel.drivers.stripe.webhook_secret', null);
+    config()->set('paykit.drivers.stripe.webhook_secret', null);
 
     $payload = stripePayload('webhook-session-completed.json');
 
-    expect(fn () => Tahseel::gateway('stripe')->verifyAndParseWebhook($payload, [], ['Stripe-Signature' => stripeSignatureHeader($payload['_raw'])]))
+    expect(fn () => Paykit::gateway('stripe')->verifyAndParseWebhook($payload, [], ['Stripe-Signature' => stripeSignatureHeader($payload['_raw'])]))
         ->toThrow(ConfigurationException::class);
 });
 
 it('maps a refunded charge', function () {
     $payload = stripePayload('webhook-charge-refunded.json');
 
-    $event = Tahseel::gateway('stripe')->verifyAndParseWebhook(
+    $event = Paykit::gateway('stripe')->verifyAndParseWebhook(
         $payload,
         [],
         ['Stripe-Signature' => stripeSignatureHeader($payload['_raw'])],
@@ -217,7 +217,7 @@ it('refuses an event type it does not handle, even correctly signed', function (
     $payload = json_decode($raw, true);
     $payload['_raw'] = $raw;
 
-    expect(fn () => Tahseel::gateway('stripe')->verifyAndParseWebhook($payload, [], ['Stripe-Signature' => stripeSignatureHeader($raw)]))
+    expect(fn () => Paykit::gateway('stripe')->verifyAndParseWebhook($payload, [], ['Stripe-Signature' => stripeSignatureHeader($raw)]))
         ->toThrow(InvalidWebhookException::class);
 });
 
@@ -226,7 +226,7 @@ it('refunds a payment intent fully when no amount is given', function () {
         'api.stripe.com/*' => Http::response($this->fixture('stripe/refund-succeeded.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('stripe')->refund(new RefundRequest(
+    $result = Paykit::gateway('stripe')->refund(new RefundRequest(
         transactionId: 'pi_3MtwBwLkdIwHu7ix28a3tqPa',
         orderId: 'ORDER-1042',
     ));
@@ -249,7 +249,7 @@ it('sends minor units for a partial refund', function () {
         'api.stripe.com/*' => Http::response($this->fixture('stripe/refund-succeeded.json'), 200),
     ]);
 
-    Tahseel::gateway('stripe')->refund(new RefundRequest(
+    Paykit::gateway('stripe')->refund(new RefundRequest(
         transactionId: 'pi_3MtwBwLkdIwHu7ix28a3tqPa',
         amount: Money::minor(1999, 'USD'),
     ));
@@ -263,6 +263,6 @@ it('sends minor units for a partial refund', function () {
 });
 
 it('needs the payment intent id for a refund', function () {
-    expect(fn () => Tahseel::gateway('stripe')->refund(new RefundRequest(orderId: 'ORDER-1042', amount: Money::of('250.00', 'USD'))))
+    expect(fn () => Paykit::gateway('stripe')->refund(new RefundRequest(orderId: 'ORDER-1042', amount: Money::of('250.00', 'USD'))))
         ->toThrow(InvalidPaymentRequestException::class);
 });

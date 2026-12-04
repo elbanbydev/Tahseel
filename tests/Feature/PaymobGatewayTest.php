@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Contracts\Gateway;
-use Tahseel\Data\Customer;
-use Tahseel\Data\LineItem;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Paymob\PaymobGateway;
+use Paykit\Contracts\Gateway;
+use Paykit\Data\Customer;
+use Paykit\Data\LineItem;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Paymob\PaymobGateway;
 
 function paymobCustomer(): Customer
 {
@@ -40,8 +40,8 @@ function paymobRequest(): PaymentRequest
 }
 
 it('resolves the paymob driver by name', function () {
-    expect(Tahseel::gateway())->toBeInstanceOf(PaymobGateway::class)
-        ->and(Tahseel::gateway()->name())->toBe('paymob');
+    expect(Paykit::gateway())->toBeInstanceOf(PaymobGateway::class)
+        ->and(Paykit::gateway()->name())->toBe('paymob');
 });
 
 it('creates an intention and returns where to send the payer', function () {
@@ -49,7 +49,7 @@ it('creates an intention and returns where to send the payer', function () {
         'accept.paymob.com/*' => Http::response($this->fixture('paymob/intention-created.json'), 201),
     ]);
 
-    $session = Tahseel::createPayment(paymobRequest());
+    $session = Paykit::createPayment(paymobRequest());
 
     expect($session->gateway)->toBe('paymob')
         ->and($session->reference)->toBe('ORDER-1042')
@@ -74,7 +74,7 @@ it('creates an intention and returns where to send the payer', function () {
             && $request['items'][0]['name'] === 'Pro plan'
             && $request['items'][0]['amount'] === 25000
             && $request['extras'] === ['customer_id' => '42']
-            && $request['notification_url'] === 'https://example.test/tahseel/webhooks/paymob'
+            && $request['notification_url'] === 'https://example.test/paykit/webhooks/paymob'
             && $request['redirection_url'] === 'https://example.test/checkout/done';
     });
 });
@@ -90,7 +90,7 @@ it('falls back to a single line item built from the reference', function () {
         customer: paymobCustomer(),
     );
 
-    Tahseel::createPayment($request);
+    Paykit::createPayment($request);
 
     Http::assertSent(fn (Request $request) => $request['items'] === [[
         'name' => 'ORDER-1043',
@@ -107,7 +107,7 @@ it('turns a Paymob rejection into a GatewayException that keeps the body', funct
     ]);
 
     try {
-        Tahseel::createPayment(paymobRequest());
+        Paykit::createPayment(paymobRequest());
         $this->fail('Expected a GatewayException.');
     } catch (GatewayException $exception) {
         expect($exception->statusCode)->toBe(404)
@@ -118,10 +118,10 @@ it('turns a Paymob rejection into a GatewayException that keeps the body', funct
 });
 
 it('refuses to run without credentials instead of calling Paymob', function () {
-    config()->set('tahseel.drivers.paymob.secret_key', null);
+    config()->set('paykit.drivers.paymob.secret_key', null);
     Http::fake();
 
-    expect(fn () => Tahseel::createPayment(paymobRequest()))
+    expect(fn () => Paykit::createPayment(paymobRequest()))
         ->toThrow(ConfigurationException::class);
 
     Http::assertNothingSent();
@@ -134,8 +134,8 @@ it('reuses the session for a repeated idempotency key', function () {
 
     $request = paymobRequest()->withIdempotencyKey('order-1042-attempt-1');
 
-    $first = Tahseel::createPayment($request);
-    $second = Tahseel::createPayment($request);
+    $first = Paykit::createPayment($request);
+    $second = Paykit::createPayment($request);
 
     expect($second->clientSecret)->toBe($first->clientSecret);
     Http::assertSentCount(1);
@@ -146,14 +146,14 @@ it('creates a new intention when the idempotency key changes', function () {
         'accept.paymob.com/*' => Http::response($this->fixture('paymob/intention-created.json'), 201),
     ]);
 
-    Tahseel::createPayment(paymobRequest()->withIdempotencyKey('attempt-1'));
-    Tahseel::createPayment(paymobRequest()->withIdempotencyKey('attempt-2'));
+    Paykit::createPayment(paymobRequest()->withIdempotencyKey('attempt-1'));
+    Paykit::createPayment(paymobRequest()->withIdempotencyKey('attempt-2'));
 
     Http::assertSentCount(2);
 });
 
 it('verifies and normalises a processed transaction callback', function () {
-    $gateway = Tahseel::gateway();
+    $gateway = Paykit::gateway();
 
     expect($gateway)->toBeInstanceOf(Gateway::class);
 
@@ -174,12 +174,12 @@ it('verifies and normalises a processed transaction callback', function () {
 });
 
 it('rejects a callback whose signature does not match', function () {
-    Tahseel::gateway()->verifyAndParseWebhook(
+    Paykit::gateway()->verifyAndParseWebhook(
         $this->fixture('paymob/transaction-processed.json'),
         ['hmac' => str_repeat('a', 128)],
     );
 })->throws(InvalidSignatureException::class);
 
 it('rejects a callback with no signature at all', function () {
-    Tahseel::gateway()->verifyAndParseWebhook($this->fixture('paymob/transaction-processed.json'));
+    Paykit::gateway()->verifyAndParseWebhook($this->fixture('paymob/transaction-processed.json'));
 })->throws(InvalidSignatureException::class);

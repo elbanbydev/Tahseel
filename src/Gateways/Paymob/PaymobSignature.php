@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\Paymob;
+namespace Paykit\Gateways\Paymob;
 
-use Tahseel\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidSignatureException;
 
 /**
  * Paymob does not sign the raw body. It signs a fixed, ordered concatenation
