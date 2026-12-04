@@ -477,6 +477,34 @@ return [
             'idempotency_ttl' => (int) env('PAYTABS_IDEMPOTENCY_TTL', 86400),
         ],
 
+        'telr' => [
+            'base_url' => env('TELR_BASE_URL', 'https://secure.telr.com/gateway'),
+
+            // Merchant Administration System -> your store id and the API
+            // auth key. Both travel in the request body, not a header.
+            'store' => env('TELR_STORE'),
+            'auth_key' => env('TELR_AUTH_KEY'),
+
+            // The secret key used to sign transaction advice messages.
+            'secret_key' => env('TELR_SECRET_KEY'),
+
+            // 1 puts the payment page in test mode.
+            'test_mode' => (int) env('TELR_TEST_MODE', 0),
+
+            'transaction_type' => env('TELR_TRANSACTION_TYPE', 'sale'),
+            'framed' => (int) env('TELR_FRAMED', 0),
+
+            // Where Telr sends the shopper back, per outcome.
+            'authorised_url' => env('TELR_AUTHORISED_URL'),
+            'declined_url' => env('TELR_DECLINED_URL'),
+            'cancelled_url' => env('TELR_CANCELLED_URL'),
+
+            'currency' => env('TELR_CURRENCY', 'AED'),
+
+            'timeout' => (int) env('TELR_TIMEOUT', 30),
+            'idempotency_ttl' => (int) env('TELR_IDEMPOTENCY_TTL', 86400),
+        ],
+
         'xendit' => [
             'base_url' => env('XENDIT_BASE_URL', 'https://api.xendit.co'),
 

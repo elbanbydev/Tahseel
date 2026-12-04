@@ -1,0 +1,15 @@
+{
+  "method": "check",
+  "trace": "4000/521489/64a6f264",
+  "order": {
+    "ref": "A08299C25E0644F309FE2DE42F292BE7D02298F807B3C1CE00C47DC88C9BA763",
+    "cartid": "ORDER-6112",
+    "test": 1,
+    "amount": "95.00",
+    "currency": "AED",
+    "status": {
+      "code": 1,
+      "text": "Pending"
+    }
+  }
+}

@@ -221,6 +221,21 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
+        $app['config']->set('tahseel.drivers.telr', [
+            'base_url' => 'https://secure.telr.com/gateway',
+            'store' => 1234,
+            'auth_key' => 'mykey1234',
+            'secret_key' => 'telr-secret-key',
+            'test_mode' => 1,
+            'transaction_type' => 'sale',
+            'framed' => 0,
+            'authorised_url' => 'https://example.test/checkout/done',
+            'declined_url' => 'https://example.test/checkout/declined',
+            'cancelled_url' => 'https://example.test/checkout/cancelled',
+            'currency' => 'AED',
+            'timeout' => 10,
+        ]);
+
         $app['config']->set('tahseel.drivers.xendit', [
             'base_url' => 'https://api.xendit.co',
             'secret_key' => 'xnd_development_secret_key',
