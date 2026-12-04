@@ -1,0 +1,11 @@
+{
+  "payment_session_id": "ps-661f87c614802d6c402cd82d",
+  "mode": "PAYMENT_LINK",
+  "status": "ACTIVE",
+  "reference_id": "ORDER-6112",
+  "amount": 9500,
+  "currency": "IDR",
+  "country": "ID",
+  "expires_at": "2027-12-31T23:59:59Z",
+  "payment_link_url": "https://xen.to/kGxPCi60"
+}

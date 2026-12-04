@@ -40,6 +40,7 @@ use Tahseel\Gateways\Razorpay\RazorpayGateway;
 use Tahseel\Gateways\Square\SquareGateway;
 use Tahseel\Gateways\Stripe\StripeGateway;
 use Tahseel\Gateways\Tap\TapGateway;
+use Tahseel\Gateways\Xendit\XenditGateway;
 
 /**
  * Resolves configured gateways. Laravel's Manager gives us `extend()` so an
@@ -207,6 +208,11 @@ class TahseelManager extends Manager
     protected function createAdyenDriver(): Gateway
     {
         return new AdyenGateway($this->configuration(AdyenGateway::NAME), $this->idempotencyStore());
+    }
+
+    protected function createXenditDriver(): Gateway
+    {
+        return new XenditGateway($this->configuration(XenditGateway::NAME), $this->idempotencyStore());
     }
 
     protected function createSquareDriver(): Gateway

@@ -1,0 +1,13 @@
+{
+  "event": "payment_session.expired",
+  "business_id": "661f87c614802d6c402cd82d",
+  "created": "2026-12-31T23:59:59Z",
+  "data": {
+    "payment_session_id": "ps-661f87c614802d6c402cd82d",
+    "reference_id": "ORDER-6112",
+    "status": "EXPIRED",
+    "amount": 9500,
+    "currency": "IDR",
+    "updated": "2026-12-31T23:59:59Z"
+  }
+}

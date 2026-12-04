@@ -1,0 +1,8 @@
+{
+  "refund_id": "rfd-1402feb0-8b79-85ae-9d1e-e69394d3949c",
+  "payment_id": "py-661f87c614802d6c402cd82d",
+  "status": "SUCCEEDED",
+  "amount": 9500,
+  "reason": "REQUESTED_BY_CUSTOMER",
+  "created": "2026-12-31T23:59:59Z"
+}
