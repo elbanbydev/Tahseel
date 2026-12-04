@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Tests\Support;
+namespace Paykit\Tests\Support;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 

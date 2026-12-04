@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Mollie\MollieGateway;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Mollie\MollieGateway;
 
 function mollieRequest(array $overrides = []): PaymentRequest
 {
@@ -26,8 +26,8 @@ function mollieRequest(array $overrides = []): PaymentRequest
 }
 
 it('resolves the mollie driver by name', function () {
-    expect(Tahseel::gateway('mollie'))->toBeInstanceOf(MollieGateway::class)
-        ->and(Tahseel::gateway('mollie')->name())->toBe('mollie');
+    expect(Paykit::gateway('mollie'))->toBeInstanceOf(MollieGateway::class)
+        ->and(Paykit::gateway('mollie')->name())->toBe('mollie');
 });
 
 it('creates a payment and returns the hosted checkout link', function () {
@@ -35,7 +35,7 @@ it('creates a payment and returns the hosted checkout link', function () {
         'api.mollie.com/*' => Http::response($this->fixture('mollie/payment-created.json'), 201),
     ]);
 
-    $session = Tahseel::gateway('mollie')->createPayment(mollieRequest());
+    $session = Paykit::gateway('mollie')->createPayment(mollieRequest());
 
     expect($session->gateway)->toBe('mollie')
         ->and($session->reference)->toBe('ORDER-5112')
@@ -60,7 +60,7 @@ it('sends major units as a 2-decimal string, the documented convention', functio
         'api.mollie.com/*' => Http::response($this->fixture('mollie/payment-created.json'), 201),
     ]);
 
-    Tahseel::gateway('mollie')->createPayment(new PaymentRequest(
+    Paykit::gateway('mollie')->createPayment(new PaymentRequest(
         reference: 'ORDER-5113',
         amount: Money::minor(1999, 'EUR'),
         customer: new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '+31612345678'),
@@ -70,9 +70,9 @@ it('sends major units as a 2-decimal string, the documented convention', functio
 });
 
 it('demands a redirect url', function () {
-    config()->set('tahseel.drivers.mollie.redirect_url', null);
+    config()->set('paykit.drivers.mollie.redirect_url', null);
 
-    Tahseel::gateway('mollie')->createPayment(new PaymentRequest(
+    Paykit::gateway('mollie')->createPayment(new PaymentRequest(
         reference: 'ORDER-5114',
         amount: Money::of('10', 'EUR'),
         customer: new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '+31612345678'),
@@ -80,9 +80,9 @@ it('demands a redirect url', function () {
 })->throws(InvalidPaymentRequestException::class);
 
 it('demands an api key', function () {
-    config()->set('tahseel.drivers.mollie.api_key', null);
+    config()->set('paykit.drivers.mollie.api_key', null);
 
-    Tahseel::gateway('mollie')->createPayment(mollieRequest());
+    Paykit::gateway('mollie')->createPayment(mollieRequest());
 })->throws(ConfigurationException::class);
 
 it('fetches a payment and maps paid to succeeded', function () {
@@ -90,7 +90,7 @@ it('fetches a payment and maps paid to succeeded', function () {
         'api.mollie.com/*' => Http::response($this->fixture('mollie/payment-paid.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('mollie')->fetchPaymentStatus('tr_7UhSN1zuXS');
+    $result = Paykit::gateway('mollie')->fetchPaymentStatus('tr_7UhSN1zuXS');
 
     expect($result->status)->toBe(PaymentStatus::Succeeded)
         ->and($result->transactionId)->toBe('tr_7UhSN1zuXS')
@@ -104,7 +104,7 @@ it('maps the documented payment statuses', function (string $status, PaymentStat
         'api.mollie.com/*' => Http::response(array_merge($this->fixture('mollie/payment-paid.json'), ['status' => $status]), 200),
     ]);
 
-    expect(Tahseel::gateway('mollie')->fetchPaymentStatus('tr_7UhSN1zuXS')->status)->toBe($expected);
+    expect(Paykit::gateway('mollie')->fetchPaymentStatus('tr_7UhSN1zuXS')->status)->toBe($expected);
 })->with([
     ['paid', PaymentStatus::Succeeded],
     ['open', PaymentStatus::Pending],
@@ -116,7 +116,7 @@ it('maps the documented payment statuses', function (string $status, PaymentStat
 ]);
 
 it('refuses an empty payment id on fetch', function () {
-    Tahseel::gateway('mollie')->fetchPaymentStatus('   ');
+    Paykit::gateway('mollie')->fetchPaymentStatus('   ');
 })->throws(InvalidPaymentRequestException::class);
 
 it('parses the unsigned webhook by fetching the payment, the documented model', function () {
@@ -125,7 +125,7 @@ it('parses the unsigned webhook by fetching the payment, the documented model', 
     ]);
 
     // The real webhook POST is form-encoded "id=tr_..." - nothing else.
-    $event = Tahseel::gateway('mollie')->verifyAndParseWebhook(['id' => 'tr_7UhSN1zuXS']);
+    $event = Paykit::gateway('mollie')->verifyAndParseWebhook(['id' => 'tr_7UhSN1zuXS']);
 
     expect($event->gateway)->toBe('mollie')
         ->and($event->status)->toBe(PaymentStatus::Succeeded)
@@ -146,7 +146,7 @@ it('maps an expired payment from the webhook to failed', function () {
         'api.mollie.com/*' => Http::response($this->fixture('mollie/payment-expired.json'), 200),
     ]);
 
-    $event = Tahseel::gateway('mollie')->verifyAndParseWebhook(['id' => 'tr_7UhSN1zuXS']);
+    $event = Paykit::gateway('mollie')->verifyAndParseWebhook(['id' => 'tr_7UhSN1zuXS']);
 
     expect($event->status)->toBe(PaymentStatus::Failed)
         ->and($event->success)->toBeFalse()
@@ -154,13 +154,13 @@ it('maps an expired payment from the webhook to failed', function () {
 });
 
 it('refuses a webhook without an id', function () {
-    Tahseel::gateway('mollie')->verifyAndParseWebhook(['something' => 'else']);
+    Paykit::gateway('mollie')->verifyAndParseWebhook(['something' => 'else']);
 })->throws(GatewayException::class);
 
 it('refuses a webhook id that is not a Mollie payment id', function () {
     Http::fake();
 
-    Tahseel::gateway('mollie')->verifyAndParseWebhook(['id' => 'sk_live_abc123']);
+    Paykit::gateway('mollie')->verifyAndParseWebhook(['id' => 'sk_live_abc123']);
 
     Http::assertNothingSent();
 })->throws(GatewayException::class);
@@ -170,7 +170,7 @@ it('refunds a partial amount and reports the refund status', function () {
         'api.mollie.com/*' => Http::response($this->fixture('mollie/refund-processing.json'), 201),
     ]);
 
-    $result = Tahseel::gateway('mollie')->refund(new RefundRequest(
+    $result = Paykit::gateway('mollie')->refund(new RefundRequest(
         transactionId: 'tr_7UhSN1zuXS',
         amount: Money::of('100.00', 'EUR'),
         orderId: 'ORDER-5112',
@@ -190,7 +190,7 @@ it('maps a refunded refund to refunded', function () {
         'api.mollie.com/*' => Http::response($this->fixture('mollie/refund-refunded.json'), 201),
     ]);
 
-    $result = Tahseel::gateway('mollie')->refund(new RefundRequest(
+    $result = Paykit::gateway('mollie')->refund(new RefundRequest(
         transactionId: 'tr_7UhSN1zuXS',
         amount: Money::of('850.50', 'EUR'),
     ));
@@ -203,7 +203,7 @@ it('fetches the payment amount for a full refund, since the amount is required',
         ? Http::response($this->fixture('mollie/refund-refunded.json'), 201)
         : Http::response($this->fixture('mollie/payment-paid.json'), 200));
 
-    $result = Tahseel::gateway('mollie')->refund(new RefundRequest(
+    $result = Paykit::gateway('mollie')->refund(new RefundRequest(
         transactionId: 'tr_7UhSN1zuXS',
     ));
 
@@ -216,5 +216,5 @@ it('fetches the payment amount for a full refund, since the amount is required',
 });
 
 it('demands a transaction id for a refund', function () {
-    Tahseel::gateway('mollie')->refund(new RefundRequest(transactionId: null));
+    Paykit::gateway('mollie')->refund(new RefundRequest(transactionId: null));
 })->throws(InvalidPaymentRequestException::class);

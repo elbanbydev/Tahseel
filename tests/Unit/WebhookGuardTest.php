@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Tahseel\Data\Money;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Webhooks\WebhookGuard;
+use Paykit\Data\Money;
+use Paykit\Data\WebhookEvent;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Webhooks\WebhookGuard;
 
 function webhookEvent(array $overrides = []): WebhookEvent
 {

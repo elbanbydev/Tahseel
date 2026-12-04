@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\CheckoutCom;
+namespace Paykit\Gateways\CheckoutCom;
 
-use Tahseel\Contracts\Gateway;
-use Tahseel\Contracts\IdempotencyStore;
-use Tahseel\Contracts\SupportsRefunds;
-use Tahseel\Data\Money;
-use Tahseel\Data\OperationResult;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\PaymentSession;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Idempotency\IdempotentCreation;
+use Paykit\Contracts\Gateway;
+use Paykit\Contracts\IdempotencyStore;
+use Paykit\Contracts\SupportsRefunds;
+use Paykit\Data\Money;
+use Paykit\Data\OperationResult;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\PaymentSession;
+use Paykit\Data\RefundRequest;
+use Paykit\Data\WebhookEvent;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Idempotency\IdempotentCreation;
 
 /**
  * Checkout.com driver (used across MENA from its Dubai hub), built on the
@@ -121,7 +121,7 @@ final class CheckoutComGateway implements Gateway, SupportsRefunds
         $secret = $this->string('webhook_secret');
 
         if ($secret === null) {
-            throw ConfigurationException::missing(self::NAME, ['tahseel.drivers.checkoutcom.webhook_secret']);
+            throw ConfigurationException::missing(self::NAME, ['paykit.drivers.checkoutcom.webhook_secret']);
         }
 
         // The signature covers the raw body, byte for byte; the controller
@@ -286,7 +286,7 @@ final class CheckoutComGateway implements Gateway, SupportsRefunds
 
         foreach ($required as $key) {
             if ($this->string($key) === null) {
-                $missing[] = 'tahseel.drivers.checkoutcom.'.$key;
+                $missing[] = 'paykit.drivers.checkoutcom.'.$key;
             }
         }
 

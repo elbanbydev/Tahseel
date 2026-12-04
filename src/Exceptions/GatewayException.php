@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Exceptions;
+namespace Paykit\Exceptions;
 
 /**
  * Thrown when a gateway rejects a request or answers with something unusable.
  */
-final class GatewayException extends TahseelException
+final class GatewayException extends PaykitException
 {
     /**
      * @param  array<string, mixed>  $response
@@ -53,7 +53,7 @@ final class GatewayException extends TahseelException
     public static function invalidResponse(string $gateway, string $operation): self
     {
         return new self(
-            sprintf('%s %s returned a response without the fields Tahseel needs.', $gateway, $operation),
+            sprintf('%s %s returned a response without the fields Paykit needs.', $gateway, $operation),
             $gateway,
             $operation,
         );

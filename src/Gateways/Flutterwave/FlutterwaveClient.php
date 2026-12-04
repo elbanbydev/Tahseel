@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\Flutterwave;
+namespace Paykit\Gateways\Flutterwave;
 
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Support\HandlesTransportFailures;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Support\HandlesTransportFailures;
 
 /**
  * Thin HTTP layer over Flutterwave's v3 API: JSON bodies and a Bearer

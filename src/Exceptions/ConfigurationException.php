@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Exceptions;
+namespace Paykit\Exceptions;
 
 /**
  * Thrown when a gateway is used without the configuration it needs.
  */
-final class ConfigurationException extends TahseelException
+final class ConfigurationException extends PaykitException
 {
     /**
      * @param  list<string>  $missing

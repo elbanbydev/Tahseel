@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\CaptureRequest;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\PayPal\PayPalGateway;
+use Paykit\Data\CaptureRequest;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\PayPal\PayPalGateway;
 
 function paypalRequest(): PaymentRequest
 {
@@ -51,8 +51,8 @@ function paypalHeaders(): array
 }
 
 it('resolves the paypal driver by name', function () {
-    expect(Tahseel::gateway('paypal'))->toBeInstanceOf(PayPalGateway::class)
-        ->and(Tahseel::gateway('paypal')->name())->toBe('paypal');
+    expect(Paykit::gateway('paypal'))->toBeInstanceOf(PayPalGateway::class)
+        ->and(Paykit::gateway('paypal')->name())->toBe('paypal');
 });
 
 it('creates an order and returns the approve url', function () {
@@ -61,7 +61,7 @@ it('creates an order and returns the approve url', function () {
         'api-m.sandbox.paypal.com/v2/checkout/orders' => Http::response($this->fixture('paypal/order-created.json'), 201),
     ]);
 
-    $session = Tahseel::gateway('paypal')->createPayment(paypalRequest());
+    $session = Paykit::gateway('paypal')->createPayment(paypalRequest());
 
     expect($session->gateway)->toBe('paypal')
         ->and($session->reference)->toBe('ORDER-1042')
@@ -92,7 +92,7 @@ it('gets its OAuth token with Basic auth and the client credentials grant', func
         'api-m.sandbox.paypal.com/v2/checkout/orders' => Http::response($this->fixture('paypal/order-created.json'), 201),
     ]);
 
-    Tahseel::gateway('paypal')->createPayment(paypalRequest());
+    Paykit::gateway('paypal')->createPayment(paypalRequest());
 
     Http::assertSent(function (Request $request) {
         if ($request->url() !== 'https://api-m.sandbox.paypal.com/v1/oauth2/token') {
@@ -113,7 +113,7 @@ it('sends decimal strings, so a fractional amount stays exact', function () {
         'api-m.sandbox.paypal.com/v2/checkout/orders' => Http::response($this->fixture('paypal/order-created.json'), 201),
     ]);
 
-    Tahseel::gateway('paypal')->createPayment(new PaymentRequest(
+    Paykit::gateway('paypal')->createPayment(new PaymentRequest(
         reference: 'ORDER-1043',
         amount: Money::minor(1999, 'USD'),
         customer: new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '+201070645696'),
@@ -131,7 +131,7 @@ it('reuses the token inside one gateway instance', function () {
         'api-m.sandbox.paypal.com/v2/checkout/orders' => Http::response($this->fixture('paypal/order-created.json'), 201),
     ]);
 
-    $gateway = Tahseel::gateway('paypal');
+    $gateway = Paykit::gateway('paypal');
     $gateway->createPayment(paypalRequest());
     $gateway->createPayment(paypalRequest());
 
@@ -147,7 +147,7 @@ it('turns a rejection into a GatewayException', function () {
     ]);
 
     try {
-        Tahseel::gateway('paypal')->createPayment(paypalRequest());
+        Paykit::gateway('paypal')->createPayment(paypalRequest());
         $this->fail('Expected a GatewayException.');
     } catch (GatewayException $exception) {
         expect($exception->statusCode)->toBe(422)
@@ -156,22 +156,22 @@ it('turns a rejection into a GatewayException', function () {
 });
 
 it('demands a return url', function () {
-    config()->set('tahseel.drivers.paypal.return_url', null);
+    config()->set('paykit.drivers.paypal.return_url', null);
 
-    expect(fn () => Tahseel::gateway('paypal')->createPayment(paypalRequest()))
+    expect(fn () => Paykit::gateway('paypal')->createPayment(paypalRequest()))
         ->toThrow(InvalidPaymentRequestException::class);
 });
 
 it('refuses to run without credentials', function () {
-    config()->set('tahseel.drivers.paypal.client_id', null);
+    config()->set('paykit.drivers.paypal.client_id', null);
 
-    expect(fn () => Tahseel::gateway('paypal')->createPayment(paypalRequest()))
+    expect(fn () => Paykit::gateway('paypal')->createPayment(paypalRequest()))
         ->toThrow(ConfigurationException::class);
 
-    config()->set('tahseel.drivers.paypal.client_id', 'paypal-test-client-id');
-    config()->set('tahseel.drivers.paypal.client_secret', null);
+    config()->set('paykit.drivers.paypal.client_id', 'paypal-test-client-id');
+    config()->set('paykit.drivers.paypal.client_secret', null);
 
-    expect(fn () => Tahseel::gateway('paypal')->createPayment(paypalRequest()))
+    expect(fn () => Paykit::gateway('paypal')->createPayment(paypalRequest()))
         ->toThrow(ConfigurationException::class);
 });
 
@@ -181,7 +181,7 @@ it('captures an approved order and reports the capture id', function () {
         'api-m.sandbox.paypal.com/v2/checkout/orders/7XS12345AB678901C/capture' => Http::response($this->fixture('paypal/order-captured.json'), 201),
     ]);
 
-    $result = Tahseel::gateway('paypal')->capture(CaptureRequest::forTransaction('7XS12345AB678901C'));
+    $result = Paykit::gateway('paypal')->capture(CaptureRequest::forTransaction('7XS12345AB678901C'));
 
     expect($result->operation)->toBe('capture')
         ->and($result->status)->toBe(PaymentStatus::Succeeded)
@@ -197,7 +197,7 @@ it('captures an approved order and reports the capture id', function () {
 });
 
 it('refuses a partial capture, PayPal takes the full approved amount', function () {
-    expect(fn () => Tahseel::gateway('paypal')->capture(CaptureRequest::forTransaction('7XS12345AB678901C', Money::of('100.00', 'USD'))))
+    expect(fn () => Paykit::gateway('paypal')->capture(CaptureRequest::forTransaction('7XS12345AB678901C', Money::of('100.00', 'USD'))))
         ->toThrow(InvalidPaymentRequestException::class);
 });
 
@@ -209,7 +209,7 @@ it('verifies a webhook through PayPal and normalises a completed capture', funct
 
     $payload = json_decode(file_get_contents(__DIR__.'/../Fixtures/paypal/webhook-capture-completed.json'), true);
 
-    $event = Tahseel::gateway('paypal')->verifyAndParseWebhook($payload, [], paypalHeaders());
+    $event = Paykit::gateway('paypal')->verifyAndParseWebhook($payload, [], paypalHeaders());
 
     expect($event->status)->toBe(PaymentStatus::Succeeded)
         ->and($event->isSuccessful())->toBeTrue()
@@ -237,7 +237,7 @@ it('rejects a webhook PayPal does not confirm', function () {
 
     $payload = json_decode(file_get_contents(__DIR__.'/../Fixtures/paypal/webhook-capture-completed.json'), true);
 
-    expect(fn () => Tahseel::gateway('paypal')->verifyAndParseWebhook($payload, [], paypalHeaders()))
+    expect(fn () => Paykit::gateway('paypal')->verifyAndParseWebhook($payload, [], paypalHeaders()))
         ->toThrow(InvalidSignatureException::class);
 });
 
@@ -247,16 +247,16 @@ it('rejects a webhook with a missing transmission header', function () {
     $headers = paypalHeaders();
     unset($headers['PAYPAL-TRANSMISSION-SIG']);
 
-    expect(fn () => Tahseel::gateway('paypal')->verifyAndParseWebhook($payload, [], $headers))
+    expect(fn () => Paykit::gateway('paypal')->verifyAndParseWebhook($payload, [], $headers))
         ->toThrow(InvalidSignatureException::class);
 });
 
 it('demands the webhook id before verifying', function () {
-    config()->set('tahseel.drivers.paypal.webhook_id', null);
+    config()->set('paykit.drivers.paypal.webhook_id', null);
 
     $payload = json_decode(file_get_contents(__DIR__.'/../Fixtures/paypal/webhook-capture-completed.json'), true);
 
-    expect(fn () => Tahseel::gateway('paypal')->verifyAndParseWebhook($payload, [], paypalHeaders()))
+    expect(fn () => Paykit::gateway('paypal')->verifyAndParseWebhook($payload, [], paypalHeaders()))
         ->toThrow(ConfigurationException::class);
 });
 
@@ -268,7 +268,7 @@ it('maps an approved order to pending, still waiting for capture', function () {
 
     $payload = json_decode(file_get_contents(__DIR__.'/../Fixtures/paypal/webhook-order-approved.json'), true);
 
-    $event = Tahseel::gateway('paypal')->verifyAndParseWebhook($payload, [], paypalHeaders());
+    $event = Paykit::gateway('paypal')->verifyAndParseWebhook($payload, [], paypalHeaders());
 
     expect($event->status)->toBe(PaymentStatus::Pending)
         ->and($event->pending)->toBeTrue()
@@ -285,7 +285,7 @@ it('maps a refunded capture', function () {
 
     $payload = json_decode(file_get_contents(__DIR__.'/../Fixtures/paypal/webhook-capture-refunded.json'), true);
 
-    $event = Tahseel::gateway('paypal')->verifyAndParseWebhook($payload, [], paypalHeaders());
+    $event = Paykit::gateway('paypal')->verifyAndParseWebhook($payload, [], paypalHeaders());
 
     expect($event->status)->toBe(PaymentStatus::Refunded)
         ->and($event->refunded)->toBeTrue()
@@ -302,7 +302,7 @@ it('refuses an event type it does not handle, even when PayPal confirms it', fun
     $payload = json_decode(file_get_contents(__DIR__.'/../Fixtures/paypal/webhook-capture-completed.json'), true);
     $payload['event_type'] = 'PAYMENT.DISPUTE.CREATED';
 
-    expect(fn () => Tahseel::gateway('paypal')->verifyAndParseWebhook($payload, [], paypalHeaders()))
+    expect(fn () => Paykit::gateway('paypal')->verifyAndParseWebhook($payload, [], paypalHeaders()))
         ->toThrow(InvalidWebhookException::class);
 });
 
@@ -312,7 +312,7 @@ it('refunds a capture fully when no amount is given', function () {
         'api-m.sandbox.paypal.com/v2/payments/captures/3C679366HH908993F/refund' => Http::response($this->fixture('paypal/refund-completed.json'), 201),
     ]);
 
-    $result = Tahseel::gateway('paypal')->refund(new RefundRequest(
+    $result = Paykit::gateway('paypal')->refund(new RefundRequest(
         transactionId: '3C679366HH908993F',
         orderId: 'ORDER-1042',
     ));
@@ -334,7 +334,7 @@ it('sends a decimal-string amount for a partial refund', function () {
         'api-m.sandbox.paypal.com/v2/payments/captures/3C679366HH908993F/refund' => Http::response($this->fixture('paypal/refund-completed.json'), 201),
     ]);
 
-    Tahseel::gateway('paypal')->refund(new RefundRequest(
+    Paykit::gateway('paypal')->refund(new RefundRequest(
         transactionId: '3C679366HH908993F',
         amount: Money::minor(1999, 'USD'),
     ));
@@ -347,6 +347,6 @@ it('sends a decimal-string amount for a partial refund', function () {
 });
 
 it('needs the capture id for a refund', function () {
-    expect(fn () => Tahseel::gateway('paypal')->refund(new RefundRequest(orderId: 'ORDER-1042', amount: Money::of('250.00', 'USD'))))
+    expect(fn () => Paykit::gateway('paypal')->refund(new RefundRequest(orderId: 'ORDER-1042', amount: Money::of('250.00', 'USD'))))
         ->toThrow(InvalidPaymentRequestException::class);
 });

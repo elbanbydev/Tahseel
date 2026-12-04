@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Contracts\Gateway;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\PaymentSession;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Data\VoidRequest;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\UnsupportedOperationException;
-use Tahseel\Facades\Tahseel;
+use Paykit\Contracts\Gateway;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\PaymentSession;
+use Paykit\Data\RefundRequest;
+use Paykit\Data\VoidRequest;
+use Paykit\Data\WebhookEvent;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\UnsupportedOperationException;
+use Paykit\Facades\Paykit;
 
 const PAYMOB_TEST_TRANSACTION = '555123456';
 
@@ -23,7 +23,7 @@ it('refunds a Paymob transaction in full', function () {
         'accept.paymob.com/*' => Http::response($this->fixture('paymob/refund.json'), 200),
     ]);
 
-    $result = Tahseel::refund(RefundRequest::forTransaction(PAYMOB_TEST_TRANSACTION), 'paymob');
+    $result = Paykit::refund(RefundRequest::forTransaction(PAYMOB_TEST_TRANSACTION), 'paymob');
 
     expect($result->gateway)->toBe('paymob')
         ->and($result->operation)->toBe('refund')
@@ -47,7 +47,7 @@ it('sends the amount of a partial Paymob refund in piastres', function () {
         'accept.paymob.com/*' => Http::response($this->fixture('paymob/refund.json'), 200),
     ]);
 
-    Tahseel::refund(RefundRequest::forTransaction(PAYMOB_TEST_TRANSACTION, Money::of('100.00')), 'paymob');
+    Paykit::refund(RefundRequest::forTransaction(PAYMOB_TEST_TRANSACTION, Money::of('100.00')), 'paymob');
 
     Http::assertSent(fn (Request $request): bool => $request['amount_cents'] === 10000);
 });
@@ -57,7 +57,7 @@ it('voids a Paymob transaction', function () {
         'accept.paymob.com/*' => Http::response($this->fixture('paymob/void.json'), 200),
     ]);
 
-    $result = Tahseel::void(VoidRequest::forTransaction(PAYMOB_TEST_TRANSACTION), 'paymob');
+    $result = Paykit::void(VoidRequest::forTransaction(PAYMOB_TEST_TRANSACTION), 'paymob');
 
     expect($result->operation)->toBe('void')
         ->and($result->status)->toBe(PaymentStatus::Succeeded);
@@ -68,14 +68,14 @@ it('voids a Paymob transaction', function () {
 });
 
 it('mints a Paymob auth token when an API key is configured', function () {
-    config()->set('tahseel.drivers.paymob.api_key', 'api-key-123');
+    config()->set('paykit.drivers.paymob.api_key', 'api-key-123');
 
     Http::fake([
         'accept.paymob.com/api/auth/tokens' => Http::response(['token' => 'auth-token-1'], 200),
         'accept.paymob.com/*' => Http::response($this->fixture('paymob/refund.json'), 200),
     ]);
 
-    Tahseel::refund(RefundRequest::forTransaction(PAYMOB_TEST_TRANSACTION), 'paymob');
+    Paykit::refund(RefundRequest::forTransaction(PAYMOB_TEST_TRANSACTION), 'paymob');
 
     Http::assertSentCount(2);
 
@@ -84,7 +84,7 @@ it('mints a Paymob auth token when an API key is configured', function () {
 });
 
 it('refuses a Paymob refund without a numeric transaction id', function () {
-    Tahseel::refund(RefundRequest::forTransaction('ORDER-1042'), 'paymob');
+    Paykit::refund(RefundRequest::forTransaction('ORDER-1042'), 'paymob');
 })->throws(InvalidPaymentRequestException::class);
 
 it('refunds a Kashier order on the FEP host', function () {
@@ -92,7 +92,7 @@ it('refunds a Kashier order on the FEP host', function () {
         'fep.kashier.io/*' => Http::response($this->fixture('kashier/refund.json'), 200),
     ]);
 
-    $result = Tahseel::refund(
+    $result = Paykit::refund(
         RefundRequest::forOrder('9ad06b17-755b-4e21-9774-aff3e2726ac9', Money::of('100.00'), 'customer asked'),
         'kashier',
     );
@@ -116,7 +116,7 @@ it('voids a Kashier order against the transaction it targets', function () {
         'fep.kashier.io/*' => Http::response($this->fixture('kashier/refund.json'), 200),
     ]);
 
-    $result = Tahseel::void(
+    $result = Paykit::void(
         new VoidRequest(orderId: '9ad06b17-755b-4e21-9774-aff3e2726ac9', transactionId: 'TX-249893963'),
         'kashier',
     );
@@ -128,7 +128,7 @@ it('voids a Kashier order against the transaction it targets', function () {
 });
 
 it('refuses a Kashier refund without an order id', function () {
-    Tahseel::refund(new RefundRequest(transactionId: 'TX-249893963'), 'kashier');
+    Paykit::refund(new RefundRequest(transactionId: 'TX-249893963'), 'kashier');
 })->throws(InvalidPaymentRequestException::class);
 
 it('refunds a Fawry reference number with the documented signature', function () {
@@ -136,7 +136,7 @@ it('refunds a Fawry reference number with the documented signature', function ()
         'atfawry.fawrystaging.com/*' => Http::response($this->fixture('fawry/refund.json'), 200),
     ]);
 
-    $result = Tahseel::refund(
+    $result = Paykit::refund(
         RefundRequest::forOrder('773421563', Money::of('362.50'), 'Item not as described'),
         'fawry',
     );
@@ -154,7 +154,7 @@ it('refunds a Fawry reference number with the documented signature', function ()
 });
 
 it('refuses a Fawry refund without an amount', function () {
-    Tahseel::refund(RefundRequest::forOrder('773421563'), 'fawry');
+    Paykit::refund(RefundRequest::forOrder('773421563'), 'fawry');
 })->throws(InvalidPaymentRequestException::class);
 
 it('cancels an unpaid Fawry order through void', function () {
@@ -162,7 +162,7 @@ it('cancels an unpaid Fawry order through void', function () {
         'atfawry.fawrystaging.com/*' => Http::response('', 200),
     ]);
 
-    $result = Tahseel::void(VoidRequest::forOrder('773421563'), 'fawry');
+    $result = Paykit::void(VoidRequest::forOrder('773421563'), 'fawry');
 
     expect($result->operation)->toBe('void')
         ->and($result->status)->toBe(PaymentStatus::Succeeded);
@@ -181,7 +181,7 @@ it('refunds a Geidea order with the documented signature', function () {
         'api.merchant.geidea.net/*' => Http::response($this->fixture('geidea/refund.json'), 200),
     ]);
 
-    $result = Tahseel::refund(
+    $result = Paykit::refund(
         RefundRequest::forOrder('8473d501-35e0-46ca-f36f-08dbcbcad032', Money::of('250.00')),
         'geidea',
     );
@@ -198,20 +198,20 @@ it('refunds a Geidea order with the documented signature', function () {
             && (float) $request['refundAmount'] === 250.0
             && $request['timestamp'] === '11/30/2026 2:25:00 AM'
             && $request['signature'] === 'Fl9X+Syqvz+RQQ/MRtxXknkeXXJ8+RF4iM2N5nXAH7k='
-            && $request['callbackUrl'] === 'https://example.test/tahseel/webhooks/geidea';
+            && $request['callbackUrl'] === 'https://example.test/paykit/webhooks/geidea';
     });
 });
 
 it('refuses a Geidea refund without an amount', function () {
-    Tahseel::refund(RefundRequest::forOrder('8473d501-35e0-46ca-f36f-08dbcbcad032'), 'geidea');
+    Paykit::refund(RefundRequest::forOrder('8473d501-35e0-46ca-f36f-08dbcbcad032'), 'geidea');
 })->throws(InvalidPaymentRequestException::class);
 
 it('does not claim Geidea voids', function () {
-    Tahseel::void(VoidRequest::forOrder('8473d501-35e0-46ca-f36f-08dbcbcad032'), 'geidea');
+    Paykit::void(VoidRequest::forOrder('8473d501-35e0-46ca-f36f-08dbcbcad032'), 'geidea');
 })->throws(UnsupportedOperationException::class);
 
 it('refuses a refund on a driver that does not support it', function () {
-    Tahseel::extend('plain', fn (): Gateway => new class implements Gateway
+    Paykit::extend('plain', fn (): Gateway => new class implements Gateway
     {
         public function name(): string
         {
@@ -229,5 +229,5 @@ it('refuses a refund on a driver that does not support it', function () {
         }
     });
 
-    Tahseel::refund(RefundRequest::forTransaction('1'), 'plain');
+    Paykit::refund(RefundRequest::forTransaction('1'), 'plain');
 })->throws(UnsupportedOperationException::class);

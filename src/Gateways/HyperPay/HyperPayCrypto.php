@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\HyperPay;
+namespace Paykit\Gateways\HyperPay;
 
 /**
  * Decrypts HyperPay webhook payloads.

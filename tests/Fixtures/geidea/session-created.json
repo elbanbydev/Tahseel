@@ -3,7 +3,7 @@
         "id": "0b02b503-fbf8-49dd-cdec-08dcdb056790",
         "amount": 250.0,
         "currency": "EGP",
-        "callbackUrl": "https://example.test/tahseel/webhooks/geidea",
+        "callbackUrl": "https://example.test/paykit/webhooks/geidea",
         "returnUrl": "https://example.test/checkout/done",
         "expiryDate": "2026-11-30T02:40:00.0000000Z",
         "status": "Initiated",

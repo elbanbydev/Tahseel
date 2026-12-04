@@ -16,7 +16,7 @@
         "merchantPublicKey": "pk_test_geidea_public",
         "parentOrderId": null,
         "merchantReferenceId": "ORDER-1042",
-        "callbackUrl": "https://example.test/tahseel/webhooks/geidea",
+        "callbackUrl": "https://example.test/paykit/webhooks/geidea",
         "returnUrl": "https://example.test/checkout/done",
         "cardOnFile": false,
         "initiatedBy": "Internet",

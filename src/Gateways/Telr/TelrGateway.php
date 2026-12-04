@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\Telr;
+namespace Paykit\Gateways\Telr;
 
-use Tahseel\Contracts\Gateway;
-use Tahseel\Contracts\IdempotencyStore;
-use Tahseel\Data\Money;
-use Tahseel\Data\OperationResult;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\PaymentSession;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Idempotency\IdempotentCreation;
+use Paykit\Contracts\Gateway;
+use Paykit\Contracts\IdempotencyStore;
+use Paykit\Data\Money;
+use Paykit\Data\OperationResult;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\PaymentSession;
+use Paykit\Data\WebhookEvent;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Idempotency\IdempotentCreation;
 
 /**
  * Telr driver: the hosted payment page, the transaction advice webhook and
@@ -185,7 +185,7 @@ final class TelrGateway implements Gateway
         $secret = $this->string('secret_key');
 
         if ($secret === null) {
-            throw ConfigurationException::missing(self::NAME, ['tahseel.drivers.telr.secret_key']);
+            throw ConfigurationException::missing(self::NAME, ['paykit.drivers.telr.secret_key']);
         }
 
         $received = $payload['tran_check'] ?? null;
@@ -304,7 +304,7 @@ final class TelrGateway implements Gateway
 
         foreach ($required as $key) {
             if (! $this->present($key)) {
-                $missing[] = 'tahseel.drivers.telr.'.$key;
+                $missing[] = 'paykit.drivers.telr.'.$key;
             }
         }
 

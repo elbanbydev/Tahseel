@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Kashier\KashierGateway;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Kashier\KashierGateway;
 
 const KASHIER_WEBHOOK_HMAC = '69174e8af16273a043897d1913cbe19f965a18f3b0a14a7371c2e8fcf84ea2b6';
 
@@ -29,8 +29,8 @@ function kashierRequest(): PaymentRequest
 }
 
 it('resolves the kashier driver by name', function () {
-    expect(Tahseel::gateway('kashier'))->toBeInstanceOf(KashierGateway::class)
-        ->and(Tahseel::gateway('kashier')->name())->toBe('kashier');
+    expect(Paykit::gateway('kashier'))->toBeInstanceOf(KashierGateway::class)
+        ->and(Paykit::gateway('kashier')->name())->toBe('kashier');
 });
 
 it('creates a hosted session and returns its url', function () {
@@ -38,7 +38,7 @@ it('creates a hosted session and returns its url', function () {
         'api.kashier.io/*' => Http::response($this->fixture('kashier/session-created.json'), 200),
     ]);
 
-    $session = Tahseel::gateway('kashier')->createPayment(kashierRequest());
+    $session = Paykit::gateway('kashier')->createPayment(kashierRequest());
 
     expect($session->gateway)->toBe('kashier')
         ->and($session->intentionId)->toBe('9ad06b17-755b-4e21-9774-aff3e2726ac9')
@@ -58,7 +58,7 @@ it('creates a hosted session and returns its url', function () {
             && $request['allowedMethods'] === 'card,wallet'
             && $request['enable3DS'] === true
             && $request['merchantRedirect'] === 'https://example.test/checkout/done'
-            && $request['serverWebhook'] === 'https://example.test/tahseel/webhooks/kashier'
+            && $request['serverWebhook'] === 'https://example.test/paykit/webhooks/kashier'
             && $request['customer'] === ['reference' => 'ORDER-1042', 'email' => 'ahmed@example.com']
             && $request['metaData'] === ['customer_id' => '42']
             && $request['description'] === 'Pro plan';
@@ -70,7 +70,7 @@ it('keeps the decimal amount exact for whole and fractional amounts', function (
         'api.kashier.io/*' => Http::response($this->fixture('kashier/session-created.json'), 200),
     ]);
 
-    Tahseel::gateway('kashier')->createPayment(new PaymentRequest(
+    Paykit::gateway('kashier')->createPayment(new PaymentRequest(
         reference: 'ORDER-1043',
         amount: Money::minor(1999, 'EGP'),
         customer: new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '+201070645696'),
@@ -85,7 +85,7 @@ it('turns a Kashier rejection into a GatewayException', function () {
     ]);
 
     try {
-        Tahseel::gateway('kashier')->createPayment(kashierRequest());
+        Paykit::gateway('kashier')->createPayment(kashierRequest());
         $this->fail('Expected a GatewayException.');
     } catch (GatewayException $exception) {
         expect($exception->statusCode)->toBe(401)
@@ -95,14 +95,14 @@ it('turns a Kashier rejection into a GatewayException', function () {
 });
 
 it('refuses to run without Kashier credentials', function () {
-    config()->set('tahseel.drivers.kashier.api_key', null);
+    config()->set('paykit.drivers.kashier.api_key', null);
 
-    expect(fn () => Tahseel::gateway('kashier')->createPayment(kashierRequest()))
+    expect(fn () => Paykit::gateway('kashier')->createPayment(kashierRequest()))
         ->toThrow(ConfigurationException::class);
 });
 
 it('verifies and normalises a signed pay webhook', function () {
-    $event = Tahseel::gateway('kashier')->verifyAndParseWebhook(
+    $event = Paykit::gateway('kashier')->verifyAndParseWebhook(
         $this->fixture('kashier/webhook-pay.json'),
         [],
         ['x-kashier-signature' => [KASHIER_WEBHOOK_HMAC]],
@@ -118,7 +118,7 @@ it('verifies and normalises a signed pay webhook', function () {
 });
 
 it('rejects a webhook with a bad signature', function () {
-    Tahseel::gateway('kashier')->verifyAndParseWebhook(
+    Paykit::gateway('kashier')->verifyAndParseWebhook(
         $this->fixture('kashier/webhook-pay.json'),
         [],
         ['x-kashier-signature' => str_repeat('a', 64)],
@@ -126,25 +126,25 @@ it('rejects a webhook with a bad signature', function () {
 })->throws(InvalidSignatureException::class);
 
 it('rejects a webhook with no signature header', function () {
-    Tahseel::gateway('kashier')->verifyAndParseWebhook($this->fixture('kashier/webhook-pay.json'));
+    Paykit::gateway('kashier')->verifyAndParseWebhook($this->fixture('kashier/webhook-pay.json'));
 })->throws(InvalidSignatureException::class);
 
 it('rejects a webhook event it does not handle', function () {
     $payload = $this->fixture('kashier/webhook-pay.json');
     $payload['event'] = 'refund';
 
-    Tahseel::gateway('kashier')->verifyAndParseWebhook($payload, [], ['x-kashier-signature' => KASHIER_WEBHOOK_HMAC]);
+    Paykit::gateway('kashier')->verifyAndParseWebhook($payload, [], ['x-kashier-signature' => KASHIER_WEBHOOK_HMAC]);
 })->throws(InvalidWebhookException::class);
 
 it('accepts a kashier webhook through the endpoint', function () {
-    $this->postJson('/tahseel/webhooks/kashier?mode=test', $this->fixture('kashier/webhook-pay.json'), [
+    $this->postJson('/paykit/webhooks/kashier?mode=test', $this->fixture('kashier/webhook-pay.json'), [
         'x-kashier-signature' => KASHIER_WEBHOOK_HMAC,
     ])->assertOk()->assertJson(['status' => 'ok']);
 });
 
 it('refuses to call kashier without a redirect URL, which its sandbox requires', function () {
     Http::fake();
-    config()->set('tahseel.drivers.kashier.redirection_url', null);
+    config()->set('paykit.drivers.kashier.redirection_url', null);
 
     $request = new PaymentRequest(
         reference: 'ORDER-1',
@@ -152,7 +152,7 @@ it('refuses to call kashier without a redirect URL, which its sandbox requires',
         customer: new Customer(firstName: 'A', lastName: 'B', phone: '01000000000', email: 'a@example.com'),
     );
 
-    expect(fn () => Tahseel::gateway('kashier')->createPayment($request))
+    expect(fn () => Paykit::gateway('kashier')->createPayment($request))
         ->toThrow(ConfigurationException::class, 'redirection URL');
 
     Http::assertNothingSent();

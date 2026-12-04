@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Contracts;
+namespace Paykit\Contracts;
 
-use Tahseel\Data\OperationResult;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
+use Paykit\Data\OperationResult;
+use Paykit\Data\RefundRequest;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
 
 /**
  * A driver that can return money for a payment it took.

@@ -7,7 +7,7 @@
   "cart_amount": "500.00",
   "tran_currency": "",
   "tran_total": "0",
-  "callback": "https://example.test/tahseel/webhooks/paytabs",
+  "callback": "https://example.test/paykit/webhooks/paytabs",
   "return": "https://example.test/checkout/done",
   "redirect_url": "https://secure-egypt.paytabs.com/payment/page/59801A2682E4BE2CF1C51795B97FF7075AC8939FC94067FFE7D46BD2",
   "serviceId": 2,

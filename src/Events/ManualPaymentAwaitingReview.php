@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Events;
+namespace Paykit\Events;
 
-use Tahseel\Models\ManualPayment;
+use Paykit\Models\ManualPayment;
 
 /**
  * A manual payment needs a human: the customer sent proof. Listen to this to tell your team (mail, Slack,
- * a Laravel notification). Tahseel does not send anything itself.
+ * a Laravel notification). Paykit does not send anything itself.
  */
 final readonly class ManualPaymentAwaitingReview
 {

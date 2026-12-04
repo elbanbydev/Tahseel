@@ -7,8 +7,8 @@ A short guide from zero to a first payment. Full details live in the [README](..
 ## 1. Install
 
 ```bash
-composer require elbanbydev/tahseel
-php artisan vendor:publish --tag=tahseel-config
+composer require elbanbydev/paykit
+php artisan vendor:publish --tag=paykit-config
 ```
 
 The package ships no default keys and no test accounts.
@@ -18,19 +18,19 @@ The package ships no default keys and no test accounts.
 In `.env`, fill in the gateway you have an account with. Paymob example:
 
 ```env
-TAHSEEL_GATEWAY=paymob
+PAYKIT_GATEWAY=paymob
 PAYMOB_SECRET_KEY=sk_test_...
 PAYMOB_PUBLIC_KEY=pk_test_...
 PAYMOB_HMAC_SECRET=...
 PAYMOB_INTEGRATION_IDS=5123456
-PAYMOB_NOTIFICATION_URL=https://your-app.test/tahseel/webhooks/paymob
+PAYMOB_NOTIFICATION_URL=https://your-app.test/paykit/webhooks/paymob
 PAYMOB_REDIRECTION_URL=https://your-app.test/checkout/done
 ```
 
-Each gateway has its own section in `config/tahseel.php` with exactly what it needs. Before the first payment, run:
+Each gateway has its own section in `config/paykit.php` with exactly what it needs. Before the first payment, run:
 
 ```bash
-php artisan tahseel:check
+php artisan paykit:check
 ```
 
 It prints one line per driver: `ok`, or `missing` with the key and its environment variable. It also warns about unsafe setups (plain-HTTP URLs, a volatile idempotency cache store, receipts on a public disk).
@@ -38,12 +38,12 @@ It prints one line per driver: `ok`, or `missing` with the key and its environme
 ## 3. First payment
 
 ```php
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Facades\Tahseel;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Facades\Paykit;
 
-$session = Tahseel::createPayment(new PaymentRequest(
+$session = Paykit::createPayment(new PaymentRequest(
     reference: 'ORDER-1042',
     amount: Money::of('250.00', 'EGP'),   // stored as 25000 piastres
     customer: new Customer(
@@ -61,11 +61,11 @@ return redirect()->away($session->checkoutUrl);
 - `PaymentSession` carries `orderId` and `checkoutUrl`. Store the reference and the order id with your order; they come back in the callback.
 - Retrying with the same `idempotencyKey` returns the same session; the gateway is not called twice.
 
-Want proof your keys really work? `php artisan tahseel:smoke` starts one real payment on the gateway (it only reserves a payment page; no money moves at this step).
+Want proof your keys really work? `php artisan paykit:smoke` starts one real payment on the gateway (it only reserves a payment page; no money moves at this step).
 
 ## 4. Callbacks
 
-The package registers `POST /tahseel/webhooks/{gateway}` itself (the path is configurable via `tahseel.webhooks.path`). Point the gateway's `notification_url` at it.
+The package registers `POST /paykit/webhooks/{gateway}` itself (the path is configurable via `paykit.webhooks.path`). Point the gateway's `notification_url` at it.
 
 **No callback is read before its signature checks out.** A wrong signature is refused, not guessed. Duplicates are filtered: one transaction reaches your code once. And a callback older than one already processed will not move the order backwards.
 
@@ -73,7 +73,7 @@ Listen for the result through events:
 
 ```php
 use Illuminate\Support\Facades\Event;
-use Tahseel\Events\PaymentSucceeded;
+use Paykit\Events\PaymentSucceeded;
 
 Event::listen(function (PaymentSucceeded $event) {
     $event->event->reference;        // 'ORDER-1042'
@@ -82,8 +82,8 @@ Event::listen(function (PaymentSucceeded $event) {
 });
 ```
 
-- `Tahseel\Events\PaymentSucceeded` - the payment succeeded.
-- `Tahseel\Events\PaymentFailed` - the payment failed or was rejected.
+- `Paykit\Events\PaymentSucceeded` - the payment succeeded.
+- `Paykit\Events\PaymentFailed` - the payment failed or was rejected.
 
 The `redirection_url` the customer lands on is **not signed** and anyone can open it: never update an order from it; state changes come only from the verified webhook.
 
@@ -91,14 +91,14 @@ The `redirection_url` the customer lands on is **not signed** and anyone can ope
 
 No Egyptian wallet publishes a merchant API, so this driver does the manual part properly:
 
-1. `Tahseel::createPayment($request->withMethod('vodafone_cash'), 'manual')` returns a **reference** nobody can guess, the receiving account (wallet number or InstaPay handle) and the amount; show them to the customer.
+1. `Paykit::createPayment($request->withMethod('vodafone_cash'), 'manual')` returns a **reference** nobody can guess, the receiving account (wallet number or InstaPay handle) and the amount; show them to the customer.
 2. The customer transfers the exact amount and uploads a receipt photo to the proof route.
-3. Someone on your team reviews in the **panel** (`/tahseel/manual/panel`) and approves or rejects. Approval raises the same `PaymentSucceeded` the gateways raise.
+3. Someone on your team reviews in the **panel** (`/paykit/manual/panel`) and approves or rejects. Approval raises the same `PaymentSucceeded` the gateways raise.
 
 This driver needs a migration:
 
 ```bash
-php artisan vendor:publish --tag=tahseel-migrations
+php artisan vendor:publish --tag=paykit-migrations
 php artisan migrate
 ```
 

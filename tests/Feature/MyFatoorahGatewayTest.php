@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\MyFatoorah\MyFatoorahGateway;
-use Tahseel\Gateways\MyFatoorah\MyFatoorahSignature;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\MyFatoorah\MyFatoorahGateway;
+use Paykit\Gateways\MyFatoorah\MyFatoorahSignature;
 
 // Both values come from an independent HMAC-SHA-256/base64 implementation,
 // not from the class under test, so a wrong recipe fails loudly here.
@@ -34,8 +34,8 @@ function myfatoorahRequest(): PaymentRequest
 }
 
 it('resolves the myfatoorah driver by name', function () {
-    expect(Tahseel::gateway('myfatoorah'))->toBeInstanceOf(MyFatoorahGateway::class)
-        ->and(Tahseel::gateway('myfatoorah')->name())->toBe('myfatoorah');
+    expect(Paykit::gateway('myfatoorah'))->toBeInstanceOf(MyFatoorahGateway::class)
+        ->and(Paykit::gateway('myfatoorah')->name())->toBe('myfatoorah');
 });
 
 it('creates an invoice link and returns its url', function () {
@@ -43,7 +43,7 @@ it('creates an invoice link and returns its url', function () {
         'apitest.myfatoorah.com/*' => Http::response($this->fixture('myfatoorah/send-payment.json'), 200),
     ]);
 
-    $session = Tahseel::gateway('myfatoorah')->createPayment(myfatoorahRequest());
+    $session = Paykit::gateway('myfatoorah')->createPayment(myfatoorahRequest());
 
     expect($session->gateway)->toBe('myfatoorah')
         ->and($session->reference)->toBe('ORDER-1042')
@@ -63,7 +63,7 @@ it('creates an invoice link and returns its url', function () {
             && $request['UserDefinedField'] === 'ORDER-1042'
             && $request['Language'] === 'EN'
             && $request['CallBackUrl'] === 'https://example.test/checkout/done'
-            && $request['WebhookUrl'] === 'https://example.test/tahseel/webhooks/myfatoorah';
+            && $request['WebhookUrl'] === 'https://example.test/paykit/webhooks/myfatoorah';
     });
 });
 
@@ -78,7 +78,7 @@ it('treats a 200 envelope with IsSuccess false as a gateway failure', function (
     ]);
 
     try {
-        Tahseel::gateway('myfatoorah')->createPayment(myfatoorahRequest());
+        Paykit::gateway('myfatoorah')->createPayment(myfatoorahRequest());
         $this->fail('Expected a GatewayException.');
     } catch (GatewayException $exception) {
         expect($exception->gateway)->toBe('myfatoorah')
@@ -87,14 +87,14 @@ it('treats a 200 envelope with IsSuccess false as a gateway failure', function (
 });
 
 it('refuses to run without an api key', function () {
-    config()->set('tahseel.drivers.myfatoorah.api_key', null);
+    config()->set('paykit.drivers.myfatoorah.api_key', null);
 
-    expect(fn () => Tahseel::gateway('myfatoorah')->createPayment(myfatoorahRequest()))
+    expect(fn () => Paykit::gateway('myfatoorah')->createPayment(myfatoorahRequest()))
         ->toThrow(ConfigurationException::class);
 });
 
 it('verifies and normalises a signed payment webhook', function () {
-    $event = Tahseel::gateway('myfatoorah')->verifyAndParseWebhook(
+    $event = Paykit::gateway('myfatoorah')->verifyAndParseWebhook(
         $this->fixture('myfatoorah/webhook-pay.json'),
         [],
         ['myfatoorah-signature' => MYFATOORAH_PAYMENT_SIGNATURE],
@@ -111,7 +111,7 @@ it('verifies and normalises a signed payment webhook', function () {
 });
 
 it('accepts the signature header whatever its case or shape', function () {
-    $event = Tahseel::gateway('myfatoorah')->verifyAndParseWebhook(
+    $event = Paykit::gateway('myfatoorah')->verifyAndParseWebhook(
         $this->fixture('myfatoorah/webhook-pay.json'),
         [],
         ['MyFatoorah-Signature' => [MYFATOORAH_PAYMENT_SIGNATURE]],
@@ -131,14 +131,14 @@ it('normalises a three-decimal KWD amount from the signed payload', function () 
         'test-webhook-secret',
     );
 
-    $event = Tahseel::gateway('myfatoorah')->verifyAndParseWebhook($payload, [], ['myfatoorah-signature' => $signed]);
+    $event = Paykit::gateway('myfatoorah')->verifyAndParseWebhook($payload, [], ['myfatoorah-signature' => $signed]);
 
     expect($event->amount->minor)->toBe(25000)
         ->and($event->amount->currency)->toBe('KWD');
 });
 
 it('rejects a payment webhook with a bad or missing signature', function () {
-    $gateway = Tahseel::gateway('myfatoorah');
+    $gateway = Paykit::gateway('myfatoorah');
 
     expect(fn () => $gateway->verifyAndParseWebhook($this->fixture('myfatoorah/webhook-pay.json'), [], ['myfatoorah-signature' => 'forged']))
         ->toThrow(InvalidSignatureException::class);
@@ -151,7 +151,7 @@ it('rejects a payment webhook whose signed fields were tampered with', function 
     $payload = $this->fixture('myfatoorah/webhook-pay.json');
     $payload['Data']['Transaction']['Status'] = 'FAILED';
 
-    expect(fn () => Tahseel::gateway('myfatoorah')->verifyAndParseWebhook($payload, [], ['myfatoorah-signature' => MYFATOORAH_PAYMENT_SIGNATURE]))
+    expect(fn () => Paykit::gateway('myfatoorah')->verifyAndParseWebhook($payload, [], ['myfatoorah-signature' => MYFATOORAH_PAYMENT_SIGNATURE]))
         ->toThrow(InvalidSignatureException::class);
 });
 
@@ -165,7 +165,7 @@ it('maps a failed transaction status to a failed payment', function () {
         'test-webhook-secret',
     );
 
-    $event = Tahseel::gateway('myfatoorah')->verifyAndParseWebhook($payload, [], ['myfatoorah-signature' => $signed]);
+    $event = Paykit::gateway('myfatoorah')->verifyAndParseWebhook($payload, [], ['myfatoorah-signature' => $signed]);
 
     expect($event->status)->toBe(PaymentStatus::Failed)
         ->and($event->isSuccessful())->toBeFalse();
@@ -180,12 +180,12 @@ it('refuses a transaction status it does not know instead of guessing', function
         'test-webhook-secret',
     );
 
-    expect(fn () => Tahseel::gateway('myfatoorah')->verifyAndParseWebhook($payload, [], ['myfatoorah-signature' => $signed]))
+    expect(fn () => Paykit::gateway('myfatoorah')->verifyAndParseWebhook($payload, [], ['myfatoorah-signature' => $signed]))
         ->toThrow(InvalidWebhookException::class);
 });
 
 it('verifies and normalises a signed refund webhook', function () {
-    $event = Tahseel::gateway('myfatoorah')->verifyAndParseWebhook(
+    $event = Paykit::gateway('myfatoorah')->verifyAndParseWebhook(
         $this->fixture('myfatoorah/webhook-refund.json'),
         [],
         ['myfatoorah-signature' => MYFATOORAH_REFUND_SIGNATURE],
@@ -202,7 +202,7 @@ it('refuses an event code it does not handle', function () {
     $payload = $this->fixture('myfatoorah/webhook-pay.json');
     $payload['Event']['Code'] = 9;
 
-    expect(fn () => Tahseel::gateway('myfatoorah')->verifyAndParseWebhook($payload, [], ['myfatoorah-signature' => 'irrelevant']))
+    expect(fn () => Paykit::gateway('myfatoorah')->verifyAndParseWebhook($payload, [], ['myfatoorah-signature' => 'irrelevant']))
         ->toThrow(InvalidWebhookException::class);
 });
 
@@ -211,7 +211,7 @@ it('requests a refund against the payment id and reports it pending', function (
         'apitest.myfatoorah.com/*' => Http::response($this->fixture('myfatoorah/refund.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('myfatoorah')->refund(new RefundRequest(
+    $result = Paykit::gateway('myfatoorah')->refund(new RefundRequest(
         transactionId: '070727123456781234',
         orderId: '123456',
         amount: Money::of('250.00', 'KWD'),
@@ -237,19 +237,19 @@ it('falls back to the invoice id when a refund has no payment id', function () {
         'apitest.myfatoorah.com/*' => Http::response($this->fixture('myfatoorah/refund.json'), 200),
     ]);
 
-    Tahseel::gateway('myfatoorah')->refund(new RefundRequest(orderId: '123456', amount: Money::of('250.00', 'KWD')));
+    Paykit::gateway('myfatoorah')->refund(new RefundRequest(orderId: '123456', amount: Money::of('250.00', 'KWD')));
 
     Http::assertSent(fn (Request $request): bool => $request['KeyType'] === 'InvoiceId' && $request['Key'] === '123456');
 });
 
 it('requires a payment or invoice id for any refund', function () {
-    expect(fn () => Tahseel::gateway('myfatoorah')->refund(new RefundRequest(amount: Money::of('250.00', 'KWD'))))
+    expect(fn () => Paykit::gateway('myfatoorah')->refund(new RefundRequest(amount: Money::of('250.00', 'KWD'))))
         ->toThrow(InvalidPaymentRequestException::class);
 });
 
 it('demands a webhook secret before parsing webhooks', function () {
-    config()->set('tahseel.drivers.myfatoorah.webhook_secret', null);
+    config()->set('paykit.drivers.myfatoorah.webhook_secret', null);
 
-    expect(fn () => Tahseel::gateway('myfatoorah')->verifyAndParseWebhook($this->fixture('myfatoorah/webhook-pay.json'), [], []))
+    expect(fn () => Paykit::gateway('myfatoorah')->verifyAndParseWebhook($this->fixture('myfatoorah/webhook-pay.json'), [], []))
         ->toThrow(ConfigurationException::class);
 });

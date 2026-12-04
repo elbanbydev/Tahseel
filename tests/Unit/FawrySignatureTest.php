@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Gateways\Fawry\FawrySignature;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Gateways\Fawry\FawrySignature;
 
 const FAWRY_TEST_SECURE_KEY = '259af31fc2f74453b3a55739b21ae9ef';
 

@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Events\PaymentPending;
-use Tahseel\Events\PaymentSucceeded;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Fawry\FawrySignature;
-use Tahseel\Gateways\Kashier\KashierSignature;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Events\PaymentPending;
+use Paykit\Events\PaymentSucceeded;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Fawry\FawrySignature;
+use Paykit\Gateways\Kashier\KashierSignature;
 
 // FAWRY_TEST_SECURE_KEY comes from tests/Unit/FawrySignatureTest.php (same value).
 
@@ -27,17 +27,17 @@ it('dispatches a status change on the same Fawry reference instead of dropping i
     $new['orderStatus'] = 'NEW';
     unset($new['paymentRefrenceNumber'], $new['paymentTime']);
 
-    $this->post('/tahseel/webhooks/fawry', stFawry($new))
+    $this->post('/paykit/webhooks/fawry', stFawry($new))
         ->assertOk()
         ->assertJson(['status' => 'ok']);
 
     $paid = $this->fixture('fawry/notification-paid.json');
 
-    $this->post('/tahseel/webhooks/fawry', stFawry($paid))
+    $this->post('/paykit/webhooks/fawry', stFawry($paid))
         ->assertOk()
         ->assertJson(['status' => 'ok']);
 
-    $this->post('/tahseel/webhooks/fawry', stFawry($paid))
+    $this->post('/paykit/webhooks/fawry', stFawry($paid))
         ->assertOk()
         ->assertJson(['status' => 'duplicate']);
 
@@ -50,7 +50,7 @@ it('drops a Fawry callback older than one already handled, reading paymentTime a
 
     $paid = $this->fixture('fawry/notification-paid.json');
 
-    $this->post('/tahseel/webhooks/fawry', stFawry($paid))
+    $this->post('/paykit/webhooks/fawry', stFawry($paid))
         ->assertOk()
         ->assertJson(['status' => 'ok']);
 
@@ -59,7 +59,7 @@ it('drops a Fawry callback older than one already handled, reading paymentTime a
     $older['paymentTime'] = 1676356569911 - 3_600_000;
     unset($older['paymentRefrenceNumber']);
 
-    $this->post('/tahseel/webhooks/fawry', stFawry($older))
+    $this->post('/paykit/webhooks/fawry', stFawry($older))
         ->assertOk()
         ->assertJson(['status' => 'stale']);
 
@@ -95,7 +95,7 @@ it('reads a Geidea refund from detailedStatus when the signed status stays Succe
     $payload = $this->fixture('geidea/callback-success.json');
     $payload['order']['detailedStatus'] = 'Refunded';
 
-    $event = Tahseel::gateway('geidea')->verifyAndParseWebhook($payload);
+    $event = Paykit::gateway('geidea')->verifyAndParseWebhook($payload);
 
     expect($event->status)->toBe(PaymentStatus::Refunded)
         ->and($event->refunded)->toBeTrue()
@@ -105,7 +105,7 @@ it('reads a Geidea refund from detailedStatus when the signed status stays Succe
 it('uses the Geidea per-callback timeStamp for ordering, not the constant order creation date', function () {
     $payload = $this->fixture('geidea/callback-success.json');
 
-    $event = Tahseel::gateway('geidea')->verifyAndParseWebhook($payload);
+    $event = Paykit::gateway('geidea')->verifyAndParseWebhook($payload);
 
     expect($event->createdAt)->toBe('30/11/2026 02:25:00');
 });
@@ -115,7 +115,7 @@ it('maps a signed Kashier refund status to refunded', function () {
     $payload['data']['status'] = 'REFUNDED';
     $signature = KashierSignature::compute($payload['data'], 'pk_test_kashier_api_key');
 
-    $event = Tahseel::gateway('kashier')->verifyAndParseWebhook($payload, [], ['x-kashier-signature' => [$signature]]);
+    $event = Paykit::gateway('kashier')->verifyAndParseWebhook($payload, [], ['x-kashier-signature' => [$signature]]);
 
     expect($event->status)->toBe(PaymentStatus::Refunded)
         ->and($event->refunded)->toBeTrue();
@@ -126,5 +126,5 @@ it('refuses a signed Kashier status it does not know instead of calling it pendi
     $payload['data']['status'] = 'SOMETHING_NEW';
     $signature = KashierSignature::compute($payload['data'], 'pk_test_kashier_api_key');
 
-    Tahseel::gateway('kashier')->verifyAndParseWebhook($payload, [], ['x-kashier-signature' => [$signature]]);
+    Paykit::gateway('kashier')->verifyAndParseWebhook($payload, [], ['x-kashier-signature' => [$signature]]);
 })->throws(InvalidWebhookException::class);

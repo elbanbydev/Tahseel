@@ -8,15 +8,15 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Events\PaymentFailed;
-use Tahseel\Events\PaymentSucceeded;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Manual\ManualPayments;
-use Tahseel\Models\ManualPayment;
-use Tahseel\Tests\Support\TestUser;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Events\PaymentFailed;
+use Paykit\Events\PaymentSucceeded;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Manual\ManualPayments;
+use Paykit\Models\ManualPayment;
+use Paykit\Tests\Support\TestUser;
 
 uses(RefreshDatabase::class);
 
@@ -40,7 +40,7 @@ function otherUser(): TestUser
 
 function openManualPayment(string $reference = 'ORDER-1042', string $amount = '250.00'): ManualPayment
 {
-    Tahseel::createPayment(PaymentRequest::make($reference, Money::of($amount, 'EGP'), new Customer(
+    Paykit::createPayment(PaymentRequest::make($reference, Money::of($amount, 'EGP'), new Customer(
         firstName: 'Ahmed',
         lastName: 'Elbanby',
         phone: '01070645696',
@@ -53,22 +53,22 @@ function openManualPayment(string $reference = 'ORDER-1042', string $amount = '2
 it('shows the panel only to a signed-in user with the ability', function () {
     openManualPayment();
 
-    $this->get('/tahseel/manual/panel')->assertForbidden();
+    $this->get('/paykit/manual/panel')->assertForbidden();
 
-    $this->actingAs(otherUser())->get('/tahseel/manual/panel')->assertForbidden();
+    $this->actingAs(otherUser())->get('/paykit/manual/panel')->assertForbidden();
 
-    $this->actingAs(adminUser())->get('/tahseel/manual/panel')->assertOk()->assertSee('ORDER-1042');
+    $this->actingAs(adminUser())->get('/paykit/manual/panel')->assertOk()->assertSee('ORDER-1042');
 });
 
 it('closes the panel when no ability is configured', function () {
-    config()->set('tahseel.drivers.manual.panel.ability', null);
+    config()->set('paykit.drivers.manual.panel.ability', null);
 
-    $this->actingAs(adminUser())->get('/tahseel/manual/panel')->assertForbidden();
+    $this->actingAs(adminUser())->get('/paykit/manual/panel')->assertForbidden();
 });
 
 it('guards the panel routes with the web middleware and POST only', function () {
-    $route = Route::getRoutes()->getByName('tahseel.manual.panel.approve');
-    $proofRoute = Route::getRoutes()->getByName('tahseel.manual.proof');
+    $route = Route::getRoutes()->getByName('paykit.manual.panel.approve');
+    $proofRoute = Route::getRoutes()->getByName('paykit.manual.proof');
 
     expect($route)->not->toBeNull()
         ->and($route->methods())->toBe(['POST'])
@@ -77,14 +77,14 @@ it('guards the panel routes with the web middleware and POST only', function () 
         ->and($proofRoute->methods())->toBe(['POST'])
         ->and($proofRoute->gatherMiddleware())->toContain('web');
 
-    $this->actingAs(adminUser())->get('/tahseel/manual/panel/MAN-TEST/approve')->assertStatus(405);
+    $this->actingAs(adminUser())->get('/paykit/manual/panel/MAN-TEST/approve')->assertStatus(405);
 });
 
 it('approves a payment and raises PaymentSucceeded once, with the stored amount', function () {
     $payment = openManualPayment();
 
     $this->actingAs(adminUser())
-        ->post('/tahseel/manual/panel/'.$payment->reference.'/approve', ['note' => 'seen in the wallet'])
+        ->post('/paykit/manual/panel/'.$payment->reference.'/approve', ['note' => 'seen in the wallet'])
         ->assertRedirect();
 
     $payment->refresh();
@@ -107,7 +107,7 @@ it('approves a payment and raises PaymentSucceeded once, with the stored amount'
 it('ignores an amount, a currency or a status sent with the approval', function () {
     $payment = openManualPayment();
 
-    $this->actingAs(adminUser())->post('/tahseel/manual/panel/'.$payment->reference.'/approve', [
+    $this->actingAs(adminUser())->post('/paykit/manual/panel/'.$payment->reference.'/approve', [
         'amount_minor' => 1,
         'amount' => '1.00',
         'currency' => 'USD',
@@ -129,10 +129,10 @@ it('ignores an amount, a currency or a status sent with the approval', function 
 it('does not raise a second event when the same payment is approved twice', function () {
     $payment = openManualPayment();
 
-    $this->actingAs(adminUser())->post('/tahseel/manual/panel/'.$payment->reference.'/approve')->assertRedirect();
-    $this->actingAs(adminUser())->post('/tahseel/manual/panel/'.$payment->reference.'/approve')
+    $this->actingAs(adminUser())->post('/paykit/manual/panel/'.$payment->reference.'/approve')->assertRedirect();
+    $this->actingAs(adminUser())->post('/paykit/manual/panel/'.$payment->reference.'/approve')
         ->assertRedirect()
-        ->assertSessionHas('tahseel', 'That payment was already decided; nothing changed.');
+        ->assertSessionHas('paykit', 'That payment was already decided; nothing changed.');
 
     Event::assertDispatchedTimes(PaymentSucceeded::class, 1);
 });
@@ -140,7 +140,7 @@ it('does not raise a second event when the same payment is approved twice', func
 it('rejects a payment, raises PaymentFailed, and refuses to approve it afterwards', function () {
     $payment = openManualPayment();
 
-    $this->actingAs(adminUser())->post('/tahseel/manual/panel/'.$payment->reference.'/reject')->assertRedirect();
+    $this->actingAs(adminUser())->post('/paykit/manual/panel/'.$payment->reference.'/reject')->assertRedirect();
 
     $payment->refresh();
 
@@ -148,9 +148,9 @@ it('rejects a payment, raises PaymentFailed, and refuses to approve it afterward
 
     Event::assertDispatchedTimes(PaymentFailed::class, 1);
 
-    $this->actingAs(adminUser())->post('/tahseel/manual/panel/'.$payment->reference.'/approve')
+    $this->actingAs(adminUser())->post('/paykit/manual/panel/'.$payment->reference.'/approve')
         ->assertRedirect()
-        ->assertSessionHasErrors('tahseel');
+        ->assertSessionHasErrors('paykit');
 
     expect($payment->refresh()->status->value)->toBe('rejected');
     Event::assertNotDispatched(PaymentSucceeded::class);
@@ -161,9 +161,9 @@ it('refuses to approve a payment whose window has passed', function () {
 
     $payment->forceFill(['expires_at' => now()->subMinute()])->save();
 
-    $this->actingAs(adminUser())->post('/tahseel/manual/panel/'.$payment->reference.'/approve')
+    $this->actingAs(adminUser())->post('/paykit/manual/panel/'.$payment->reference.'/approve')
         ->assertRedirect()
-        ->assertSessionHasErrors('tahseel');
+        ->assertSessionHasErrors('paykit');
 
     expect($payment->refresh()->status->value)->toBe('pending');
     Event::assertNotDispatched(PaymentSucceeded::class);
@@ -171,14 +171,14 @@ it('refuses to approve a payment whose window has passed', function () {
 
 it('answers 404 for a reference nobody opened', function () {
     $this->actingAs(adminUser())
-        ->post('/tahseel/manual/panel/MAN-DOESNOTEXIST/approve')
+        ->post('/paykit/manual/panel/MAN-DOESNOTEXIST/approve')
         ->assertNotFound();
 });
 
 it('takes the customer transfer reference and marks the payment for review', function () {
     $payment = openManualPayment();
 
-    $this->postJson('/tahseel/manual/'.$payment->reference.'/proof', [
+    $this->postJson('/paykit/manual/'.$payment->reference.'/proof', [
         'transfer_reference' => '123456789',
     ])->assertOk()->assertJson(['status' => 'awaiting_review']);
 
@@ -192,25 +192,25 @@ it('takes the customer transfer reference and marks the payment for review', fun
 it('stores a receipt on the private disk and serves it only through the panel', function () {
     $payment = openManualPayment();
 
-    $this->post('/tahseel/manual/'.$payment->reference.'/proof', [
+    $this->post('/paykit/manual/'.$payment->reference.'/proof', [
         'proof' => UploadedFile::fake()->create('receipt.pdf', 20, 'application/pdf'),
     ])->assertOk();
 
     $payment->refresh();
 
-    expect($payment->proof_path)->toStartWith('tahseel/proofs/'.$payment->reference.'/');
+    expect($payment->proof_path)->toStartWith('paykit/proofs/'.$payment->reference.'/');
 
     Storage::disk('local')->assertExists((string) $payment->proof_path);
 
-    $this->get('/tahseel/manual/panel/'.$payment->reference.'/proof')->assertForbidden();
-    $this->actingAs(otherUser())->get('/tahseel/manual/panel/'.$payment->reference.'/proof')->assertForbidden();
-    $this->actingAs(adminUser())->get('/tahseel/manual/panel/'.$payment->reference.'/proof')->assertOk();
+    $this->get('/paykit/manual/panel/'.$payment->reference.'/proof')->assertForbidden();
+    $this->actingAs(otherUser())->get('/paykit/manual/panel/'.$payment->reference.'/proof')->assertForbidden();
+    $this->actingAs(adminUser())->get('/paykit/manual/panel/'.$payment->reference.'/proof')->assertOk();
 });
 
 it('refuses a receipt that is not an image or a pdf', function () {
     $payment = openManualPayment();
 
-    $this->post('/tahseel/manual/'.$payment->reference.'/proof', [
+    $this->post('/paykit/manual/'.$payment->reference.'/proof', [
         'proof' => UploadedFile::fake()->create('shell.php', 2, 'application/x-php'),
     ], ['Accept' => 'application/json'])->assertStatus(422);
 
@@ -220,29 +220,29 @@ it('refuses a receipt that is not an image or a pdf', function () {
 it('refuses a submission with neither a reference nor a receipt', function () {
     $payment = openManualPayment();
 
-    $this->postJson('/tahseel/manual/'.$payment->reference.'/proof', [])->assertStatus(422);
+    $this->postJson('/paykit/manual/'.$payment->reference.'/proof', [])->assertStatus(422);
 });
 
 it('refuses proof on a payment that was already decided', function () {
     $payment = openManualPayment();
 
-    $this->actingAs(adminUser())->post('/tahseel/manual/panel/'.$payment->reference.'/approve');
+    $this->actingAs(adminUser())->post('/paykit/manual/panel/'.$payment->reference.'/approve');
 
-    $this->postJson('/tahseel/manual/'.$payment->reference.'/proof', ['transfer_reference' => '123'])
+    $this->postJson('/paykit/manual/'.$payment->reference.'/proof', ['transfer_reference' => '123'])
         ->assertStatus(409);
 });
 
 it('answers 404 for proof against a reference nobody opened', function () {
-    $this->postJson('/tahseel/manual/MAN-DOESNOTEXIST/proof', ['transfer_reference' => '123'])
+    $this->postJson('/paykit/manual/MAN-DOESNOTEXIST/proof', ['transfer_reference' => '123'])
         ->assertNotFound();
 });
 
 it('renders the panel in Arabic with RTL when the panel locale is ar', function () {
-    config()->set('tahseel.drivers.manual.panel.locale', 'ar');
+    config()->set('paykit.drivers.manual.panel.locale', 'ar');
 
     openManualPayment();
 
-    $this->actingAs(adminUser())->get('/tahseel/manual/panel')
+    $this->actingAs(adminUser())->get('/paykit/manual/panel')
         ->assertOk()
         ->assertSee('lang="ar"', false)
         ->assertSee('dir="rtl"', false)
@@ -254,28 +254,28 @@ it('renders the panel in Arabic with RTL when the panel locale is ar', function 
 it('keeps the panel in English by default and honours an app Arabic locale', function () {
     openManualPayment();
 
-    $this->actingAs(adminUser())->get('/tahseel/manual/panel')
+    $this->actingAs(adminUser())->get('/paykit/manual/panel')
         ->assertOk()
         ->assertSee('lang="en"', false)
         ->assertSee('>Approve<', false);
 
     app()->setLocale('ar');
 
-    $this->actingAs(adminUser())->get('/tahseel/manual/panel')
+    $this->actingAs(adminUser())->get('/paykit/manual/panel')
         ->assertOk()
         ->assertSee('المدفوعات اليدوية');
 });
 
 it('flashes decisions in the panel locale', function () {
-    config()->set('tahseel.drivers.manual.panel.locale', 'ar');
+    config()->set('paykit.drivers.manual.panel.locale', 'ar');
 
     $payment = openManualPayment();
     app(ManualPayments::class)->submitProof($payment->reference, 'VOD-1234');
     $payment->refresh();
 
-    $this->actingAs(adminUser())->post('/tahseel/manual/panel/'.$payment->reference.'/approve')
+    $this->actingAs(adminUser())->post('/paykit/manual/panel/'.$payment->reference.'/approve')
         ->assertRedirect()
-        ->assertSessionHas('tahseel', 'تم قبول الدفعة.');
+        ->assertSessionHas('paykit', 'تم قبول الدفعة.');
 });
 
 it('paginates the panel at fifty payments and keeps the filter on page two', function () {
@@ -283,10 +283,10 @@ it('paginates the panel at fifty payments and keeps the filter on page two', fun
         openManualPayment(sprintf('ORDER-PAGE-%03d', $i));
     }
 
-    $first = $this->actingAs(adminUser())->get('/tahseel/manual/panel')->assertOk();
+    $first = $this->actingAs(adminUser())->get('/paykit/manual/panel')->assertOk();
     $first->assertSee('page=2', false);
 
-    $this->actingAs(adminUser())->get('/tahseel/manual/panel?status=open&page=2')
+    $this->actingAs(adminUser())->get('/paykit/manual/panel?status=open&page=2')
         ->assertOk()
         ->assertSee('ORDER-PAGE-005');
 });

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Exceptions;
+namespace Paykit\Exceptions;
 
 /**
  * Thrown when a driver is asked for something it deliberately does not do.
  */
-final class UnsupportedOperationException extends TahseelException
+final class UnsupportedOperationException extends PaykitException
 {
     public static function forGateway(string $gateway, string $operation): self
     {

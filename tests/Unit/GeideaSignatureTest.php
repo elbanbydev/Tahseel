@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Gateways\Geidea\GeideaSignature;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Gateways\Geidea\GeideaSignature;
 
 const GEIDEA_TEST_PASSWORD = 'geidea_api_password';
 

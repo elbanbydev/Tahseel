@@ -2,32 +2,32 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Tests;
+namespace Paykit\Tests;
 
 use Orchestra\Testbench\TestCase as Orchestra;
-use Tahseel\Facades\Tahseel;
-use Tahseel\TahseelServiceProvider;
+use Paykit\Facades\Paykit;
+use Paykit\PaykitServiceProvider;
 
 abstract class TestCase extends Orchestra
 {
     protected function getPackageProviders($app): array
     {
-        return [TahseelServiceProvider::class];
+        return [PaykitServiceProvider::class];
     }
 
     protected function getPackageAliases($app): array
     {
-        return ['Tahseel' => Tahseel::class];
+        return ['Paykit' => Paykit::class];
     }
 
     protected function defineEnvironment($app): void
     {
         // The manual panel uses the web middleware, so sessions and cookies
         // need a key and a store that does not touch the filesystem.
-        $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('tahseel-test-key', 2)));
+        $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('paykit--test-key', 2)));
         $app['config']->set('session.driver', 'array');
 
-        $app['config']->set('tahseel.drivers.paymob', [
+        $app['config']->set('paykit.drivers.paymob', [
             'base_url' => 'https://accept.paymob.com',
             'checkout_url' => 'https://eg.checkout.paymob.com/',
             'secret_key' => 'sk_test_abc123',
@@ -36,23 +36,23 @@ abstract class TestCase extends Orchestra
             'api_key' => null,
             'integration_ids' => [5123456],
             'currency' => 'EGP',
-            'notification_url' => 'https://example.test/tahseel/webhooks/paymob',
+            'notification_url' => 'https://example.test/paykit/webhooks/paymob',
             'redirection_url' => 'https://example.test/checkout/done',
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.fawry', [
+        $app['config']->set('paykit.drivers.fawry', [
             'base_url' => 'https://atfawry.fawrystaging.com',
             'merchant_code' => '1tSa6uxz2nTwlaAmt38enA==',
             'secure_key' => '259af31fc2f74453b3a55739b21ae9ef',
             'payment_method' => 'PayAtFawry',
             'currency' => 'EGP',
             'language' => 'en-gb',
-            'notification_url' => 'https://example.test/tahseel/webhooks/fawry',
+            'notification_url' => 'https://example.test/paykit/webhooks/fawry',
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.kashier', [
+        $app['config']->set('paykit.drivers.kashier', [
             'base_url' => 'https://api.kashier.io',
             'secret_key' => 'ksk_test_secret_123',
             'api_key' => 'pk_test_kashier_api_key',
@@ -60,12 +60,12 @@ abstract class TestCase extends Orchestra
             'allowed_methods' => 'card,wallet',
             'operation_base_url' => 'https://fep.kashier.io',
             'currency' => 'EGP',
-            'notification_url' => 'https://example.test/tahseel/webhooks/kashier',
+            'notification_url' => 'https://example.test/paykit/webhooks/kashier',
             'redirection_url' => 'https://example.test/checkout/done',
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.manual', [
+        $app['config']->set('paykit.drivers.manual', [
             'enabled' => true,
             'default_method' => 'vodafone_cash',
             'methods' => [
@@ -75,11 +75,11 @@ abstract class TestCase extends Orchestra
             'currency' => 'EGP',
             'expires_after_minutes' => 60,
             'proof' => ['disk' => 'local', 'max_kb' => 1024, 'mimes' => ['jpg', 'jpeg', 'png', 'webp', 'pdf']],
-            'proof_path' => 'tahseel/manual',
+            'proof_path' => 'paykit/manual',
             'proof_middleware' => ['web'],
             'panel' => [
                 'enabled' => true,
-                'path' => 'tahseel/manual/panel',
+                'path' => 'paykit/manual/panel',
                 'middleware' => ['web'],
                 'ability' => 'manage-payments',
                 'search' => true,
@@ -89,26 +89,26 @@ abstract class TestCase extends Orchestra
             'audit' => ['enabled' => true],
         ]);
 
-        $app['config']->set('tahseel.drivers.myfatoorah', [
+        $app['config']->set('paykit.drivers.myfatoorah', [
             'base_url' => 'https://apitest.myfatoorah.com',
             'api_key' => 'test-api-key',
             'webhook_secret' => 'test-webhook-secret',
             'language' => 'EN',
             'callback_url' => 'https://example.test/checkout/done',
-            'webhook_url' => 'https://example.test/tahseel/webhooks/myfatoorah',
+            'webhook_url' => 'https://example.test/paykit/webhooks/myfatoorah',
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.tap', [
+        $app['config']->set('paykit.drivers.tap', [
             'base_url' => 'https://api.tap.payments',
             'secret_key' => 'sk_test_tap_secret',
             'source_id' => 'src_all',
             'redirect_url' => 'https://example.test/checkout/done',
-            'webhook_url' => 'https://example.test/tahseel/webhooks/tap',
+            'webhook_url' => 'https://example.test/paykit/webhooks/tap',
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.hyperpay', [
+        $app['config']->set('paykit.drivers.hyperpay', [
             'base_url' => 'https://eu-test.oppwa.com',
             'entity_id' => '8a8294185282b95b01528382b4940245',
             'access_token' => 'test-access-token',
@@ -118,7 +118,7 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.checkoutcom', [
+        $app['config']->set('paykit.drivers.checkoutcom', [
             'base_url' => 'https://api.sandbox.checkout.com',
             'secret_key' => 'sk_sbox_test_secret',
             'webhook_secret' => 'whsk_test_signature_key',
@@ -128,7 +128,7 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.paypal', [
+        $app['config']->set('paykit.drivers.paypal', [
             'base_url' => 'https://api-m.sandbox.paypal.com',
             'client_id' => 'paypal-test-client-id',
             'client_secret' => 'paypal-test-client-secret',
@@ -138,7 +138,7 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.stripe', [
+        $app['config']->set('paykit.drivers.stripe', [
             'base_url' => 'https://api.stripe.com',
             'secret_key' => 'sk_test_stripe_secret',
             'webhook_secret' => 'whsec_test_signing_secret',
@@ -148,7 +148,7 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.paystack', [
+        $app['config']->set('paykit.drivers.paystack', [
             'base_url' => 'https://api.paystack.co',
             'secret_key' => 'sk_test_paystack_secret',
             'webhook_secret' => 'whsec_test_paystack_signing_secret',
@@ -157,7 +157,7 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.moyasar', [
+        $app['config']->set('paykit.drivers.moyasar', [
             'base_url' => 'https://api.moyasar.com',
             'secret_key' => 'sk_test_moyasar_secret',
             'webhook_secret' => 'test_moyasar_webhook_token',
@@ -165,7 +165,7 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.razorpay', [
+        $app['config']->set('paykit.drivers.razorpay', [
             'base_url' => 'https://api.razorpay.com',
             'key_id' => 'rzp_test_key_id',
             'key_secret' => 'test_razorpay_key_secret',
@@ -174,7 +174,7 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.mercadopago', [
+        $app['config']->set('paykit.drivers.mercadopago', [
             'base_url' => 'https://api.mercadopago.com',
             'access_token' => 'TEST-mercadopago-access-token',
             'webhook_secret' => 'test_mercadopago_webhook_secret',
@@ -183,7 +183,7 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.mollie', [
+        $app['config']->set('paykit.drivers.mollie', [
             'base_url' => 'https://api.mollie.com/v2',
             'api_key' => 'test_mollie_api_key',
             'redirect_url' => 'https://example.test/checkout/done',
@@ -191,7 +191,7 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.adyen', [
+        $app['config']->set('paykit.drivers.adyen', [
             'base_url' => 'https://checkout-test.adyen.com/v71',
             'api_key' => 'test_adyen_api_key',
             'merchant_account' => 'TestMerchantECOM',
@@ -200,7 +200,7 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.flutterwave', [
+        $app['config']->set('paykit.drivers.flutterwave', [
             'base_url' => 'https://api.flutterwave.com/v3',
             'secret_key' => 'FLWSECK_TEST-test_secret_key',
             'secret_hash' => 'test_flutterwave_secret_hash',
@@ -211,17 +211,17 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.paytabs', [
+        $app['config']->set('paykit.drivers.paytabs', [
             'base_url' => 'https://secure-egypt.paytabs.com',
             'profile_id' => '987654',
             'server_key' => 'SGJNZ96JLG-JDMKHGRWT9-RWRK2KJNRJ',
-            'callback_url' => 'https://example.test/tahseel/webhooks/paytabs',
+            'callback_url' => 'https://example.test/paykit/webhooks/paytabs',
             'return_url' => 'https://example.test/checkout/done',
             'currency' => 'EGP',
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.tamara', [
+        $app['config']->set('paykit.drivers.tamara', [
             'base_url' => 'https://api-sandbox.tamara.co',
             'api_token' => 'tamara-api-token',
             'notification_token' => 'tamara-notification-token',
@@ -241,7 +241,7 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.tabby', [
+        $app['config']->set('paykit.drivers.tabby', [
             'base_url' => 'https://api.tabby.ai',
             'secret_key' => 'sk_test_0192a1b2c3d4',
             'merchant_code' => 'merchant-ae',
@@ -261,13 +261,13 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.payu', [
+        $app['config']->set('paykit.drivers.payu', [
             'base_url' => 'https://secure.payu.com',
             'client_id' => '460718',
             'client_secret' => '22f4175da9f0f72bcce976dd8bd7504f',
             'pos_id' => '145227',
             'second_key' => 'payu-second-key',
-            'notify_url' => 'https://example.test/tahseel/webhooks/payu',
+            'notify_url' => 'https://example.test/paykit/webhooks/payu',
             'continue_url' => 'https://example.test/checkout/done',
             'customer_ip' => '127.0.0.1',
             'language' => 'en',
@@ -275,7 +275,7 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.viva', [
+        $app['config']->set('paykit.drivers.viva', [
             'base_url' => 'https://api.vivapayments.com',
             'accounts_url' => 'https://accounts.vivapayments.com',
             'client_id' => 'viva-client-id',
@@ -289,7 +289,7 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.telr', [
+        $app['config']->set('paykit.drivers.telr', [
             'base_url' => 'https://secure.telr.com/gateway',
             'store' => 1234,
             'auth_key' => 'mykey1234',
@@ -304,7 +304,7 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.xendit', [
+        $app['config']->set('paykit.drivers.xendit', [
             'base_url' => 'https://api.xendit.co',
             'secret_key' => 'xnd_development_secret_key',
             'api_version' => '2024-11-11',
@@ -316,19 +316,19 @@ abstract class TestCase extends Orchestra
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.square', [
+        $app['config']->set('paykit.drivers.square', [
             'base_url' => 'https://connect.squareup.com',
             'access_token' => 'sandbox-access-token',
             'location_id' => 'L88917AVBK2S5',
             'square_version' => '2026-11-18',
             'signature_key' => 'asdf1234',
-            'notification_url' => 'https://example.test/tahseel/webhooks/square',
+            'notification_url' => 'https://example.test/paykit/webhooks/square',
             'return_url' => 'https://example.test/checkout/done',
             'currency' => 'USD',
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.klarna', [
+        $app['config']->set('paykit.drivers.klarna', [
             'base_url' => 'https://api.playground.klarna.com',
             'order_management_url' => null,
             'username' => 'merchant-username',
@@ -337,20 +337,20 @@ abstract class TestCase extends Orchestra
             'locale' => 'en-SE',
             'currency' => 'SEK',
             'return_url' => 'https://example.test/checkout/done',
-            'callback_url' => 'https://example.test/tahseel/webhooks/klarna',
+            'callback_url' => 'https://example.test/paykit/webhooks/klarna',
             'callback_token' => 'one-time-callback-token',
             'notification_url' => null,
             'timeout' => 10,
         ]);
 
-        $app['config']->set('tahseel.drivers.geidea', [
+        $app['config']->set('paykit.drivers.geidea', [
             'base_url' => 'https://api.merchant.geidea.net',
             'checkout_url' => 'https://www.merchant.geidea.net/hpp/checkout/?{sessionId}',
             'public_key' => 'pk_test_geidea_public',
             'api_password' => 'geidea_api_password',
             'currency' => 'EGP',
             'language' => 'en',
-            'callback_url' => 'https://example.test/tahseel/webhooks/geidea',
+            'callback_url' => 'https://example.test/paykit/webhooks/geidea',
             'return_url' => 'https://example.test/checkout/done',
             'phone_country_code' => '+20',
             'refund_callback_url' => null,

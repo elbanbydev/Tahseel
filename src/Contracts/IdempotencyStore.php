@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Contracts;
+namespace Paykit\Contracts;
 
-use Tahseel\Data\PaymentSession;
+use Paykit\Data\PaymentSession;
 
 /**
  * Remembers the session produced for an idempotency key so a retried request

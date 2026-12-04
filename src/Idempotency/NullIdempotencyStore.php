@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Idempotency;
+namespace Paykit\Idempotency;
 
-use Tahseel\Contracts\IdempotencyStore;
-use Tahseel\Data\PaymentSession;
+use Paykit\Contracts\IdempotencyStore;
+use Paykit\Data\PaymentSession;
 
 final class NullIdempotencyStore implements IdempotencyStore
 {

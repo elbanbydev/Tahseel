@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\HyperPay\HyperPayCrypto;
-use Tahseel\Gateways\HyperPay\HyperPayGateway;
-use Tahseel\Gateways\HyperPay\HyperPayResultCodes;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\HyperPay\HyperPayCrypto;
+use Paykit\Gateways\HyperPay\HyperPayGateway;
+use Paykit\Gateways\HyperPay\HyperPayResultCodes;
 
 // IV and tag of the encrypted fixture body, generated with AES-256-GCM under
 // the test webhook secret; the independent check is the docs vector below.
@@ -63,8 +63,8 @@ it('decrypts the exact vector from the official docs', function () {
 });
 
 it('resolves the hyperpay driver by name', function () {
-    expect(Tahseel::gateway('hyperpay'))->toBeInstanceOf(HyperPayGateway::class)
-        ->and(Tahseel::gateway('hyperpay')->name())->toBe('hyperpay');
+    expect(Paykit::gateway('hyperpay'))->toBeInstanceOf(HyperPayGateway::class)
+        ->and(Paykit::gateway('hyperpay')->name())->toBe('hyperpay');
 });
 
 it('prepares a checkout and returns the widget url', function () {
@@ -72,7 +72,7 @@ it('prepares a checkout and returns the widget url', function () {
         'eu-test.oppwa.com/*' => Http::response($this->fixture('hyperpay/checkout-created.json'), 200),
     ]);
 
-    $session = Tahseel::gateway('hyperpay')->createPayment(hyperpayRequest());
+    $session = Paykit::gateway('hyperpay')->createPayment(hyperpayRequest());
 
     expect($session->gateway)->toBe('hyperpay')
         ->and($session->reference)->toBe('ORDER-1042')
@@ -99,26 +99,26 @@ it('treats a 200 with a failure result code as a gateway failure', function () {
         'eu-test.oppwa.com/*' => Http::response(['result' => ['code' => '200.300.404', 'description' => 'invalid or missing parameter']], 200),
     ]);
 
-    expect(fn () => Tahseel::gateway('hyperpay')->createPayment(hyperpayRequest()))
+    expect(fn () => Paykit::gateway('hyperpay')->createPayment(hyperpayRequest()))
         ->toThrow(GatewayException::class);
 });
 
 it('demands a shopper result url', function () {
-    config()->set('tahseel.drivers.hyperpay.shopper_result_url', null);
+    config()->set('paykit.drivers.hyperpay.shopper_result_url', null);
 
-    expect(fn () => Tahseel::gateway('hyperpay')->createPayment(hyperpayRequest()))
+    expect(fn () => Paykit::gateway('hyperpay')->createPayment(hyperpayRequest()))
         ->toThrow(InvalidPaymentRequestException::class);
 });
 
 it('refuses to run without credentials', function () {
-    config()->set('tahseel.drivers.hyperpay.access_token', null);
+    config()->set('paykit.drivers.hyperpay.access_token', null);
 
-    expect(fn () => Tahseel::gateway('hyperpay')->createPayment(hyperpayRequest()))
+    expect(fn () => Paykit::gateway('hyperpay')->createPayment(hyperpayRequest()))
         ->toThrow(ConfigurationException::class);
 });
 
 it('decrypts, verifies and normalises an encrypted payment webhook', function () {
-    $event = Tahseel::gateway('hyperpay')->verifyAndParseWebhook(
+    $event = Paykit::gateway('hyperpay')->verifyAndParseWebhook(
         ['_raw' => hyperpayWebhookBody()],
         [],
         hyperpayWebhookHeaders(),
@@ -136,7 +136,7 @@ it('decrypts, verifies and normalises an encrypted payment webhook', function ()
 });
 
 it('reads the JSON wrapper shape too', function () {
-    $event = Tahseel::gateway('hyperpay')->verifyAndParseWebhook(
+    $event = Paykit::gateway('hyperpay')->verifyAndParseWebhook(
         ['encryptedBody' => hyperpayWebhookBody()],
         [],
         hyperpayWebhookHeaders(),
@@ -146,7 +146,7 @@ it('reads the JSON wrapper shape too', function () {
 });
 
 it('rejects a tampered body and missing headers', function () {
-    $gateway = Tahseel::gateway('hyperpay');
+    $gateway = Paykit::gateway('hyperpay');
 
     $tampered = 'AA'.substr(hyperpayWebhookBody(), 2);
 
@@ -178,7 +178,7 @@ it('refuses a webhook type it does not handle', function () {
     $tag = '';
     $cipher = openssl_encrypt('{"type":"REGISTRATION","payload":{}}', 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag);
 
-    expect(fn () => Tahseel::gateway('hyperpay')->verifyAndParseWebhook(
+    expect(fn () => Paykit::gateway('hyperpay')->verifyAndParseWebhook(
         ['_raw' => strtoupper(bin2hex($cipher))],
         [],
         ['x-initialization-vector' => strtoupper(bin2hex($iv)), 'x-authentication-tag' => strtoupper(bin2hex($tag))],
@@ -190,7 +190,7 @@ it('refunds a payment by its id with the amount required', function () {
         'eu-test.oppwa.com/*' => Http::response($this->fixture('hyperpay/refund-created.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('hyperpay')->refund(new RefundRequest(
+    $result = Paykit::gateway('hyperpay')->refund(new RefundRequest(
         transactionId: '8a829449515d198b01517d5601df5584',
         amount: Money::of('250.00', 'SAR'),
         reason: 'customer asked',
@@ -210,7 +210,7 @@ it('refunds a payment by its id with the amount required', function () {
 });
 
 it('needs a payment id and an amount for a refund', function () {
-    $gateway = Tahseel::gateway('hyperpay');
+    $gateway = Paykit::gateway('hyperpay');
 
     expect(fn () => $gateway->refund(new RefundRequest(orderId: 'ORDER-1042', amount: Money::of('250.00', 'SAR'))))
         ->toThrow(InvalidPaymentRequestException::class);
@@ -220,8 +220,8 @@ it('needs a payment id and an amount for a refund', function () {
 });
 
 it('demands a webhook secret before parsing webhooks', function () {
-    config()->set('tahseel.drivers.hyperpay.webhook_secret', null);
+    config()->set('paykit.drivers.hyperpay.webhook_secret', null);
 
-    expect(fn () => Tahseel::gateway('hyperpay')->verifyAndParseWebhook(['_raw' => 'AA'], [], []))
+    expect(fn () => Paykit::gateway('hyperpay')->verifyAndParseWebhook(['_raw' => 'AA'], [], []))
         ->toThrow(ConfigurationException::class);
 });

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Tahseel\Gateways\Paymob\PaymobSignature;
+use Paykit\Gateways\Paymob\PaymobSignature;
 
 /**
  * A recorded Paymob transaction callback (see tests/Fixtures/paymob/transaction-processed.json)

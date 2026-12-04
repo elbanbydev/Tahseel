@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\PayTabs\PayTabsGateway;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\PayTabs\PayTabsGateway;
 
 const PAYTABS_SERVER_KEY = 'SGJNZ96JLG-JDMKHGRWT9-RWRK2KJNRJ';
 
@@ -54,8 +54,8 @@ function payTabsPayload(array $payload): array
 }
 
 it('resolves the paytabs driver by name', function () {
-    expect(Tahseel::gateway('paytabs'))->toBeInstanceOf(PayTabsGateway::class)
-        ->and(Tahseel::gateway('paytabs')->name())->toBe('paytabs');
+    expect(Paykit::gateway('paytabs'))->toBeInstanceOf(PayTabsGateway::class)
+        ->and(Paykit::gateway('paytabs')->name())->toBe('paytabs');
 });
 
 it('creates a hosted payment page and returns its url', function () {
@@ -63,7 +63,7 @@ it('creates a hosted payment page and returns its url', function () {
         'secure-egypt.paytabs.com/payment/request' => Http::response($this->fixture('paytabs/payment-created.json'), 200),
     ]);
 
-    $session = Tahseel::gateway('paytabs')->createPayment(payTabsRequest());
+    $session = Paykit::gateway('paytabs')->createPayment(payTabsRequest());
 
     expect($session->gateway)->toBe('paytabs')
         ->and($session->reference)->toBe('ORDER-6112')
@@ -81,7 +81,7 @@ it('creates a hosted payment page and returns its url', function () {
             && $request['cart_currency'] === 'EGP'
             && $request['cart_amount'] === 500
             && $request['cart_description'] === 'Order ORDER-6112'
-            && $request['callback'] === 'https://example.test/tahseel/webhooks/paytabs'
+            && $request['callback'] === 'https://example.test/paykit/webhooks/paytabs'
             && $request['return'] === 'https://example.test/checkout/done';
     });
 });
@@ -91,7 +91,7 @@ it('sends major units, keeping the minor part in a decimal string', function () 
         'secure-egypt.paytabs.com/payment/request' => Http::response($this->fixture('paytabs/payment-created.json'), 200),
     ]);
 
-    Tahseel::gateway('paytabs')->createPayment(payTabsRequest(['amount' => Money::of('199.99', 'EGP')]));
+    Paykit::gateway('paytabs')->createPayment(payTabsRequest(['amount' => Money::of('199.99', 'EGP')]));
 
     Http::assertSent(fn (Request $request): bool => $request['cart_amount'] === '199.99');
 });
@@ -101,7 +101,7 @@ it('uses the request urls over the configured ones', function () {
         'secure-egypt.paytabs.com/payment/request' => Http::response($this->fixture('paytabs/payment-created.json'), 200),
     ]);
 
-    Tahseel::gateway('paytabs')->createPayment(payTabsRequest([
+    Paykit::gateway('paytabs')->createPayment(payTabsRequest([
         'notificationUrl' => 'https://example.test/hooks/orders',
         'redirectionUrl' => 'https://example.test/orders/6112',
     ]));
@@ -111,16 +111,16 @@ it('uses the request urls over the configured ones', function () {
 });
 
 it('demands a profile id and a server key', function () {
-    config()->set('tahseel.drivers.paytabs.server_key', null);
+    config()->set('paykit.drivers.paytabs.server_key', null);
 
-    Tahseel::gateway('paytabs')->createPayment(payTabsRequest());
+    Paykit::gateway('paytabs')->createPayment(payTabsRequest());
 })->throws(ConfigurationException::class);
 
 it('parses the documented authorised callback', function () {
     $payload = $this->fixture('paytabs/callback-authorised.json');
     [$raw, $headers] = payTabsSign($payload);
 
-    $event = Tahseel::gateway('paytabs')->verifyAndParseWebhook($payload + ['_raw' => $raw], [], $headers);
+    $event = Paykit::gateway('paytabs')->verifyAndParseWebhook($payload + ['_raw' => $raw], [], $headers);
 
     expect($event->gateway)->toBe('paytabs')
         ->and($event->status)->toBe(PaymentStatus::Succeeded)
@@ -143,14 +143,14 @@ it('rejects a callback whose body changed after signing', function () {
 
     expect($tampered)->not->toBe($raw);
 
-    expect(fn () => Tahseel::gateway('paytabs')->verifyAndParseWebhook($payload + ['_raw' => $tampered], [], $headers))
+    expect(fn () => Paykit::gateway('paytabs')->verifyAndParseWebhook($payload + ['_raw' => $tampered], [], $headers))
         ->toThrow(InvalidSignatureException::class);
 });
 
 it('rejects a callback with no signature header', function () {
     $payload = $this->fixture('paytabs/callback-authorised.json');
 
-    expect(fn () => Tahseel::gateway('paytabs')->verifyAndParseWebhook($payload + ['_raw' => '{}']))
+    expect(fn () => Paykit::gateway('paytabs')->verifyAndParseWebhook($payload + ['_raw' => '{}']))
         ->toThrow(InvalidSignatureException::class);
 });
 
@@ -158,17 +158,17 @@ it('rejects a callback with no raw body to hash', function () {
     $payload = $this->fixture('paytabs/callback-authorised.json');
     [, $headers] = payTabsSign($payload);
 
-    expect(fn () => Tahseel::gateway('paytabs')->verifyAndParseWebhook($payload, [], $headers))
+    expect(fn () => Paykit::gateway('paytabs')->verifyAndParseWebhook($payload, [], $headers))
         ->toThrow(InvalidSignatureException::class);
 });
 
 it('demands a server key for webhooks', function () {
-    config()->set('tahseel.drivers.paytabs.server_key', null);
+    config()->set('paykit.drivers.paytabs.server_key', null);
 
     $payload = $this->fixture('paytabs/callback-authorised.json');
     [$raw, $headers] = payTabsSign($payload);
 
-    Tahseel::gateway('paytabs')->verifyAndParseWebhook($payload + ['_raw' => $raw], [], $headers);
+    Paykit::gateway('paytabs')->verifyAndParseWebhook($payload + ['_raw' => $raw], [], $headers);
 })->throws(ConfigurationException::class);
 
 it('never treats an anti-fraud hold as paid', function () {
@@ -178,7 +178,7 @@ it('never treats an anti-fraud hold as paid', function () {
     $payload['payment_result']['response_message'] = 'On Hold';
     [$raw, $headers] = payTabsSign($payload);
 
-    $event = Tahseel::gateway('paytabs')->verifyAndParseWebhook($payload + ['_raw' => $raw], [], $headers);
+    $event = Paykit::gateway('paytabs')->verifyAndParseWebhook($payload + ['_raw' => $raw], [], $headers);
 
     expect($event->status)->toBe(PaymentStatus::Pending)
         ->and($event->success)->toBeFalse()
@@ -190,7 +190,7 @@ it('never treats a pending cash payment as paid', function () {
     $payload['payment_result']['response_status'] = 'P';
     [$raw, $headers] = payTabsSign($payload);
 
-    $event = Tahseel::gateway('paytabs')->verifyAndParseWebhook($payload + ['_raw' => $raw], [], $headers);
+    $event = Paykit::gateway('paytabs')->verifyAndParseWebhook($payload + ['_raw' => $raw], [], $headers);
 
     expect($event->status)->toBe(PaymentStatus::Pending);
 });
@@ -200,7 +200,7 @@ it('maps the documented failure statuses to failed', function (string $code) {
     $payload['payment_result']['response_status'] = $code;
     [$raw, $headers] = payTabsSign($payload);
 
-    $event = Tahseel::gateway('paytabs')->verifyAndParseWebhook($payload + ['_raw' => $raw], [], $headers);
+    $event = Paykit::gateway('paytabs')->verifyAndParseWebhook($payload + ['_raw' => $raw], [], $headers);
 
     expect($event->status)->toBe(PaymentStatus::Failed);
 })->with(['E', 'D', 'X']);
@@ -211,7 +211,7 @@ it('maps a voided callback to voided', function () {
     $payload['payment_result']['response_status'] = 'V';
     [$raw, $headers] = payTabsSign($payload);
 
-    $event = Tahseel::gateway('paytabs')->verifyAndParseWebhook($payload + ['_raw' => $raw], [], $headers);
+    $event = Paykit::gateway('paytabs')->verifyAndParseWebhook($payload + ['_raw' => $raw], [], $headers);
 
     expect($event->status)->toBe(PaymentStatus::Voided)
         ->and($event->voided)->toBeTrue();
@@ -222,14 +222,14 @@ it('refuses a status outside the documented set', function () {
     $payload['payment_result']['response_status'] = 'C';
     [$raw, $headers] = payTabsSign($payload);
 
-    Tahseel::gateway('paytabs')->verifyAndParseWebhook($payload + ['_raw' => $raw], [], $headers);
+    Paykit::gateway('paytabs')->verifyAndParseWebhook($payload + ['_raw' => $raw], [], $headers);
 })->throws(InvalidWebhookException::class);
 
 it('maps a refund callback to refunded', function () {
     $payload = $this->fixture('paytabs/refund-authorised.json');
     [$raw, $headers] = payTabsSign($payload);
 
-    $event = Tahseel::gateway('paytabs')->verifyAndParseWebhook($payload + ['_raw' => $raw], [], $headers);
+    $event = Paykit::gateway('paytabs')->verifyAndParseWebhook($payload + ['_raw' => $raw], [], $headers);
 
     expect($event->status)->toBe(PaymentStatus::Refunded)
         ->and($event->refunded)->toBeTrue()
@@ -241,7 +241,7 @@ it('refunds with the documented required amount', function () {
         'secure-egypt.paytabs.com/payment/request' => Http::response($this->fixture('paytabs/refund-authorised.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('paytabs')->refund(new RefundRequest(
+    $result = Paykit::gateway('paytabs')->refund(new RefundRequest(
         transactionId: 'TST2231901382893',
         amount: Money::of('500', 'EGP'),
         orderId: 'ORDER-6112',
@@ -265,7 +265,7 @@ it('reports a pending manual refund as pending', function () {
         'secure-egypt.paytabs.com/payment/request' => Http::response($this->fixture('paytabs/refund-pending.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('paytabs')->refund(new RefundRequest(
+    $result = Paykit::gateway('paytabs')->refund(new RefundRequest(
         transactionId: 'TST2231901382893',
         amount: Money::of('500', 'EGP'),
     ));
@@ -275,11 +275,11 @@ it('reports a pending manual refund as pending', function () {
 });
 
 it('demands an explicit amount for a refund', function () {
-    Tahseel::gateway('paytabs')->refund(new RefundRequest(transactionId: 'TST2231901382893'));
+    Paykit::gateway('paytabs')->refund(new RefundRequest(transactionId: 'TST2231901382893'));
 })->throws(InvalidPaymentRequestException::class);
 
 it('demands the original tran_ref for a refund', function () {
-    Tahseel::gateway('paytabs')->refund(new RefundRequest(orderId: 'ORDER-6112', amount: Money::of('1', 'EGP')));
+    Paykit::gateway('paytabs')->refund(new RefundRequest(orderId: 'ORDER-6112', amount: Money::of('1', 'EGP')));
 })->throws(InvalidPaymentRequestException::class);
 
 it('reads a transaction through the documented query endpoint', function () {
@@ -287,7 +287,7 @@ it('reads a transaction through the documented query endpoint', function () {
         'secure-egypt.paytabs.com/payment/query' => Http::response($this->fixture('paytabs/transaction-query.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('paytabs')->fetchPaymentStatus('TST2231901382893');
+    $result = Paykit::gateway('paytabs')->fetchPaymentStatus('TST2231901382893');
 
     expect($result->operation)->toBe('verify')
         ->and($result->status)->toBe(PaymentStatus::Succeeded)
@@ -317,7 +317,7 @@ it('verifies the docs return-url signature vector', function () {
         'signature' => '7a181a32c768621eb6966107752ee70205a01f1c4403a3d13c0ff604f591f988',
     ];
 
-    expect(Tahseel::gateway('paytabs')->verifyReturnSignature($post))->toBeTrue();
+    expect(Paykit::gateway('paytabs')->verifyReturnSignature($post))->toBeTrue();
 });
 
 it('rejects a return post whose fields changed', function () {
@@ -332,7 +332,7 @@ it('rejects a return post whose fields changed', function () {
         'signature' => '7a181a32c768621eb6966107752ee70205a01f1c4403a3d13c0ff604f591f988',
     ];
 
-    expect(Tahseel::gateway('paytabs')->verifyReturnSignature($post))->toBeFalse();
+    expect(Paykit::gateway('paytabs')->verifyReturnSignature($post))->toBeFalse();
 });
 
 it('accepts a return post with the empty fields dropped', function () {
@@ -348,5 +348,5 @@ it('accepts a return post with the empty fields dropped', function () {
         'signature' => '7a181a32c768621eb6966107752ee70205a01f1c4403a3d13c0ff604f591f988',
     ];
 
-    expect(Tahseel::gateway('paytabs')->verifyReturnSignature($post))->toBeTrue();
+    expect(Paykit::gateway('paytabs')->verifyReturnSignature($post))->toBeTrue();
 });

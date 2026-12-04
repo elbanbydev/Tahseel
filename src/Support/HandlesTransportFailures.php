@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Support;
+namespace Paykit\Support;
 
 use Closure;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
-use Tahseel\Exceptions\GatewayException;
+use Paykit\Exceptions\GatewayException;
 
 /**
- * Turns a transport failure into a Tahseel exception.
+ * Turns a transport failure into a Paykit exception.
  *
  * A timeout is the one error where the honest answer is "we do not know": the
  * gateway may have taken the payment or the refund before the connection died.

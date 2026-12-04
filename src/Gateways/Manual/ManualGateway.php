@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\Manual;
+namespace Paykit\Gateways\Manual;
 
-use Tahseel\Contracts\Gateway;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\PaymentSession;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Exceptions\UnsupportedOperationException;
+use Paykit\Contracts\Gateway;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\PaymentSession;
+use Paykit\Data\WebhookEvent;
+use Paykit\Exceptions\UnsupportedOperationException;
 
 /**
  * Vodafone Cash, InstaPay and anything else a customer pays by transferring

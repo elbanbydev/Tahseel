@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\Klarna;
+namespace Paykit\Gateways\Klarna;
 
-use Tahseel\Contracts\Gateway;
-use Tahseel\Contracts\IdempotencyStore;
-use Tahseel\Contracts\SupportsRefunds;
-use Tahseel\Data\Money;
-use Tahseel\Data\OperationResult;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\PaymentSession;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Idempotency\IdempotentCreation;
+use Paykit\Contracts\Gateway;
+use Paykit\Contracts\IdempotencyStore;
+use Paykit\Contracts\SupportsRefunds;
+use Paykit\Data\Money;
+use Paykit\Data\OperationResult;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\PaymentSession;
+use Paykit\Data\RefundRequest;
+use Paykit\Data\WebhookEvent;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Idempotency\IdempotentCreation;
 
 /**
  * Klarna driver: a payment session, a hosted payment page built from it,
@@ -181,7 +181,7 @@ final class KlarnaGateway implements Gateway, SupportsRefunds
         ];
 
         // The documented Klarna-Idempotency-Key keeps a retried refund single.
-        $idempotencyKey = 'tahseel-klarna-refund-'.md5($orderId.'-'.$request->amount->toMinor());
+        $idempotencyKey = 'paykit-klarna-refund-'.md5($orderId.'-'.$request->amount->toMinor());
 
         $refund = $this->client()->refund($orderId, $payload, $idempotencyKey);
 
@@ -213,7 +213,7 @@ final class KlarnaGateway implements Gateway, SupportsRefunds
         $token = $this->string('callback_token');
 
         if ($token === null) {
-            throw ConfigurationException::missing(self::NAME, ['tahseel.drivers.klarna.callback_token']);
+            throw ConfigurationException::missing(self::NAME, ['paykit.drivers.klarna.callback_token']);
         }
 
         $received = $query['secret'] ?? null;
@@ -423,7 +423,7 @@ final class KlarnaGateway implements Gateway, SupportsRefunds
 
         foreach ($required as $key) {
             if ($this->string($key) === null) {
-                $missing[] = 'tahseel.drivers.klarna.'.$key;
+                $missing[] = 'paykit.drivers.klarna.'.$key;
             }
         }
 

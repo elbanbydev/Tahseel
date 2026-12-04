@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Enums;
+namespace Paykit\Enums;
 
 /**
  * The state of a manual payment: money that moves outside any gateway API.
@@ -25,7 +25,7 @@ enum ManualPaymentStatus: string
     /** A human said the money did not arrive, or rejected it. */
     case Rejected = 'rejected';
 
-    /** Nobody confirmed it before its window closed. Set by `tahseel:manual:expire`. */
+    /** Nobody confirmed it before its window closed. Set by `paykit:manual:expire`. */
     case Expired = 'expired';
 
     public function isOpen(): bool

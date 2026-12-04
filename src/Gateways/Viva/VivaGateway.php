@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\Viva;
+namespace Paykit\Gateways\Viva;
 
-use Tahseel\Contracts\Gateway;
-use Tahseel\Contracts\IdempotencyStore;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\PaymentSession;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Idempotency\IdempotentCreation;
+use Paykit\Contracts\Gateway;
+use Paykit\Contracts\IdempotencyStore;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\PaymentSession;
+use Paykit\Data\WebhookEvent;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Idempotency\IdempotentCreation;
 
 /**
  * Viva.com driver: a Smart Checkout payment order and its signed webhooks.
@@ -153,7 +153,7 @@ final class VivaGateway implements Gateway
         $secret = $this->string('webhook_secret');
 
         if ($secret === null) {
-            throw ConfigurationException::missing(self::NAME, ['tahseel.drivers.viva.webhook_secret']);
+            throw ConfigurationException::missing(self::NAME, ['paykit.drivers.viva.webhook_secret']);
         }
 
         $raw = $payload['_raw'] ?? null;
@@ -328,7 +328,7 @@ final class VivaGateway implements Gateway
 
         foreach ($required as $key) {
             if ($this->string($key) === null) {
-                $missing[] = 'tahseel.drivers.viva.'.$key;
+                $missing[] = 'paykit.drivers.viva.'.$key;
             }
         }
 

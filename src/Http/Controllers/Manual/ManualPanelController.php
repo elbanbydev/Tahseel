@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Http\Controllers\Manual;
+namespace Paykit\Http\Controllers\Manual;
 
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,12 +11,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Paykit\Enums\ManualPaymentStatus;
+use Paykit\Exceptions\ManualPaymentClosedException;
+use Paykit\Exceptions\ManualPaymentNotFoundException;
+use Paykit\Gateways\Manual\ManualPayments;
+use Paykit\Models\ManualPayment;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Tahseel\Enums\ManualPaymentStatus;
-use Tahseel\Exceptions\ManualPaymentClosedException;
-use Tahseel\Exceptions\ManualPaymentNotFoundException;
-use Tahseel\Gateways\Manual\ManualPayments;
-use Tahseel\Models\ManualPayment;
 
 /**
  * The merchant's side: see what came in, open the receipt, decide.
@@ -34,7 +34,7 @@ final readonly class ManualPanelController
         $filter = $this->filter($request);
 
         /** @var view-string $view */
-        $view = 'tahseel::manual.index';
+        $view = 'paykit::manual.index';
 
         return view($view, [
             'payments' => $this->query($request)->simplePaginate(50)->appends(['status' => $filter, 'q' => $this->search($request)]),
@@ -42,8 +42,8 @@ final readonly class ManualPanelController
             'search' => $this->search($request),
             'locale' => $this->locale(),
             'tools' => [
-                'search' => (bool) config('tahseel.drivers.manual.panel.search', false),
-                'export' => (bool) config('tahseel.drivers.manual.panel.export', false),
+                'search' => (bool) config('paykit.drivers.manual.panel.search', false),
+                'export' => (bool) config('paykit.drivers.manual.panel.export', false),
             ],
         ]);
     }
@@ -88,7 +88,7 @@ final readonly class ManualPanelController
 
         return response()->json([
             'reference' => $payment->reference,
-            'events' => DB::table('tahseel_manual_events')
+            'events' => DB::table('paykit_manual_events')
                 ->where('payment_reference', $payment->reference)
                 ->orderBy('id')
                 ->get(['event', 'actor', 'detail', 'created_at']),
@@ -130,12 +130,12 @@ final readonly class ManualPanelController
 
     /**
      * The panel speaks the app's language unless the config names another
-     * one (TAHSEEL_MANUAL_PANEL_LOCALE). An unknown locale simply falls
+     * one (PAYKIT_MANUAL_PANEL_LOCALE). An unknown locale simply falls
      * back to the package's English strings.
      */
     private function locale(): string
     {
-        $locale = config('tahseel.drivers.manual.panel.locale');
+        $locale = config('paykit.drivers.manual.panel.locale');
 
         return is_string($locale) && trim($locale) !== '' ? trim($locale) : app()->getLocale();
     }
@@ -149,7 +149,7 @@ final readonly class ManualPanelController
 
     private function search(Request $request): string
     {
-        if (! (bool) config('tahseel.drivers.manual.panel.search', false)) {
+        if (! (bool) config('paykit.drivers.manual.panel.search', false)) {
             return '';
         }
 
@@ -187,12 +187,12 @@ final readonly class ManualPanelController
         } catch (ManualPaymentNotFoundException) {
             abort(404);
         } catch (ManualPaymentClosedException $exception) {
-            return back()->withErrors(['tahseel' => $exception->getMessage()]);
+            return back()->withErrors(['paykit' => $exception->getMessage()]);
         }
 
-        return back()->with('tahseel', $result['changed']
-            ? trans('tahseel::panel.flash.reopened', [], $this->locale())
-            : trans('tahseel::panel.flash.nothing_changed', [], $this->locale()));
+        return back()->with('paykit', $result['changed']
+            ? trans('paykit::panel.flash.reopened', [], $this->locale())
+            : trans('paykit::panel.flash.nothing_changed', [], $this->locale()));
     }
 
     public function proof(string $reference): StreamedResponse
@@ -234,11 +234,11 @@ final readonly class ManualPanelController
         } catch (ManualPaymentNotFoundException) {
             abort(404);
         } catch (ManualPaymentClosedException $exception) {
-            return back()->withErrors(['tahseel' => $exception->getMessage()]);
+            return back()->withErrors(['paykit' => $exception->getMessage()]);
         }
 
-        return back()->with('tahseel', $result['changed']
-            ? trans('tahseel::panel.flash.'.($approve ? 'approved' : 'rejected'), [], $this->locale())
-            : trans('tahseel::panel.flash.already_decided', [], $this->locale()));
+        return back()->with('paykit', $result['changed']
+            ? trans('paykit::panel.flash.'.($approve ? 'approved' : 'rejected'), [], $this->locale())
+            : trans('paykit::panel.flash.already_decided', [], $this->locale()));
     }
 }

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\MercadoPago;
+namespace Paykit\Gateways\MercadoPago;
 
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Support\HandlesTransportFailures;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Support\HandlesTransportFailures;
 
 /**
  * Thin HTTP layer over Mercado Pago's API: JSON bodies, Bearer access

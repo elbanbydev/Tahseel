@@ -13,7 +13,7 @@
 
 الخلاصة العملية: **Kashier هي الوحيدة اللي مبرمج يقدر يجربها من الأول للآخر دلوقتي بإيميل بس.** Paymob بعدها، بشرط إن التسجيل المجاني يديك تست مود قبل التفعيل (شوف الأسئلة المفتوحة تحت). فوري وGeidea الاتنين بيعدّوك على حد.
 
-## توجيه تحصيل على الساندبوكس
+## توجيه Paykit على الساندبوكس
 
 ```dotenv
 # Paymob: نفس الهوست، مفاتيح تست
@@ -114,7 +114,7 @@ GEIDEA_API_PASSWORD=...
 
 | الخطوة | النتيجة |
 | --- | --- |
-| `tahseel:check` و`tahseel:smoke --gateway=kashier` | اتعملت session وفتحت صفحة الدفع بعلامة وضع التجربة |
+| `paykit:check` و`paykit:smoke --gateway=kashier` | اتعملت session وفتحت صفحة الدفع بعلامة وضع التجربة |
 | دفع ببيانات التجربة بتاعة الصفحة نفسها ومحاكي 3-D Secure | الدفع نجح ورجع بـ `paymentStatus=SUCCESS` |
 | التحقق من توقيع الـ redirect بـ `KashierSignature::verifyRedirect()` | نجح بعد إصلاح: التوقيع الحقيقي على القيم الخام (النجوم في `maskedCard` مش بتتشفّر) |
 | استرداد كامل بـ `refund()` | `REFUNDED` والنتيجة `SUCCESS` |
@@ -129,12 +129,12 @@ GEIDEA_API_PASSWORD=...
 
 | الخطوة | النتيجة |
 | --- | --- |
-| إنشاء intention بمفاتيح الاختبار الحقيقية (`tahseel:smoke --gateway=paymob`) | شغّال. رجع order حقيقي ورابط صفحة دفع. |
-| الدفع على صفحة الدفع بكروت الاختبار المنشورة (محاكي 3-D Secure، اختيار `Y`) | **اترفض** في الكروت التلاتة برسالة "Merchant acquirer relationship does not support this Merchant Transaction Frequency". ده حد على حساب التجربة الجديد مش غلط في تحصيل. ماوصلناش لدفع ناجح. |
+| إنشاء intention بمفاتيح الاختبار الحقيقية (`paykit:smoke --gateway=paymob`) | شغّال. رجع order حقيقي ورابط صفحة دفع. |
+| الدفع على صفحة الدفع بكروت الاختبار المنشورة (محاكي 3-D Secure، اختيار `Y`) | **اترفض** في الكروت التلاتة برسالة "Merchant acquirer relationship does not support this Merchant Transaction Frequency". ده حد على حساب التجربة الجديد مش غلط في Paykit. ماوصلناش لدفع ناجح. |
 | التحقق من `hmac` في الـ redirect بمفتاح HMAC الحقيقي | **مطابق** لوصفة HMAC-SHA512 على الـ 20 حقل. |
 | وصول الـ webhook، الاسترداد، الإلغاء، الـ capture | **ماتجربتش على الحقيقي.** مفيش عملية ناجحة ولا رابط callback عام. |
 
-اتصلّح: الـ redirect اللي Paymob بيرجّع بيه العميل query مسطّح (`order` هو رقم الأوردر، والحقول المتداخلة بتيجي `source_data.pan` أو `source_data_pan` بعد ما PHP يقرأها). تحصيل كان بيتحقق من جسم الـ webhook بس. دلوقتي `PaymobSignature::verifyRedirect()` بتتحقق من الـ redirect، ومعاها اختبار انحدار.
+اتصلّح: الـ redirect اللي Paymob بيرجّع بيه العميل query مسطّح (`order` هو رقم الأوردر، والحقول المتداخلة بتيجي `source_data.pan` أو `source_data_pan` بعد ما PHP يقرأها). Paykit كان بيتحقق من جسم الـ webhook بس. دلوقتي `PaymobSignature::verifyRedirect()` بتتحقق من الـ redirect، ومعاها اختبار انحدار.
 
 ## Geidea وفوري: مش ممكن تجربتهم من غير إنسان (2026-11-30)
 

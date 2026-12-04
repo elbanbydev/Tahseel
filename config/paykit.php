@@ -9,12 +9,12 @@ return [
     | Default gateway
     |--------------------------------------------------------------------------
     |
-    | The driver used when you call Tahseel::createPayment() or resolve a
+    | The driver used when you call Paykit::createPayment() or resolve a
     | gateway without naming one.
     |
     */
 
-    'default' => env('TAHSEEL_GATEWAY', 'paymob'),
+    'default' => env('PAYKIT_GATEWAY', 'paymob'),
 
     /*
     |--------------------------------------------------------------------------
@@ -28,9 +28,9 @@ return [
     */
 
     'idempotency' => [
-        'enabled' => env('TAHSEEL_IDEMPOTENCY', true),
-        'store' => env('TAHSEEL_IDEMPOTENCY_STORE'),
-        'ttl' => (int) env('TAHSEEL_IDEMPOTENCY_TTL', 86400),
+        'enabled' => env('PAYKIT_IDEMPOTENCY', true),
+        'store' => env('PAYKIT_IDEMPOTENCY_STORE'),
+        'ttl' => (int) env('PAYKIT_IDEMPOTENCY_TTL', 86400),
     ],
 
     /*
@@ -38,9 +38,9 @@ return [
     | Webhooks
     |--------------------------------------------------------------------------
     |
-    | Tahseel registers POST {path} (default: tahseel/webhooks/{gateway}).
+    | Paykit registers POST {path} (default: paykit/webhooks/{gateway}).
     | Point Paymob's notification_url at it, e.g.
-    | https://your-app.com/tahseel/webhooks/paymob
+    | https://your-app.com/paykit/webhooks/paymob
     |
     | The route is registered on the application's route stack; if you keep
     | webhook routes inside the `api` middleware group, add that group here.
@@ -48,16 +48,16 @@ return [
     */
 
     'webhooks' => [
-        'enabled' => env('TAHSEEL_WEBHOOKS', true),
-        'path' => env('TAHSEEL_WEBHOOKS_PATH', 'tahseel/webhooks/{gateway}'),
+        'enabled' => env('PAYKIT_WEBHOOKS', true),
+        'path' => env('PAYKIT_WEBHOOKS_PATH', 'paykit/webhooks/{gateway}'),
         'middleware' => [],
-        'deduplicate' => env('TAHSEEL_WEBHOOKS_DEDUPLICATE', true),
+        'deduplicate' => env('PAYKIT_WEBHOOKS_DEDUPLICATE', true),
 
         // Drop a callback that is older than one already handled for the same
         // order, so a retried old status never overwrites a newer one.
-        'ordering' => env('TAHSEEL_WEBHOOKS_ORDERING', true),
-        'store' => env('TAHSEEL_WEBHOOKS_STORE'),
-        'dedupe_ttl' => (int) env('TAHSEEL_WEBHOOKS_DEDUPE_TTL', 172800),
+        'ordering' => env('PAYKIT_WEBHOOKS_ORDERING', true),
+        'store' => env('PAYKIT_WEBHOOKS_STORE'),
+        'dedupe_ttl' => (int) env('PAYKIT_WEBHOOKS_DEDUPE_TTL', 172800),
     ],
 
     /*
@@ -82,7 +82,7 @@ return [
             'hmac_secret' => env('PAYMOB_HMAC_SECRET'),
 
             // Optional. Paymob's refund and void endpoints also accept a
-            // short-lived auth token in the body; set the API key and Tahseel
+            // short-lived auth token in the body; set the API key and Paykit
             // mints one per call. The secret key header is always sent.
             'api_key' => env('PAYMOB_API_KEY'),
 
@@ -778,16 +778,16 @@ return [
         | null and the panel routes are not registered at all.
         */
         'manual' => [
-            'enabled' => env('TAHSEEL_MANUAL', true),
+            'enabled' => env('PAYKIT_MANUAL', true),
 
-            'default_method' => env('TAHSEEL_MANUAL_METHOD', 'vodafone_cash'),
+            'default_method' => env('PAYKIT_MANUAL_METHOD', 'vodafone_cash'),
 
             // Where the money lands. "account" is what the customer sees: a
             // wallet number, an InstaPay handle, a bank account.
             'methods' => [
                 'vodafone_cash' => [
                     'label' => 'Vodafone Cash',
-                    'account' => env('TAHSEEL_VODAFONE_CASH_NUMBER'),
+                    'account' => env('PAYKIT_VODAFONE_CASH_NUMBER'),
                     // Or several numbers: the one with the fewest open payments takes the next.
                     // 'accounts' => ['01000000001', '01000000002'],
                     // Optional per-payment limits, in minor units (piasters).
@@ -795,52 +795,52 @@ return [
                 ],
                 'instapay' => [
                     'label' => 'InstaPay',
-                    'account' => env('TAHSEEL_INSTAPAY_HANDLE'),
+                    'account' => env('PAYKIT_INSTAPAY_HANDLE'),
                 ],
             ],
 
-            'currency' => env('TAHSEEL_MANUAL_CURRENCY', 'EGP'),
+            'currency' => env('PAYKIT_MANUAL_CURRENCY', 'EGP'),
 
             // How long a reference stays valid. An expired payment that never
             // got a receipt cannot be approved, whatever the panel shows.
             // A payment whose receipt already arrived can still be decided by
             // a human after the window; see `expire_awaiting_review` below.
-            'expires_after_minutes' => (int) env('TAHSEEL_MANUAL_EXPIRES', 1440),
+            'expires_after_minutes' => (int) env('PAYKIT_MANUAL_EXPIRES', 1440),
 
             // A payment with a receipt waiting on a human is not expired by
             // `expireOverdue()` unless you say so. Off by default: the human
             // can still approve it after the window, when they have read the
             // receipt.
-            'expire_awaiting_review' => (bool) env('TAHSEEL_MANUAL_EXPIRE_REVIEW', false),
+            'expire_awaiting_review' => (bool) env('PAYKIT_MANUAL_EXPIRE_REVIEW', false),
 
             // Everything below is off until you turn it on.
-            'status' => ['enabled' => env('TAHSEEL_MANUAL_STATUS', false)],
-            'audit' => ['enabled' => env('TAHSEEL_MANUAL_AUDIT', false)],
+            'status' => ['enabled' => env('PAYKIT_MANUAL_STATUS', false)],
+            'audit' => ['enabled' => env('PAYKIT_MANUAL_AUDIT', false)],
 
             // The customer's proof upload: private disk, served only through
             // the panel, never from a public URL.
             'proof' => [
-                'disk' => env('TAHSEEL_MANUAL_PROOF_DISK', 'local'),
-                'max_kb' => (int) env('TAHSEEL_MANUAL_PROOF_MAX_KB', 5120),
+                'disk' => env('PAYKIT_MANUAL_PROOF_DISK', 'local'),
+                'max_kb' => (int) env('PAYKIT_MANUAL_PROOF_MAX_KB', 5120),
                 'mimes' => ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
             ],
 
             // POST {path}/{reference}/proof - the customer's side.
-            'proof_path' => env('TAHSEEL_MANUAL_PROOF_PATH', 'tahseel/manual'),
+            'proof_path' => env('PAYKIT_MANUAL_PROOF_PATH', 'paykit/manual'),
             'proof_middleware' => ['web', 'throttle:30,1'],
 
             // GET {path} and the two decisions - the merchant's side.
             'panel' => [
-                'enabled' => env('TAHSEEL_MANUAL_PANEL', true),
-                'path' => env('TAHSEEL_MANUAL_PANEL_PATH', 'tahseel/manual/panel'),
+                'enabled' => env('PAYKIT_MANUAL_PANEL', true),
+                'path' => env('PAYKIT_MANUAL_PANEL_PATH', 'paykit/manual/panel'),
                 'middleware' => ['web'],
-                'ability' => env('TAHSEEL_MANUAL_PANEL_ABILITY'),
+                'ability' => env('PAYKIT_MANUAL_PANEL_ABILITY'),
                 // Extras, each off until you turn it on.
-                'search' => env('TAHSEEL_MANUAL_PANEL_SEARCH', false),
-                'export' => env('TAHSEEL_MANUAL_PANEL_EXPORT', false),
+                'search' => env('PAYKIT_MANUAL_PANEL_SEARCH', false),
+                'export' => env('PAYKIT_MANUAL_PANEL_EXPORT', false),
                 // Panel language: null follows the app's locale; set
-                // TAHSEEL_MANUAL_PANEL_LOCALE=ar for an Arabic (RTL) panel.
-                'locale' => env('TAHSEEL_MANUAL_PANEL_LOCALE'),
+                // PAYKIT_MANUAL_PANEL_LOCALE=ar for an Arabic (RTL) panel.
+                'locale' => env('PAYKIT_MANUAL_PANEL_LOCALE'),
             ],
         ],
 

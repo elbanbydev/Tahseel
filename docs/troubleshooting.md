@@ -7,7 +7,7 @@ Real problems this package has met, and what to do about each. If yours is not h
 **The gateway says it delivered, but my order never became paid.**
 
 - On v0.2.1 or earlier, upgrade: those versions dropped a *status change* on an already-seen transaction id as a "duplicate", so the success callback for Fawry, Geidea and Paymob cash/wallet payments was swallowed. Fixed in v0.2.2.
-- Check that `tahseel.webhooks.enabled` is on and the gateway's dashboard points at `https://your-domain/tahseel/webhooks/{gateway}` (or your configured path).
+- Check that `paykit.webhooks.enabled` is on and the gateway's dashboard points at `https://your-domain/paykit/webhooks/{gateway}` (or your configured path).
 - Check your logs for a 401 from the webhook route: that means the signature failed, which almost always means a wrong secret (`PAYMOB_HMAC_SECRET`, `KASHIER_SECRET_KEY`, `FAWRY_SECURE_KEY`, `GEIDEA_API_PASSWORD`), not a wrong payload.
 - A 400 with "unknown status" from Kashier means Kashier sent a signed status the package does not know; open an issue with the status name (not the whole payload).
 
@@ -19,7 +19,7 @@ Handled since v0.2.2 per gateway: Paymob is ordered by its signed timestamps, Fa
 
 **Every test card is declined in the Paymob sandbox.**
 
-Fresh Paymob test merchants sometimes have no acquiring bank behind them; the payment is declined before it reaches any Tahseel code. Confirm with Paymob support that your test merchant can take payments. Tahseel's own live run hit exactly this (docs/sandboxes.md).
+Fresh Paymob test merchants sometimes have no acquiring bank behind them; the payment is declined before it reaches any Paykit code. Confirm with Paymob support that your test merchant can take payments. Paykit's own live run hit exactly this (docs/sandboxes.md).
 
 **The HMAC check fails on the real redirect but works on fixtures.**
 
@@ -41,7 +41,7 @@ On purpose: the driver implements pay-at-outlet reference numbers only. Card and
 
 **The panel answers 404 or the routes do not exist.**
 
-The panel registers nothing until `TAHSEEL_MANUAL_PANEL_ABILITY` names a Gate ability, and the Gate must define that ability. This is deliberate: an unguarded panel could move money.
+The panel registers nothing until `PAYKIT_MANUAL_PANEL_ABILITY` names a Gate ability, and the Gate must define that ability. This is deliberate: an unguarded panel could move money.
 
 **A customer paid but the payment expired before anyone reviewed it.**
 
@@ -53,13 +53,13 @@ A second payment quotes a reference already attached to another one. References 
 
 **Receipts must not be publicly reachable.**
 
-Keep `TAHSEEL_MANUAL_PROOF_DISK` on a private disk (default `local`). `tahseel:check` warns if it is set to `public`.
+Keep `PAYKIT_MANUAL_PROOF_DISK` on a private disk (default `local`). `paykit:check` warns if it is set to `public`.
 
 ## Idempotency
 
 **A retried request created a second payment at the gateway.**
 
-The idempotency store is a cache store; on the `array` or `null` driver it forgets keys between requests. Point `TAHSEEL_IDEMPOTENCY_STORE` at a persistent store (redis, database, file). `tahseel:check` warns about this.
+The idempotency store is a cache store; on the `array` or `null` driver it forgets keys between requests. Point `PAYKIT_IDEMPOTENCY_STORE` at a persistent store (redis, database, file). `paykit:check` warns about this.
 
 ## Upgrading
 

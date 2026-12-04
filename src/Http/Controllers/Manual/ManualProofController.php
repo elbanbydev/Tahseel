@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Http\Controllers\Manual;
+namespace Paykit\Http\Controllers\Manual;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
-use Tahseel\Exceptions\DuplicateTransferReferenceException;
-use Tahseel\Exceptions\ManualPaymentClosedException;
-use Tahseel\Exceptions\ManualPaymentNotFoundException;
-use Tahseel\Gateways\Manual\ManualPayments;
+use Paykit\Exceptions\DuplicateTransferReferenceException;
+use Paykit\Exceptions\ManualPaymentClosedException;
+use Paykit\Exceptions\ManualPaymentNotFoundException;
+use Paykit\Gateways\Manual\ManualPayments;
 
 /**
  * The customer's side: "I transferred, here is the reference and the receipt".
@@ -26,7 +26,7 @@ final readonly class ManualProofController
 
     public function __invoke(Request $request, string $reference): JsonResponse
     {
-        $config = (array) config('tahseel.drivers.manual.proof', []);
+        $config = (array) config('paykit.drivers.manual.proof', []);
         $maxKb = max(1, (int) ($config['max_kb'] ?? 5120));
         $mimes = is_array($config['mimes'] ?? null) ? implode(',', array_map(strval(...), $config['mimes'])) : 'jpg,jpeg,png,webp,pdf';
 

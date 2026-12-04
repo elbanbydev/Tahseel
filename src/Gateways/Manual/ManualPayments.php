@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\Manual;
+namespace Paykit\Gateways\Manual;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -11,22 +11,22 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Enums\ManualPaymentStatus;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Events\ManualPaymentAwaitingReview;
-use Tahseel\Events\PaymentFailed;
-use Tahseel\Events\PaymentPending;
-use Tahseel\Events\PaymentSucceeded;
-use Tahseel\Events\WebhookReceived;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\DuplicateTransferReferenceException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\ManualPaymentClosedException;
-use Tahseel\Exceptions\ManualPaymentNotFoundException;
-use Tahseel\Models\ManualPayment;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\WebhookEvent;
+use Paykit\Enums\ManualPaymentStatus;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Events\ManualPaymentAwaitingReview;
+use Paykit\Events\PaymentFailed;
+use Paykit\Events\PaymentPending;
+use Paykit\Events\PaymentSucceeded;
+use Paykit\Events\WebhookReceived;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\DuplicateTransferReferenceException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\ManualPaymentClosedException;
+use Paykit\Exceptions\ManualPaymentNotFoundException;
+use Paykit\Models\ManualPayment;
 use Throwable;
 
 /**
@@ -90,7 +90,7 @@ final readonly class ManualPayments
         }
 
         try {
-            DB::table('tahseel_manual_events')->insert([
+            DB::table('paykit_manual_events')->insert([
                 'payment_reference' => $reference,
                 'event' => $event,
                 'actor' => mb_substr($actor, 0, 120),
@@ -138,13 +138,13 @@ final readonly class ManualPayments
 
         if ($proof instanceof UploadedFile) {
             $stored = $proof->storeAs(
-                'tahseel/proofs/'.$payment->reference,
+                'paykit/proofs/'.$payment->reference,
                 Str::uuid()->toString().'.'.($proof->guessExtension() ?: 'bin'),
                 $this->disk(),
             );
 
             if (! is_string($stored) || $stored === '') {
-                throw new ConfigurationException('Tahseel could not store the payment proof. Check the configured disk in tahseel.drivers.manual.proof.disk.');
+                throw new ConfigurationException('Paykit could not store the payment proof. Check the configured disk in paykit.drivers.manual.proof.disk.');
             }
 
             $path = $stored;
@@ -492,7 +492,7 @@ final readonly class ManualPayments
         $first = is_array($methods) ? array_key_first($methods) : null;
 
         if (! is_string($first)) {
-            throw new ConfigurationException('The manual driver has no methods configured. Add tahseel.drivers.manual.methods to your configuration.');
+            throw new ConfigurationException('The manual driver has no methods configured. Add paykit.drivers.manual.methods to your configuration.');
         }
 
         return $first;
@@ -514,7 +514,7 @@ final readonly class ManualPayments
             $single = trim((string) ($definition['account'] ?? ''));
 
             if ($single === '') {
-                throw ConfigurationException::missing('manual', ['tahseel.drivers.manual.methods.'.$method.'.account']);
+                throw ConfigurationException::missing('manual', ['paykit.drivers.manual.methods.'.$method.'.account']);
             }
 
             return $single;
@@ -578,6 +578,6 @@ final readonly class ManualPayments
             }
         }
 
-        throw new ConfigurationException('Tahseel could not open a manual payment.');
+        throw new ConfigurationException('Paykit could not open a manual payment.');
     }
 }

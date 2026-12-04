@@ -2,28 +2,28 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\Fawry;
+namespace Paykit\Gateways\Fawry;
 
-use Tahseel\Contracts\Gateway;
-use Tahseel\Contracts\IdempotencyStore;
-use Tahseel\Contracts\SupportsRefunds;
-use Tahseel\Contracts\SupportsVoids;
-use Tahseel\Data\LineItem;
-use Tahseel\Data\Money;
-use Tahseel\Data\OperationResult;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\PaymentSession;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Data\VoidRequest;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Exceptions\UnsupportedOperationException;
-use Tahseel\Idempotency\IdempotentCreation;
+use Paykit\Contracts\Gateway;
+use Paykit\Contracts\IdempotencyStore;
+use Paykit\Contracts\SupportsRefunds;
+use Paykit\Contracts\SupportsVoids;
+use Paykit\Data\LineItem;
+use Paykit\Data\Money;
+use Paykit\Data\OperationResult;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\PaymentSession;
+use Paykit\Data\RefundRequest;
+use Paykit\Data\VoidRequest;
+use Paykit\Data\WebhookEvent;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Exceptions\UnsupportedOperationException;
+use Paykit\Idempotency\IdempotentCreation;
 
 /**
  * Fawry driver, pay-at-outlet reference numbers only.
@@ -142,7 +142,7 @@ final class FawryGateway implements Gateway, SupportsRefunds, SupportsVoids
         $secureKey = $this->string('secure_key');
 
         if ($secureKey === null) {
-            throw ConfigurationException::missing(self::NAME, ['tahseel.drivers.fawry.secure_key']);
+            throw ConfigurationException::missing(self::NAME, ['paykit.drivers.fawry.secure_key']);
         }
 
         if (! FawrySignature::verifyNotification($payload, $secureKey)) {
@@ -323,7 +323,7 @@ final class FawryGateway implements Gateway, SupportsRefunds, SupportsVoids
 
         foreach ($required as $key) {
             if ($this->string($key) === null) {
-                $missing[] = 'tahseel.drivers.fawry.'.$key;
+                $missing[] = 'paykit.drivers.fawry.'.$key;
             }
         }
 

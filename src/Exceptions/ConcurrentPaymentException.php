@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Exceptions;
+namespace Paykit\Exceptions;
 
 /**
  * Two requests used the same idempotency key at the same time. One of them is
  * already talking to the gateway; the other must not create a second payment.
  */
-final class ConcurrentPaymentException extends TahseelException
+final class ConcurrentPaymentException extends PaykitException
 {
     public static function forKey(string $key): self
     {

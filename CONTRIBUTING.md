@@ -19,9 +19,9 @@ composer check     # Pint, Larastan and Pest
 
 ## Adding a gateway
 
-1. Implement `Tahseel\Contracts\Gateway`.
-2. Add a `create{Name}Driver()` method to `TahseelManager`.
-3. Add the driver block to `config/tahseel.php`.
+1. Implement `Paykit\Contracts\Gateway`.
+2. Add a `create{Name}Driver()` method to `PaykitManager`.
+3. Add the driver block to `config/paykit.php`.
 4. Add fixtures and tests, including a signature test that pins the exact signed string.
 5. Document the credentials and the limitations.
 

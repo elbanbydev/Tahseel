@@ -1,5 +1,5 @@
 {
-  "Url": "https://example.test/tahseel/webhooks/viva",
+  "Url": "https://example.test/paykit/webhooks/viva",
   "EventTypeId": 1796,
   "EventData": {
     "Amount": 9500,

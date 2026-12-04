@@ -5,14 +5,14 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Events\PaymentSucceeded;
+use Paykit\Facades\Paykit;
 use Symfony\Component\Process\Process;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Events\PaymentSucceeded;
-use Tahseel\Facades\Tahseel;
 
 uses(RefreshDatabase::class);
 
@@ -39,7 +39,7 @@ beforeAll(function () {
     $process->setWorkingDirectory($root);
     $process->start();
 
-    $GLOBALS['tahseel_mock_process'] = $process;
+    $GLOBALS['paykit_mock_process'] = $process;
 
     $deadline = microtime(true) + 15;
 
@@ -57,7 +57,7 @@ beforeAll(function () {
 });
 
 afterAll(function () {
-    $process = $GLOBALS['tahseel_mock_process'] ?? null;
+    $process = $GLOBALS['paykit_mock_process'] ?? null;
 
     if ($process instanceof Process) {
         $process->stop();
@@ -65,14 +65,14 @@ afterAll(function () {
 });
 
 it('runs a Paymob payment from intention to signed callback and back for a refund', function () {
-    config()->set('tahseel.drivers.paymob.base_url', mockUrl());
-    config()->set('tahseel.drivers.paymob.secret_key', 'sk_test_mock');
-    config()->set('tahseel.drivers.paymob.public_key', 'pk_test_mock');
-    config()->set('tahseel.drivers.paymob.hmac_secret', 'mock-paymob-hmac');
+    config()->set('paykit.drivers.paymob.base_url', mockUrl());
+    config()->set('paykit.drivers.paymob.secret_key', 'sk_test_mock');
+    config()->set('paykit.drivers.paymob.public_key', 'pk_test_mock');
+    config()->set('paykit.drivers.paymob.hmac_secret', 'mock-paymob-hmac');
 
     Event::fake([PaymentSucceeded::class]);
 
-    $session = Tahseel::createPayment(journeyRequest(), 'paymob');
+    $session = Paykit::createPayment(journeyRequest(), 'paymob');
 
     expect($session->clientSecret)->toStartWith('cs_mock_');
 
@@ -84,7 +84,7 @@ it('runs a Paymob payment from intention to signed callback and back for a refun
 
     $dry = $payer->json();
 
-    $this->postJson('/tahseel/webhooks/paymob?hmac='.$dry['hmac'], $dry['payload'])
+    $this->postJson('/paykit/webhooks/paymob?hmac='.$dry['hmac'], $dry['payload'])
         ->assertOk()
         ->assertJson(['status' => 'ok']);
 
@@ -92,20 +92,20 @@ it('runs a Paymob payment from intention to signed callback and back for a refun
         && $event->event->amount->minor === 25000
         && $event->event->amount->currency === 'EGP');
 
-    $result = Tahseel::refund(RefundRequest::forTransaction((string) $dry['payload']['obj']['id']), 'paymob');
+    $result = Paykit::refund(RefundRequest::forTransaction((string) $dry['payload']['obj']['id']), 'paymob');
 
     expect($result->status)->toBe(PaymentStatus::Succeeded)
         ->and($result->operation)->toBe('refund');
 });
 
 it('runs a Kashier payment from session to signed webhook', function () {
-    config()->set('tahseel.drivers.kashier.base_url', mockUrl());
-    config()->set('tahseel.drivers.kashier.api_key', 'mock-kashier-api-key');
-    config()->set('tahseel.drivers.kashier.operation_base_url', mockUrl());
+    config()->set('paykit.drivers.kashier.base_url', mockUrl());
+    config()->set('paykit.drivers.kashier.api_key', 'mock-kashier-api-key');
+    config()->set('paykit.drivers.kashier.operation_base_url', mockUrl());
 
     Event::fake([PaymentSucceeded::class]);
 
-    $session = Tahseel::createPayment(journeyRequest('ORDER-7002'), 'kashier');
+    $session = Paykit::createPayment(journeyRequest('ORDER-7002'), 'kashier');
 
     expect($session->checkoutUrl)->toContain('/mock/checkout/');
 
@@ -120,7 +120,7 @@ it('runs a Kashier payment from session to signed webhook', function () {
     $signature = str_replace('x-kashier-signature: ', '', $dry['headers'][0]);
 
     $this->withHeaders(['x-kashier-signature' => $signature])
-        ->postJson('/tahseel/webhooks/kashier', $dry['payload'])
+        ->postJson('/paykit/webhooks/kashier', $dry['payload'])
         ->assertOk()
         ->assertJson(['status' => 'ok']);
 
@@ -128,13 +128,13 @@ it('runs a Kashier payment from session to signed webhook', function () {
 });
 
 it('runs a Fawry payment from charge to signed notification', function () {
-    config()->set('tahseel.drivers.fawry.base_url', mockUrl());
-    config()->set('tahseel.drivers.fawry.merchant_code', '1tSa6uxz2nTwlaAmt38enA==');
-    config()->set('tahseel.drivers.fawry.secure_key', 'mock-fawry-secure-key');
+    config()->set('paykit.drivers.fawry.base_url', mockUrl());
+    config()->set('paykit.drivers.fawry.merchant_code', '1tSa6uxz2nTwlaAmt38enA==');
+    config()->set('paykit.drivers.fawry.secure_key', 'mock-fawry-secure-key');
 
     Event::fake([PaymentSucceeded::class]);
 
-    $session = Tahseel::createPayment(journeyRequest('ORDER-7003'), 'fawry');
+    $session = Paykit::createPayment(journeyRequest('ORDER-7003'), 'fawry');
 
     expect($session->intentionId)->not->toBe('');
 
@@ -146,7 +146,7 @@ it('runs a Fawry payment from charge to signed notification', function () {
 
     $dry = $payer->json();
 
-    $this->postJson('/tahseel/webhooks/fawry', $dry['payload'])
+    $this->postJson('/paykit/webhooks/fawry', $dry['payload'])
         ->assertOk()
         ->assertJson(['status' => 'ok']);
 
@@ -155,13 +155,13 @@ it('runs a Fawry payment from charge to signed notification', function () {
 });
 
 it('runs a Geidea payment from session to signed callback', function () {
-    config()->set('tahseel.drivers.geidea.base_url', mockUrl());
-    config()->set('tahseel.drivers.geidea.public_key', 'pk_test_geidea_public');
-    config()->set('tahseel.drivers.geidea.api_password', 'mock-geidea-api-password');
+    config()->set('paykit.drivers.geidea.base_url', mockUrl());
+    config()->set('paykit.drivers.geidea.public_key', 'pk_test_geidea_public');
+    config()->set('paykit.drivers.geidea.api_password', 'mock-geidea-api-password');
 
     Event::fake([PaymentSucceeded::class]);
 
-    $session = Tahseel::createPayment(journeyRequest('ORDER-7004'), 'geidea');
+    $session = Paykit::createPayment(journeyRequest('ORDER-7004'), 'geidea');
 
     $payer = Http::asForm()->post(mockUrl('/mock/checkout/'.$session->intentionId), ['action' => 'pay', 'notify' => 'dry-run']);
 
@@ -169,7 +169,7 @@ it('runs a Geidea payment from session to signed callback', function () {
 
     $dry = $payer->json();
 
-    $this->postJson('/tahseel/webhooks/geidea', $dry['payload'])
+    $this->postJson('/paykit/webhooks/geidea', $dry['payload'])
         ->assertOk()
         ->assertJson(['status' => 'ok']);
 

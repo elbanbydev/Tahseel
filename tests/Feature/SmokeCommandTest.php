@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Tahseel\Contracts\Gateway;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\PaymentSession;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Facades\Tahseel;
+use Paykit\Contracts\Gateway;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\PaymentSession;
+use Paykit\Data\WebhookEvent;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Facades\Paykit;
 
 function smokeDriver(bool $fails = false): Gateway
 {
@@ -48,15 +48,15 @@ function smokeDriver(bool $fails = false): Gateway
 
 it('starts one payment and prints where to send the payer', function () {
     $driver = smokeDriver();
-    Tahseel::extend('smoke-fake', static fn (): Gateway => $driver);
-    config()->set('tahseel.default', 'smoke-fake');
-    config()->set('tahseel.drivers.smoke-fake', ['base_url' => 'https://sandbox.example.test', 'currency' => 'EGP']);
+    Paykit::extend('smoke-fake', static fn (): Gateway => $driver);
+    config()->set('paykit.default', 'smoke-fake');
+    config()->set('paykit.drivers.smoke-fake', ['base_url' => 'https://sandbox.example.test', 'currency' => 'EGP']);
 
-    $this->artisan('tahseel:smoke')
+    $this->artisan('paykit:smoke')
         ->assertExitCode(0)
         ->expectsOutputToContain('https://sandbox.example.test/pay/123')
         ->expectsOutputToContain('Nothing was charged')
-        ->expectsOutputToContain('tahseel/webhooks/smoke-fake');
+        ->expectsOutputToContain('paykit/webhooks/smoke-fake');
 
     expect($driver->request)->not->toBeNull()
         ->and($driver->request->reference)->toStartWith('SMOKE-')
@@ -65,31 +65,31 @@ it('starts one payment and prints where to send the payer', function () {
 
 it('asks for the amount and method it was given', function () {
     $driver = smokeDriver();
-    Tahseel::extend('smoke-fake', static fn (): Gateway => $driver);
-    config()->set('tahseel.default', 'smoke-fake');
-    config()->set('tahseel.drivers.smoke-fake', ['base_url' => 'https://sandbox.example.test']);
+    Paykit::extend('smoke-fake', static fn (): Gateway => $driver);
+    config()->set('paykit.default', 'smoke-fake');
+    config()->set('paykit.drivers.smoke-fake', ['base_url' => 'https://sandbox.example.test']);
 
-    $this->artisan('tahseel:smoke', ['--amount' => '25.50', '--method' => 'wallet'])->assertExitCode(0);
+    $this->artisan('paykit:smoke', ['--amount' => '25.50', '--method' => 'wallet'])->assertExitCode(0);
 
     expect($driver->request->amount->minor)->toBe(2550)
         ->and($driver->request->method)->toBe('wallet');
 });
 
 it('stops before calling a driver that is missing keys', function () {
-    config()->set('tahseel.drivers.paymob.secret_key', null);
+    config()->set('paykit.drivers.paymob.secret_key', null);
 
-    $this->artisan('tahseel:smoke', ['--gateway' => 'paymob'])
+    $this->artisan('paykit:smoke', ['--gateway' => 'paymob'])
         ->assertExitCode(1)
         ->expectsOutputToContain('PAYMOB_SECRET_KEY');
 });
 
 it('reports the gateway error instead of pretending it passed', function () {
     $driver = smokeDriver(fails: true);
-    Tahseel::extend('smoke-fake', static fn (): Gateway => $driver);
-    config()->set('tahseel.default', 'smoke-fake');
-    config()->set('tahseel.drivers.smoke-fake', ['base_url' => 'https://sandbox.example.test']);
+    Paykit::extend('smoke-fake', static fn (): Gateway => $driver);
+    config()->set('paykit.default', 'smoke-fake');
+    config()->set('paykit.drivers.smoke-fake', ['base_url' => 'https://sandbox.example.test']);
 
-    $this->artisan('tahseel:smoke')
+    $this->artisan('paykit:smoke')
         ->assertExitCode(1)
         ->expectsOutputToContain('HTTP 401')
         ->expectsOutputToContain('Nothing was charged');
@@ -97,11 +97,11 @@ it('reports the gateway error instead of pretending it passed', function () {
 
 it('warns when the endpoint does not look like a test host', function () {
     $driver = smokeDriver();
-    Tahseel::extend('smoke-fake', static fn (): Gateway => $driver);
-    config()->set('tahseel.default', 'smoke-fake');
-    config()->set('tahseel.drivers.smoke-fake', ['base_url' => 'https://api.merchant.example.com']);
+    Paykit::extend('smoke-fake', static fn (): Gateway => $driver);
+    config()->set('paykit.default', 'smoke-fake');
+    config()->set('paykit.drivers.smoke-fake', ['base_url' => 'https://api.merchant.example.com']);
 
-    $this->artisan('tahseel:smoke')
+    $this->artisan('paykit:smoke')
         ->assertExitCode(0)
         ->expectsOutputToContain('does not look like a test host');
 });

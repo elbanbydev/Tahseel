@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\MyFatoorah;
+namespace Paykit\Gateways\MyFatoorah;
 
 /**
  * Verifies the `myfatoorah-signature` header on MyFatoorah webhook v2 events.

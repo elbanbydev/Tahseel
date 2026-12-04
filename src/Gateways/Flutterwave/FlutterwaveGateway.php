@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\Flutterwave;
+namespace Paykit\Gateways\Flutterwave;
 
-use Tahseel\Contracts\Gateway;
-use Tahseel\Contracts\IdempotencyStore;
-use Tahseel\Contracts\SupportsRefunds;
-use Tahseel\Data\Money;
-use Tahseel\Data\OperationResult;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\PaymentSession;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Idempotency\IdempotentCreation;
+use Paykit\Contracts\Gateway;
+use Paykit\Contracts\IdempotencyStore;
+use Paykit\Contracts\SupportsRefunds;
+use Paykit\Data\Money;
+use Paykit\Data\OperationResult;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\PaymentSession;
+use Paykit\Data\RefundRequest;
+use Paykit\Data\WebhookEvent;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Idempotency\IdempotentCreation;
 
 /**
  * Flutterwave driver: create a hosted checkout link, redirect the customer
@@ -50,7 +50,7 @@ final class FlutterwaveGateway implements Gateway, SupportsRefunds
     public const NAME = 'flutterwave';
 
     /**
-     * The documented transaction-status vocabulary mapped onto Tahseel's.
+     * The documented transaction-status vocabulary mapped onto Paykit's.
      * Anything unrecognised stays pending rather than being called a
      * success: the customer's money has not been confirmed either way.
      */
@@ -359,7 +359,7 @@ final class FlutterwaveGateway implements Gateway, SupportsRefunds
         $secret = $this->string('secret_hash');
 
         if ($secret === null) {
-            throw ConfigurationException::missing(self::NAME, ['tahseel.drivers.flutterwave.secret_hash']);
+            throw ConfigurationException::missing(self::NAME, ['paykit.drivers.flutterwave.secret_hash']);
         }
 
         $received = $this->header($headers, 'verif-hash');
@@ -495,7 +495,7 @@ final class FlutterwaveGateway implements Gateway, SupportsRefunds
 
         foreach ($required as $key) {
             if ($this->string($key) === null) {
-                $missing[] = 'tahseel.drivers.flutterwave.'.$key;
+                $missing[] = 'paykit.drivers.flutterwave.'.$key;
             }
         }
 

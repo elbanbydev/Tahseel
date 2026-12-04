@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Razorpay\RazorpayGateway;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Razorpay\RazorpayGateway;
 
 function razorpayRequest(array $overrides = []): PaymentRequest
 {
@@ -52,8 +52,8 @@ function razorpaySignature(string $raw, string $secret = 'test_razorpay_webhook_
 }
 
 it('resolves the razorpay driver by name', function () {
-    expect(Tahseel::gateway('razorpay'))->toBeInstanceOf(RazorpayGateway::class)
-        ->and(Tahseel::gateway('razorpay')->name())->toBe('razorpay');
+    expect(Paykit::gateway('razorpay'))->toBeInstanceOf(RazorpayGateway::class)
+        ->and(Paykit::gateway('razorpay')->name())->toBe('razorpay');
 });
 
 it('creates a payment link and returns the hosted short url', function () {
@@ -61,7 +61,7 @@ it('creates a payment link and returns the hosted short url', function () {
         'api.razorpay.com/*' => Http::response($this->fixture('razorpay/payment-link-created.json'), 200),
     ]);
 
-    $session = Tahseel::gateway('razorpay')->createPayment(razorpayRequest());
+    $session = Paykit::gateway('razorpay')->createPayment(razorpayRequest());
 
     expect($session->gateway)->toBe('razorpay')
         ->and($session->reference)->toBe('ORDER-3071')
@@ -89,7 +89,7 @@ it('sends minor units, so a fractional amount stays exact', function () {
         'api.razorpay.com/*' => Http::response($this->fixture('razorpay/payment-link-created.json'), 200),
     ]);
 
-    Tahseel::gateway('razorpay')->createPayment(new PaymentRequest(
+    Paykit::gateway('razorpay')->createPayment(new PaymentRequest(
         reference: 'ORDER-3072',
         amount: Money::minor(19995, 'INR'),
         customer: new Customer(firstName: 'Ahmed', lastName: 'Elbanby', phone: '+919876543210'),
@@ -99,21 +99,21 @@ it('sends minor units, so a fractional amount stays exact', function () {
 });
 
 it('honours the documented 40-character reference limit', function () {
-    expect(fn () => Tahseel::gateway('razorpay')->createPayment(razorpayRequest(['reference' => str_repeat('R', 41)])))
+    expect(fn () => Paykit::gateway('razorpay')->createPayment(razorpayRequest(['reference' => str_repeat('R', 41)])))
         ->toThrow(InvalidPaymentRequestException::class);
 });
 
 it('demands a callback url', function () {
-    config()->set('tahseel.drivers.razorpay.callback_url', null);
+    config()->set('paykit.drivers.razorpay.callback_url', null);
 
-    expect(fn () => Tahseel::gateway('razorpay')->createPayment(razorpayRequest()))
+    expect(fn () => Paykit::gateway('razorpay')->createPayment(razorpayRequest()))
         ->toThrow(InvalidPaymentRequestException::class);
 });
 
 it('refuses to run without credentials', function () {
-    config()->set('tahseel.drivers.razorpay.key_id', null);
+    config()->set('paykit.drivers.razorpay.key_id', null);
 
-    expect(fn () => Tahseel::gateway('razorpay')->createPayment(razorpayRequest()))
+    expect(fn () => Paykit::gateway('razorpay')->createPayment(razorpayRequest()))
         ->toThrow(ConfigurationException::class);
 });
 
@@ -123,7 +123,7 @@ it('turns a rejection into a GatewayException', function () {
     ]);
 
     try {
-        Tahseel::gateway('razorpay')->createPayment(razorpayRequest());
+        Paykit::gateway('razorpay')->createPayment(razorpayRequest());
         $this->fail('Expected a GatewayException.');
     } catch (GatewayException $exception) {
         expect($exception->statusCode)->toBe(400)
@@ -136,7 +136,7 @@ it('fetches a payment server-side after the callback', function () {
         'api.razorpay.com/*' => Http::response($this->fixture('razorpay/payment-captured.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('razorpay')->fetchPaymentStatus('pay_29QQoUBi66xm2f');
+    $result = Paykit::gateway('razorpay')->fetchPaymentStatus('pay_29QQoUBi66xm2f');
 
     expect($result->operation)->toBe('verify')
         ->and($result->status)->toBe(PaymentStatus::Succeeded)
@@ -163,19 +163,19 @@ it('verifies the documented browser-callback signature', function () {
         $params['razorpay_payment_id'],
     ]), 'test_razorpay_key_secret');
 
-    expect(Tahseel::gateway('razorpay')->verifyCallbackSignature($params))->toBeTrue();
+    expect(Paykit::gateway('razorpay')->verifyCallbackSignature($params))->toBeTrue();
 
     $params['razorpay_payment_link_status'] = 'partially_paid';
 
-    expect(Tahseel::gateway('razorpay')->verifyCallbackSignature($params))->toBeFalse();
+    expect(Paykit::gateway('razorpay')->verifyCallbackSignature($params))->toBeFalse();
 
-    expect(Tahseel::gateway('razorpay')->verifyCallbackSignature([]))->toBeFalse();
+    expect(Paykit::gateway('razorpay')->verifyCallbackSignature([]))->toBeFalse();
 });
 
 it('verifies the webhook signature and normalises a captured payment', function () {
     $payload = razorpayPayload('webhook-payment-captured.json');
 
-    $event = Tahseel::gateway('razorpay')->verifyAndParseWebhook(
+    $event = Paykit::gateway('razorpay')->verifyAndParseWebhook(
         $payload,
         [],
         ['X-Razorpay-Signature' => razorpaySignature($payload['_raw'])],
@@ -191,7 +191,7 @@ it('verifies the webhook signature and normalises a captured payment', function 
 });
 
 it('rejects a wrong, missing or raw-less webhook signature', function () {
-    $gateway = Tahseel::gateway('razorpay');
+    $gateway = Paykit::gateway('razorpay');
     $payload = razorpayPayload('webhook-payment-captured.json');
 
     expect(fn () => $gateway->verifyAndParseWebhook($payload, [], ['X-Razorpay-Signature' => razorpaySignature($payload['_raw'], 'wrong_secret')]))
@@ -207,18 +207,18 @@ it('rejects a wrong, missing or raw-less webhook signature', function () {
 });
 
 it('demands the webhook secret', function () {
-    config()->set('tahseel.drivers.razorpay.webhook_secret', null);
+    config()->set('paykit.drivers.razorpay.webhook_secret', null);
 
     $payload = razorpayPayload('webhook-payment-captured.json');
 
-    expect(fn () => Tahseel::gateway('razorpay')->verifyAndParseWebhook($payload, [], ['X-Razorpay-Signature' => razorpaySignature($payload['_raw'])]))
+    expect(fn () => Paykit::gateway('razorpay')->verifyAndParseWebhook($payload, [], ['X-Razorpay-Signature' => razorpaySignature($payload['_raw'])]))
         ->toThrow(ConfigurationException::class);
 });
 
 it('maps a processed refund to refunded', function () {
     $payload = razorpayPayload('webhook-refund-processed.json');
 
-    $event = Tahseel::gateway('razorpay')->verifyAndParseWebhook(
+    $event = Paykit::gateway('razorpay')->verifyAndParseWebhook(
         $payload,
         [],
         ['X-Razorpay-Signature' => razorpaySignature($payload['_raw'])],
@@ -237,7 +237,7 @@ it('refuses an event type it does not handle, even correctly signed', function (
     $raw = json_encode(['event' => 'payment.dispute.created', 'payload' => $payload['payload'], 'created_at' => 1764790102]);
     $payload['_raw'] = $raw;
 
-    expect(fn () => Tahseel::gateway('razorpay')->verifyAndParseWebhook($payload, [], ['X-Razorpay-Signature' => razorpaySignature($raw)]))
+    expect(fn () => Paykit::gateway('razorpay')->verifyAndParseWebhook($payload, [], ['X-Razorpay-Signature' => razorpaySignature($raw)]))
         ->toThrow(InvalidWebhookException::class);
 });
 
@@ -246,7 +246,7 @@ it('refunds with the documented idempotency header and reports pending until pro
         'api.razorpay.com/*' => Http::response($this->fixture('razorpay/refund-pending.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('razorpay')->refund(new RefundRequest(
+    $result = Paykit::gateway('razorpay')->refund(new RefundRequest(
         transactionId: 'pay_29QQoUBi66xm2f',
         orderId: 'ORDER-3071',
         amount: Money::of('500.00', 'INR'),
@@ -258,7 +258,7 @@ it('refunds with the documented idempotency header and reports pending until pro
 
     Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.razorpay.com/v1/payments/pay_29QQoUBi66xm2f/refund'
         && $request['amount'] === 50000
-        && $request->hasHeader('X-Refund-Idempotency', 'tahseel-refund-pay_29QQoUBi66xm2f-50000'));
+        && $request->hasHeader('X-Refund-Idempotency', 'paykit-refund-pay_29QQoUBi66xm2f-50000'));
 });
 
 it('sends no amount for a full refund', function () {
@@ -266,12 +266,12 @@ it('sends no amount for a full refund', function () {
         'api.razorpay.com/*' => Http::response($this->fixture('razorpay/refund-pending.json'), 200),
     ]);
 
-    Tahseel::gateway('razorpay')->refund(new RefundRequest(transactionId: 'pay_29QQoUBi66xm2f'));
+    Paykit::gateway('razorpay')->refund(new RefundRequest(transactionId: 'pay_29QQoUBi66xm2f'));
 
     Http::assertSent(fn (Request $request): bool => $request->data() === []);
 });
 
 it('needs the payment id for a refund', function () {
-    expect(fn () => Tahseel::gateway('razorpay')->refund(new RefundRequest(orderId: 'ORDER-3071', amount: Money::of('500.00', 'INR'))))
+    expect(fn () => Paykit::gateway('razorpay')->refund(new RefundRequest(orderId: 'ORDER-3071', amount: Money::of('500.00', 'INR'))))
         ->toThrow(InvalidPaymentRequestException::class);
 });

@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\PayU\PayUGateway;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\PayU\PayUGateway;
 
 function payuRequest(array $overrides = []): PaymentRequest
 {
@@ -43,8 +43,8 @@ function payuSigned(array $payload): array
 }
 
 it('resolves the payu driver by name', function () {
-    expect(Tahseel::gateway('payu'))->toBeInstanceOf(PayUGateway::class)
-        ->and(Tahseel::gateway('payu')->name())->toBe('payu');
+    expect(Paykit::gateway('payu'))->toBeInstanceOf(PayUGateway::class)
+        ->and(Paykit::gateway('payu')->name())->toBe('payu');
 });
 
 it('gets a token and creates an order the buyer is redirected to', function () {
@@ -53,7 +53,7 @@ it('gets a token and creates an order the buyer is redirected to', function () {
         'secure.payu.com/api/v2_1/orders' => Http::response($this->fixture('payu/order-created.json'), 200),
     ]);
 
-    $session = Tahseel::gateway('payu')->createPayment(payuRequest());
+    $session = Paykit::gateway('payu')->createPayment(payuRequest());
 
     expect($session->gateway)->toBe('payu')
         ->and($session->intentionId)->toBe('LDLW5N7MF4140324GUEST000P01')
@@ -69,22 +69,22 @@ it('gets a token and creates an order the buyer is redirected to', function () {
         && $request['totalAmount'] === '9500'
         && $request['currencyCode'] === 'PLN'
         && $request['extOrderId'] === 'ORDER-6112'
-        && $request['notifyUrl'] === 'https://example.test/tahseel/webhooks/payu'
+        && $request['notifyUrl'] === 'https://example.test/paykit/webhooks/payu'
         && $request['continueUrl'] === 'https://example.test/checkout/done'
         && $request['buyer']['email'] === 'ahmed@example.com'
         && $request['products'][0]['unitPrice'] === '9500');
 });
 
 it('demands the point of sale id', function () {
-    config()->set('tahseel.drivers.payu.pos_id', null);
+    config()->set('paykit.drivers.payu.pos_id', null);
 
-    Tahseel::gateway('payu')->createPayment(payuRequest());
+    Paykit::gateway('payu')->createPayment(payuRequest());
 })->throws(ConfigurationException::class);
 
 it('verifies a signed notification and reads it as paid', function () {
     [$payload, $headers] = payuSigned($this->fixture('payu/notification-completed.json'));
 
-    $event = Tahseel::gateway('payu')->verifyAndParseWebhook($payload, [], $headers);
+    $event = Paykit::gateway('payu')->verifyAndParseWebhook($payload, [], $headers);
 
     expect($event->gateway)->toBe('payu')
         ->and($event->status)->toBe(PaymentStatus::Succeeded)
@@ -98,26 +98,26 @@ it('verifies a signed notification and reads it as paid', function () {
 it('rejects a notification with the wrong signature', function () {
     [$payload] = payuSigned($this->fixture('payu/notification-completed.json'));
 
-    expect(fn () => Tahseel::gateway('payu')->verifyAndParseWebhook($payload, [], ['OpenPayu-Signature' => ['sender=checkout;signature=deadbeef;algorithm=MD5;content=DOCUMENT']]))
+    expect(fn () => Paykit::gateway('payu')->verifyAndParseWebhook($payload, [], ['OpenPayu-Signature' => ['sender=checkout;signature=deadbeef;algorithm=MD5;content=DOCUMENT']]))
         ->toThrow(InvalidSignatureException::class);
 });
 
 it('rejects a notification with no signature header', function () {
     [$payload] = payuSigned($this->fixture('payu/notification-completed.json'));
 
-    expect(fn () => Tahseel::gateway('payu')->verifyAndParseWebhook($payload))
+    expect(fn () => Paykit::gateway('payu')->verifyAndParseWebhook($payload))
         ->toThrow(InvalidSignatureException::class);
 });
 
 it('refuses a body it cannot see the raw bytes of', function () {
-    expect(fn () => Tahseel::gateway('payu')->verifyAndParseWebhook($this->fixture('payu/notification-completed.json'), [], ['OpenPayu-Signature' => ['sender=checkout;signature=x;algorithm=MD5;content=DOCUMENT']]))
+    expect(fn () => Paykit::gateway('payu')->verifyAndParseWebhook($this->fixture('payu/notification-completed.json'), [], ['OpenPayu-Signature' => ['sender=checkout;signature=x;algorithm=MD5;content=DOCUMENT']]))
         ->toThrow(InvalidWebhookException::class);
 });
 
 it('refuses a signature algorithm it has not been grounded in', function () {
     [$payload] = payuSigned($this->fixture('payu/notification-completed.json'));
 
-    Tahseel::gateway('payu')->verifyAndParseWebhook($payload, [], ['OpenPayu-Signature' => ['sender=checkout;signature=abc;algorithm=SHA-256;content=DOCUMENT']]);
+    Paykit::gateway('payu')->verifyAndParseWebhook($payload, [], ['OpenPayu-Signature' => ['sender=checkout;signature=abc;algorithm=SHA-256;content=DOCUMENT']]);
 })->throws(InvalidWebhookException::class);
 
 it('maps a canceled order to failed', function () {
@@ -126,7 +126,7 @@ it('maps a canceled order to failed', function () {
 
     [$payload, $headers] = payuSigned($notification);
 
-    expect(Tahseel::gateway('payu')->verifyAndParseWebhook($payload, [], $headers)->status)->toBe(PaymentStatus::Failed);
+    expect(Paykit::gateway('payu')->verifyAndParseWebhook($payload, [], $headers)->status)->toBe(PaymentStatus::Failed);
 });
 
 it('reports a waiting order as pending', function () {
@@ -135,7 +135,7 @@ it('reports a waiting order as pending', function () {
 
     [$payload, $headers] = payuSigned($notification);
 
-    $event = Tahseel::gateway('payu')->verifyAndParseWebhook($payload, [], $headers);
+    $event = Paykit::gateway('payu')->verifyAndParseWebhook($payload, [], $headers);
 
     expect($event->status)->toBe(PaymentStatus::Pending)
         ->and($event->pending)->toBeTrue();
@@ -147,7 +147,7 @@ it('refuses an order status outside the documented set', function () {
 
     [$payload, $headers] = payuSigned($notification);
 
-    Tahseel::gateway('payu')->verifyAndParseWebhook($payload, [], $headers);
+    Paykit::gateway('payu')->verifyAndParseWebhook($payload, [], $headers);
 })->throws(InvalidWebhookException::class);
 
 it('refunds an order in the lowest currency unit', function () {
@@ -156,7 +156,7 @@ it('refunds an order in the lowest currency unit', function () {
         'secure.payu.com/api/v2_1/orders/*/refunds' => Http::response($this->fixture('payu/refund-response.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('payu')->refund(new RefundRequest(
+    $result = Paykit::gateway('payu')->refund(new RefundRequest(
         orderId: 'LDLW5N7MF4140324GUEST000P01',
         amount: Money::minor(9500, 'PLN'),
         reason: 'Returned the shoes',
@@ -176,13 +176,13 @@ it('sends no amount for a full refund, as PayU documents', function () {
         'secure.payu.com/api/v2_1/orders/*/refunds' => Http::response($this->fixture('payu/refund-response.json'), 200),
     ]);
 
-    Tahseel::gateway('payu')->refund(new RefundRequest(orderId: 'LDLW5N7MF4140324GUEST000P01'));
+    Paykit::gateway('payu')->refund(new RefundRequest(orderId: 'LDLW5N7MF4140324GUEST000P01'));
 
     Http::assertSent(fn (Request $request): bool => ! isset($request['refund']['amount']));
 });
 
 it('demands the payu order id for a refund', function () {
-    Tahseel::gateway('payu')->refund(new RefundRequest(orderId: '   ', amount: Money::minor(1, 'PLN')));
+    Paykit::gateway('payu')->refund(new RefundRequest(orderId: '   ', amount: Money::minor(1, 'PLN')));
 })->throws(InvalidPaymentRequestException::class);
 
 it('surfaces a payu error instead of inventing an order', function () {
@@ -191,5 +191,5 @@ it('surfaces a payu error instead of inventing an order', function () {
         'secure.payu.com/api/v2_1/orders' => Http::response(['status' => ['statusCode' => 'ERROR_VALUE_INVALID']], 400),
     ]);
 
-    Tahseel::gateway('payu')->createPayment(payuRequest());
+    Paykit::gateway('payu')->createPayment(payuRequest());
 })->throws(GatewayException::class);

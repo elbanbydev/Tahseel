@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\UnsupportedOperationException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Models\ManualPayment;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\UnsupportedOperationException;
+use Paykit\Facades\Paykit;
+use Paykit\Models\ManualPayment;
 
 uses(RefreshDatabase::class);
 
@@ -27,7 +27,7 @@ function manualRequest(string $reference = 'ORDER-1042', string $amount = '250.0
 }
 
 it('opens a manual payment and hands back a reference the customer can quote', function () {
-    $session = Tahseel::createPayment(manualRequest(), 'manual');
+    $session = Paykit::createPayment(manualRequest(), 'manual');
 
     expect($session->gateway)->toBe('manual')
         ->and($session->reference)->toBe('ORDER-1042')
@@ -47,29 +47,29 @@ it('opens a manual payment and hands back a reference the customer can quote', f
 });
 
 it('uses the method the request asks for', function () {
-    $session = Tahseel::createPayment(manualRequest(method: 'instapay'), 'manual');
+    $session = Paykit::createPayment(manualRequest(method: 'instapay'), 'manual');
 
     expect($session->raw['method'])->toBe('instapay')
         ->and($session->raw['account'])->toBe('merchant@instapay');
 });
 
 it('refuses a method it does not know', function () {
-    Tahseel::createPayment(manualRequest(method: 'bitcoin'), 'manual');
+    Paykit::createPayment(manualRequest(method: 'bitcoin'), 'manual');
 })->throws(InvalidPaymentRequestException::class);
 
 it('refuses to open a payment when the method has no account configured', function () {
-    config()->set('tahseel.drivers.manual.methods.vodafone_cash.account', null);
+    config()->set('paykit.drivers.manual.methods.vodafone_cash.account', null);
 
-    Tahseel::createPayment(manualRequest(), 'manual');
+    Paykit::createPayment(manualRequest(), 'manual');
 })->throws(ConfigurationException::class);
 
 it('has no webhook to verify', function () {
-    Tahseel::gateway('manual')->verifyAndParseWebhook([]);
+    Paykit::gateway('manual')->verifyAndParseWebhook([]);
 })->throws(UnsupportedOperationException::class);
 
 it('gives every payment its own reference', function () {
-    $first = Tahseel::createPayment(manualRequest('ORDER-1'), 'manual');
-    $second = Tahseel::createPayment(manualRequest('ORDER-2'), 'manual');
+    $first = Paykit::createPayment(manualRequest('ORDER-1'), 'manual');
+    $second = Paykit::createPayment(manualRequest('ORDER-2'), 'manual');
 
     expect($first->paymentReference)->not->toBe($second->paymentReference);
 });

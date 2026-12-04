@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Contracts;
+namespace Paykit\Contracts;
 
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\PaymentSession;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\PaymentSession;
+use Paykit\Data\WebhookEvent;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
 
 /**
- * The contract every Tahseel driver implements.
+ * The contract every Paykit driver implements.
  */
 interface Gateway
 {

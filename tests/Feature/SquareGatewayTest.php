@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Square\SquareGateway;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\RefundRequest;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Square\SquareGateway;
 
-const SQUARE_NOTIFICATION_URL = 'https://example.test/tahseel/webhooks/square';
+const SQUARE_NOTIFICATION_URL = 'https://example.test/paykit/webhooks/square';
 
 function squareRequest(array $overrides = []): PaymentRequest
 {
@@ -74,8 +74,8 @@ function squarePaymentEvent(string $status = 'COMPLETED'): array
 }
 
 it('resolves the square driver by name', function () {
-    expect(Tahseel::gateway('square'))->toBeInstanceOf(SquareGateway::class)
-        ->and(Tahseel::gateway('square')->name())->toBe('square');
+    expect(Paykit::gateway('square'))->toBeInstanceOf(SquareGateway::class)
+        ->and(Paykit::gateway('square')->name())->toBe('square');
 });
 
 it('creates a payment link and returns the hosted url', function () {
@@ -83,7 +83,7 @@ it('creates a payment link and returns the hosted url', function () {
         'connect.squareup.com/v2/online-checkout/payment-links' => Http::response($this->fixture('square/payment-link.json'), 200),
     ]);
 
-    $session = Tahseel::gateway('square')->createPayment(squareRequest());
+    $session = Paykit::gateway('square')->createPayment(squareRequest());
 
     expect($session->gateway)->toBe('square')
         ->and($session->reference)->toBe('ORDER-6112')
@@ -104,9 +104,9 @@ it('creates a payment link and returns the hosted url', function () {
 });
 
 it('demands the location the link belongs to', function () {
-    config()->set('tahseel.drivers.square.location_id', null);
+    config()->set('paykit.drivers.square.location_id', null);
 
-    Tahseel::gateway('square')->createPayment(squareRequest());
+    Paykit::gateway('square')->createPayment(squareRequest());
 })->throws(ConfigurationException::class);
 
 it('verifies a signed notification and believes the api read', function () {
@@ -116,7 +116,7 @@ it('verifies a signed notification and believes the api read', function () {
 
     [$payload, $headers] = squareSigned(squarePaymentEvent('COMPLETED'));
 
-    $event = Tahseel::gateway('square')->verifyAndParseWebhook($payload, [], $headers);
+    $event = Paykit::gateway('square')->verifyAndParseWebhook($payload, [], $headers);
 
     expect($event->gateway)->toBe('square')
         ->and($event->status)->toBe(PaymentStatus::Succeeded)
@@ -134,7 +134,7 @@ it('rejects a notification with the wrong signature and never calls the api', fu
 
     [$payload] = squareSigned(squarePaymentEvent());
 
-    expect(fn () => Tahseel::gateway('square')->verifyAndParseWebhook($payload, [], ['x-square-hmacsha256-signature' => 'bm90LXRoZS1yaWdodC1zaWduYXR1cmU=']))
+    expect(fn () => Paykit::gateway('square')->verifyAndParseWebhook($payload, [], ['x-square-hmacsha256-signature' => 'bm90LXRoZS1yaWdodC1zaWduYXR1cmU=']))
         ->toThrow(InvalidSignatureException::class);
 
     Http::assertNothingSent();
@@ -145,7 +145,7 @@ it('rejects a notification with no signature header', function () {
 
     [$payload] = squareSigned(squarePaymentEvent());
 
-    expect(fn () => Tahseel::gateway('square')->verifyAndParseWebhook($payload))
+    expect(fn () => Paykit::gateway('square')->verifyAndParseWebhook($payload))
         ->toThrow(InvalidSignatureException::class);
 
     Http::assertNothingSent();
@@ -156,7 +156,7 @@ it('refuses to verify a body it cannot see the raw bytes of', function () {
 
     $payload = squarePaymentEvent();
 
-    expect(fn () => Tahseel::gateway('square')->verifyAndParseWebhook($payload, [], ['x-square-hmacsha256-signature' => 'anything']))
+    expect(fn () => Paykit::gateway('square')->verifyAndParseWebhook($payload, [], ['x-square-hmacsha256-signature' => 'anything']))
         ->toThrow(InvalidWebhookException::class);
 
     Http::assertNothingSent();
@@ -167,7 +167,7 @@ it('matches the signature example published in the square docs', function () {
     // https://example.com/webhook, signature key asdf1234, body
     // {"hello":"world"}, header value below. A match here proves the
     // documented recipe (url + raw body, base64) is what this driver uses.
-    config()->set('tahseel.drivers.square.notification_url', 'https://example.com/webhook');
+    config()->set('paykit.drivers.square.notification_url', 'https://example.com/webhook');
     Http::fake();
 
     $raw = '{"hello":"world"}';
@@ -176,7 +176,7 @@ it('matches the signature example published in the square docs', function () {
     expect($signature)->toBe('2kRE5qRU2tR+tBGlDwMEw2avJ7QM4ikPYD/PJ3bd9Og=');
 
     // The signature passes and the event itself is refused as unknown.
-    expect(fn () => Tahseel::gateway('square')->verifyAndParseWebhook(['_raw' => $raw], [], ['x-square-hmacsha256-signature' => $signature]))
+    expect(fn () => Paykit::gateway('square')->verifyAndParseWebhook(['_raw' => $raw], [], ['x-square-hmacsha256-signature' => $signature]))
         ->toThrow(InvalidWebhookException::class);
 });
 
@@ -187,7 +187,7 @@ it('reports an authorised but uncaptured payment as pending', function () {
 
     [$payload, $headers] = squareSigned(squarePaymentEvent('COMPLETED'));
 
-    $event = Tahseel::gateway('square')->verifyAndParseWebhook($payload, [], $headers);
+    $event = Paykit::gateway('square')->verifyAndParseWebhook($payload, [], $headers);
 
     expect($event->status)->toBe(PaymentStatus::Pending)
         ->and($event->pending)->toBeTrue()
@@ -204,7 +204,7 @@ it('maps a canceled payment to failed', function () {
 
     [$payload, $headers] = squareSigned(squarePaymentEvent('CANCELED'));
 
-    expect(Tahseel::gateway('square')->verifyAndParseWebhook($payload, [], $headers)->status)->toBe(PaymentStatus::Failed);
+    expect(Paykit::gateway('square')->verifyAndParseWebhook($payload, [], $headers)->status)->toBe(PaymentStatus::Failed);
 });
 
 it('refuses a payment status outside the documented set', function () {
@@ -217,7 +217,7 @@ it('refuses a payment status outside the documented set', function () {
 
     [$payload, $headers] = squareSigned(squarePaymentEvent());
 
-    Tahseel::gateway('square')->verifyAndParseWebhook($payload, [], $headers);
+    Paykit::gateway('square')->verifyAndParseWebhook($payload, [], $headers);
 })->throws(InvalidWebhookException::class);
 
 it('refuses an event type it does not understand', function () {
@@ -230,7 +230,7 @@ it('refuses an event type it does not understand', function () {
         'data' => ['type' => 'inventory_count', 'id' => 'x', 'object' => []],
     ]);
 
-    expect(fn () => Tahseel::gateway('square')->verifyAndParseWebhook($payload, [], $headers))
+    expect(fn () => Paykit::gateway('square')->verifyAndParseWebhook($payload, [], $headers))
         ->toThrow(InvalidWebhookException::class);
 
     Http::assertNothingSent();
@@ -250,7 +250,7 @@ it('reports an approved refund notification as refunded', function () {
         ],
     ]);
 
-    $event = Tahseel::gateway('square')->verifyAndParseWebhook($payload, [], $headers);
+    $event = Paykit::gateway('square')->verifyAndParseWebhook($payload, [], $headers);
 
     expect($event->status)->toBe(PaymentStatus::Refunded)
         ->and($event->refunded)->toBeTrue()
@@ -263,7 +263,7 @@ it('refunds a payment in minor units with a short idempotency key', function () 
         'connect.squareup.com/v2/refunds' => Http::response($this->fixture('square/refund-pending.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('square')->refund(new RefundRequest(
+    $result = Paykit::gateway('square')->refund(new RefundRequest(
         transactionId: 'bP9mAsEMYPUGjjGNaNO5ZDVyLhSZY',
         amount: Money::of('95', 'USD'),
         reason: 'Returned the shoes',
@@ -282,11 +282,11 @@ it('refunds a payment in minor units with a short idempotency key', function () 
 });
 
 it('demands an explicit amount for a refund', function () {
-    Tahseel::gateway('square')->refund(new RefundRequest(transactionId: 'bP9mAsEMYPUGjjGNaNO5ZDVyLhSZY'));
+    Paykit::gateway('square')->refund(new RefundRequest(transactionId: 'bP9mAsEMYPUGjjGNaNO5ZDVyLhSZY'));
 })->throws(InvalidPaymentRequestException::class);
 
 it('demands the square payment id for a refund', function () {
-    Tahseel::gateway('square')->refund(new RefundRequest(orderId: ' ', amount: Money::of('1', 'USD')));
+    Paykit::gateway('square')->refund(new RefundRequest(orderId: ' ', amount: Money::of('1', 'USD')));
 })->throws(InvalidPaymentRequestException::class);
 
 it('reads a payment status from the api', function () {
@@ -294,7 +294,7 @@ it('reads a payment status from the api', function () {
         'connect.squareup.com/v2/payments/*' => Http::response($this->fixture('square/payment-completed.json'), 200),
     ]);
 
-    $result = Tahseel::gateway('square')->fetchPaymentStatus('bP9mAsEMYPUGjjGNaNO5ZDVyLhSZY');
+    $result = Paykit::gateway('square')->fetchPaymentStatus('bP9mAsEMYPUGjjGNaNO5ZDVyLhSZY');
 
     expect($result->operation)->toBe('status')
         ->and($result->status)->toBe(PaymentStatus::Succeeded)
@@ -310,5 +310,5 @@ it('surfaces a square error instead of inventing a status', function () {
         ], 404),
     ]);
 
-    Tahseel::gateway('square')->fetchPaymentStatus('does-not-exist');
+    Paykit::gateway('square')->fetchPaymentStatus('does-not-exist');
 })->throws(GatewayException::class);

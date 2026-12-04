@@ -7,21 +7,21 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Enums\ManualPaymentStatus;
-use Tahseel\Events\PaymentFailed;
-use Tahseel\Events\PaymentPending;
-use Tahseel\Events\PaymentSucceeded;
-use Tahseel\Exceptions\DuplicateTransferReferenceException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\ManualPaymentClosedException;
-use Tahseel\Facades\Tahseel;
-use Tahseel\Gateways\Manual\ManualPayments;
-use Tahseel\Http\Middleware\AuthorizeManualPanel;
-use Tahseel\Models\ManualPayment;
-use Tahseel\Support\InstaPayLink;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\Enums\ManualPaymentStatus;
+use Paykit\Events\PaymentFailed;
+use Paykit\Events\PaymentPending;
+use Paykit\Events\PaymentSucceeded;
+use Paykit\Exceptions\DuplicateTransferReferenceException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\ManualPaymentClosedException;
+use Paykit\Facades\Paykit;
+use Paykit\Gateways\Manual\ManualPayments;
+use Paykit\Http\Middleware\AuthorizeManualPanel;
+use Paykit\Models\ManualPayment;
+use Paykit\Support\InstaPayLink;
 
 uses(RefreshDatabase::class);
 
@@ -32,7 +32,7 @@ beforeEach(function () {
 function ruleRequest(string $reference, string $amount, ?string $method = null): ManualPayment
 {
     $request = PaymentRequest::make($reference, Money::of($amount, 'EGP'), new Customer(firstName: 'A', lastName: 'B', phone: '01000000001', email: 'a@example.com'));
-    $session = Tahseel::createPayment($method === null ? $request : $request->withMethod($method), 'manual');
+    $session = Paykit::createPayment($method === null ? $request : $request->withMethod($method), 'manual');
 
     return ManualPayment::query()->where('reference', $session->paymentReference)->sole();
 }
@@ -63,13 +63,13 @@ it('answers 409 over HTTP when a reference is reused', function () {
     $first = ruleRequest('ORDER-1', '250.00', 'vodafone_cash');
     $second = ruleRequest('ORDER-2', '300.00', 'vodafone_cash');
 
-    $this->postJson('/tahseel/manual/'.$first->reference.'/proof', ['transfer_reference' => '555'])->assertOk();
-    $this->postJson('/tahseel/manual/'.$second->reference.'/proof', ['transfer_reference' => '555'])->assertStatus(409);
+    $this->postJson('/paykit/manual/'.$first->reference.'/proof', ['transfer_reference' => '555'])->assertOk();
+    $this->postJson('/paykit/manual/'.$second->reference.'/proof', ['transfer_reference' => '555'])->assertStatus(409);
 });
 
 it('enforces per-method amount limits', function () {
-    config()->set('tahseel.drivers.manual.methods.vodafone_cash.min_minor', 1000);
-    config()->set('tahseel.drivers.manual.methods.vodafone_cash.max_minor', 50000);
+    config()->set('paykit.drivers.manual.methods.vodafone_cash.min_minor', 1000);
+    config()->set('paykit.drivers.manual.methods.vodafone_cash.max_minor', 50000);
 
     expect(fn () => ruleRequest('ORDER-1', '5.00', 'vodafone_cash'))->toThrow(InvalidPaymentRequestException::class)
         ->and(fn () => ruleRequest('ORDER-2', '600.00', 'vodafone_cash'))->toThrow(InvalidPaymentRequestException::class);
@@ -82,14 +82,14 @@ it('expires overdue payments through the command and tells the app they failed',
     $fresh = ruleRequest('ORDER-2', '300.00', 'vodafone_cash');
     $old->forceFill(['expires_at' => now()->subMinute()])->save();
 
-    $this->artisan('tahseel:manual:expire')->expectsOutput('Expired 1 manual payment.')->assertExitCode(0);
+    $this->artisan('paykit:manual:expire')->expectsOutput('Expired 1 manual payment.')->assertExitCode(0);
 
     expect($old->refresh()->status)->toBe(ManualPaymentStatus::Expired)
         ->and($fresh->refresh()->status)->toBe(ManualPaymentStatus::Pending);
 
     Event::assertDispatchedTimes(PaymentFailed::class, 1);
 
-    $this->artisan('tahseel:manual:expire')->expectsOutput('Expired 0 manual payments.');
+    $this->artisan('paykit:manual:expire')->expectsOutput('Expired 0 manual payments.');
 });
 
 it('accepts only a strict InstaPay link', function (string $link, ?string $canonical) {
@@ -111,13 +111,13 @@ it('does not expire a payment whose customer already sent proof, unless told to'
     app(ManualPayments::class)->submitProof($waiting->reference, 'R-1');
     $waiting->forceFill(['expires_at' => now()->subMinute()])->save();
 
-    $this->artisan('tahseel:manual:expire')->expectsOutput('Expired 0 manual payments.');
+    $this->artisan('paykit:manual:expire')->expectsOutput('Expired 0 manual payments.');
     expect($waiting->refresh()->status)->toBe(ManualPaymentStatus::AwaitingReview);
 
-    config()->set('tahseel.drivers.manual.expire_awaiting_review', true);
+    config()->set('paykit.drivers.manual.expire_awaiting_review', true);
     app()->forgetInstance(ManualPayments::class);
 
-    $this->artisan('tahseel:manual:expire')->expectsOutput('Expired 1 manual payment.');
+    $this->artisan('paykit:manual:expire')->expectsOutput('Expired 1 manual payment.');
 });
 
 it('lets a human approve a payment with proof after its window, but not an unanswered one', function () {
@@ -154,12 +154,12 @@ it('stores no upload for a submission it refuses as a duplicate', function () {
     expect(fn () => app(ManualPayments::class)->submitProof($second->reference, '999', UploadedFile::fake()->image('p.png')))
         ->toThrow(DuplicateTransferReferenceException::class);
 
-    expect(Storage::disk('local')->allFiles('tahseel/proofs/'.$second->reference))->toBe([]);
+    expect(Storage::disk('local')->allFiles('paykit/proofs/'.$second->reference))->toBe([]);
 });
 
 it('still raises the payment event when the audit write fails', function () {
     $payment = ruleRequest('ORDER-1', '250.00', 'vodafone_cash');
-    Schema::drop('tahseel_manual_events');
+    Schema::drop('paykit_manual_events');
 
     expect(app(ManualPayments::class)->approve($payment->reference, 'user:1')['changed'])->toBeTrue();
 
@@ -176,7 +176,7 @@ it('stores no upload for a submission that arrives after the window closed', fun
         ->toThrow(ManualPaymentClosedException::class)
         ->and($payment->refresh()->status)->toBe(ManualPaymentStatus::Pending);
 
-    expect(Storage::disk('local')->allFiles('tahseel/proofs/'.$payment->reference))->toBe([]);
+    expect(Storage::disk('local')->allFiles('paykit/proofs/'.$payment->reference))->toBe([]);
 });
 
 it('deletes the replaced screenshot when a customer submits a new one', function () {
@@ -194,7 +194,7 @@ it('deletes the replaced screenshot when a customer submits a new one', function
 });
 
 it('reopens a rejected payment with its proof back to review, and the application hears it', function () {
-    config()->set('tahseel.drivers.manual.audit.enabled', true);
+    config()->set('paykit.drivers.manual.audit.enabled', true);
     Event::fake([PaymentPending::class, PaymentSucceeded::class]);
 
     $payment = ruleRequest('ORDER-1', '250.00', 'vodafone_cash');
@@ -210,7 +210,7 @@ it('reopens a rejected payment with its proof back to review, and the applicatio
 
     Event::assertDispatchedTimes(PaymentPending::class, 1);
 
-    expect(DB::table('tahseel_manual_events')->where('payment_reference', $payment->reference)->where('event', 'reopened')->exists())->toBeTrue();
+    expect(DB::table('paykit_manual_events')->where('payment_reference', $payment->reference)->where('event', 'reopened')->exists())->toBeTrue();
 
     app(ManualPayments::class)->approve($payment->reference, 'user:2');
     Event::assertDispatchedTimes(PaymentSucceeded::class, 1);
@@ -241,7 +241,7 @@ it('lets the panel approve a payment whose receipt arrived before the window clo
     app(ManualPayments::class)->submitProof($payment->reference, 'R-7');
     $payment->forceFill(['expires_at' => now()->subMinute()])->save();
 
-    $this->post(route('tahseel.manual.panel.approve', ['reference' => $payment->reference]))
+    $this->post(route('paykit.manual.panel.approve', ['reference' => $payment->reference]))
         ->assertRedirect();
 
     expect($payment->refresh()->status)->toBe(ManualPaymentStatus::Approved);
@@ -253,7 +253,7 @@ it('reopens a rejected payment from the panel', function () {
     $payment = ruleRequest('ORDER-1', '250.00', 'vodafone_cash');
     app(ManualPayments::class)->reject($payment->reference, 'user:1');
 
-    $this->post(route('tahseel.manual.panel.reopen', ['reference' => $payment->reference]), ['note' => 'second look'])
+    $this->post(route('paykit.manual.panel.reopen', ['reference' => $payment->reference]), ['note' => 'second look'])
         ->assertRedirect();
 
     expect($payment->refresh()->status)->toBe(ManualPaymentStatus::Pending);

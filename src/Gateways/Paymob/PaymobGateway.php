@@ -2,29 +2,29 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\Paymob;
+namespace Paykit\Gateways\Paymob;
 
-use Tahseel\Contracts\Gateway;
-use Tahseel\Contracts\IdempotencyStore;
-use Tahseel\Contracts\SupportsCapture;
-use Tahseel\Contracts\SupportsRefunds;
-use Tahseel\Contracts\SupportsVoids;
-use Tahseel\Data\CaptureRequest;
-use Tahseel\Data\LineItem;
-use Tahseel\Data\Money;
-use Tahseel\Data\OperationResult;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\Data\PaymentSession;
-use Tahseel\Data\RefundRequest;
-use Tahseel\Data\VoidRequest;
-use Tahseel\Data\WebhookEvent;
-use Tahseel\Enums\PaymentStatus;
-use Tahseel\Exceptions\ConfigurationException;
-use Tahseel\Exceptions\GatewayException;
-use Tahseel\Exceptions\InvalidPaymentRequestException;
-use Tahseel\Exceptions\InvalidSignatureException;
-use Tahseel\Exceptions\InvalidWebhookException;
-use Tahseel\Idempotency\IdempotentCreation;
+use Paykit\Contracts\Gateway;
+use Paykit\Contracts\IdempotencyStore;
+use Paykit\Contracts\SupportsCapture;
+use Paykit\Contracts\SupportsRefunds;
+use Paykit\Contracts\SupportsVoids;
+use Paykit\Data\CaptureRequest;
+use Paykit\Data\LineItem;
+use Paykit\Data\Money;
+use Paykit\Data\OperationResult;
+use Paykit\Data\PaymentRequest;
+use Paykit\Data\PaymentSession;
+use Paykit\Data\RefundRequest;
+use Paykit\Data\VoidRequest;
+use Paykit\Data\WebhookEvent;
+use Paykit\Enums\PaymentStatus;
+use Paykit\Exceptions\ConfigurationException;
+use Paykit\Exceptions\GatewayException;
+use Paykit\Exceptions\InvalidPaymentRequestException;
+use Paykit\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidWebhookException;
+use Paykit\Idempotency\IdempotentCreation;
 
 /**
  * Paymob driver, built on the Intention API and the Unified Checkout redirect.
@@ -93,7 +93,7 @@ final class PaymobGateway implements Gateway, SupportsCapture, SupportsRefunds, 
         $secret = $this->string('hmac_secret');
 
         if ($secret === null) {
-            throw ConfigurationException::missing(self::NAME, ['tahseel.drivers.paymob.hmac_secret']);
+            throw ConfigurationException::missing(self::NAME, ['paykit.drivers.paymob.hmac_secret']);
         }
 
         $transaction = $this->transactionFrom($payload);
@@ -344,14 +344,14 @@ final class PaymobGateway implements Gateway, SupportsCapture, SupportsRefunds, 
         foreach ($required as $key) {
             if ($key === 'integration_ids') {
                 if ($this->integrationIds() === []) {
-                    $missing[] = 'tahseel.drivers.paymob.integration_ids';
+                    $missing[] = 'paykit.drivers.paymob.integration_ids';
                 }
 
                 continue;
             }
 
             if ($this->string($key) === null) {
-                $missing[] = 'tahseel.drivers.paymob.'.$key;
+                $missing[] = 'paykit.drivers.paymob.'.$key;
             }
         }
 

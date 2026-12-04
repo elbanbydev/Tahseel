@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Gateways\Fawry;
+namespace Paykit\Gateways\Fawry;
 
-use Tahseel\Exceptions\InvalidSignatureException;
+use Paykit\Exceptions\InvalidSignatureException;
 
 /**
  * Fawry signs with plain SHA-256, not HMAC: it concatenates bare field values

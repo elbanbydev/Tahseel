@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Console;
+namespace Paykit\Console;
 
 /**
  * The keys each shipped driver needs before it can take a payment, and the
- * environment variable that fills each one. Shared by tahseel:check and
- * tahseel:smoke so the two commands never disagree.
+ * environment variable that fills each one. Shared by paykit:check and
+ * paykit:smoke so the two commands never disagree.
  */
 final class DriverRequirements
 {

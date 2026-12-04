@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Tahseel\Gateways\Kashier\KashierSignature;
+use Paykit\Gateways\Kashier\KashierSignature;
 
 const KASHIER_TEST_KEY = 'pk_test_kashier_api_key';
 

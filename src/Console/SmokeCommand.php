@@ -2,27 +2,27 @@
 
 declare(strict_types=1);
 
-namespace Tahseel\Console;
+namespace Paykit\Console;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
-use Tahseel\Data\Customer;
-use Tahseel\Data\Money;
-use Tahseel\Data\PaymentRequest;
-use Tahseel\TahseelManager;
+use Paykit\Data\Customer;
+use Paykit\Data\Money;
+use Paykit\Data\PaymentRequest;
+use Paykit\PaykitManager;
 use Throwable;
 
 /**
  * Starts one payment through a driver and prints what came back, so a merchant
- * can prove their own keys work before wiring Tahseel into a checkout.
+ * can prove their own keys work before wiring Paykit into a checkout.
  *
- * The amount is deliberately tiny and nothing is charged: every gateway Tahseel
+ * The amount is deliberately tiny and nothing is charged: every gateway Paykit
  * ships only reserves a payment page or a reference number at this step.
  */
 final class SmokeCommand extends Command
 {
-    protected $signature = 'tahseel:smoke
-        {--gateway= : Driver to test, defaults to tahseel.default}
+    protected $signature = 'paykit:smoke
+        {--gateway= : Driver to test, defaults to paykit.default}
         {--amount=1.00 : Amount to ask for, in the driver currency}
         {--method= : Payment method where the driver offers several, e.g. card or wallet}';
 
@@ -34,15 +34,15 @@ final class SmokeCommand extends Command
      */
     private const TEST_HOST_MARKERS = ['test', 'staging', 'sandbox', 'localhost', '127.0.0.1'];
 
-    public function handle(TahseelManager $tahseel): int
+    public function handle(PaykitManager $paykit): int
     {
         $gatewayOption = $this->option('gateway');
-        $gateway = is_string($gatewayOption) && $gatewayOption !== '' ? $gatewayOption : $tahseel->getDefaultDriver();
-        $config = $tahseel->configuration($gateway);
+        $gateway = is_string($gatewayOption) && $gatewayOption !== '' ? $gatewayOption : $paykit->getDefaultDriver();
+        $config = $paykit->configuration($gateway);
         $baseUrl = $config['base_url'] ?? '';
         $endpoint = is_string($baseUrl) ? $baseUrl : '';
 
-        $this->line('Tahseel smoke test');
+        $this->line('Paykit smoke test');
         $this->line('  gateway:  '.$gateway);
         $this->line('  endpoint: '.($endpoint !== '' ? $endpoint : '(driver default)'));
 
@@ -52,7 +52,7 @@ final class SmokeCommand extends Command
             if ($missing !== []) {
                 $this->newLine();
                 $this->error(sprintf('%s is missing %s.', $gateway, implode(', ', $missing)));
-                $this->line('Run php artisan tahseel:check to see every driver at once.');
+                $this->line('Run php artisan paykit:check to see every driver at once.');
 
                 return self::FAILURE;
             }
@@ -85,13 +85,13 @@ final class SmokeCommand extends Command
         // smoke test only reserves a page, so a placeholder is enough when the
         // driver has none configured.
         $configured = $config['redirection_url'] ?? null;
-        $redirect = is_string($configured) && $configured !== '' ? $configured : 'https://example.com/tahseel/smoke-return';
+        $redirect = is_string($configured) && $configured !== '' ? $configured : 'https://example.com/paykit/smoke-return';
 
         $request = (new PaymentRequest(
             reference: $reference,
             amount: $amount,
             customer: new Customer(
-                firstName: 'Tahseel',
+                firstName: 'Paykit',
                 lastName: 'Smoke',
                 phone: '01000000000',
                 email: 'smoke@example.com',
@@ -102,7 +102,7 @@ final class SmokeCommand extends Command
         $this->newLine();
 
         try {
-            $session = $tahseel->gateway($gateway)->createPayment($request);
+            $session = $paykit->gateway($gateway)->createPayment($request);
         } catch (Throwable $e) {
             $this->error('The gateway did not accept the payment:');
             $this->line('  '.$e->getMessage());
@@ -163,14 +163,14 @@ final class SmokeCommand extends Command
 
     private function webhookUrl(string $gateway): string
     {
-        if (! (bool) config('tahseel.webhooks.enabled', true)) {
-            return '(webhooks are disabled in tahseel.webhooks.enabled)';
+        if (! (bool) config('paykit.webhooks.enabled', true)) {
+            return '(webhooks are disabled in paykit.webhooks.enabled)';
         }
 
         try {
-            return route('tahseel.webhook', ['gateway' => $gateway]);
+            return route('paykit.webhook', ['gateway' => $gateway]);
         } catch (Throwable) {
-            $path = (string) config('tahseel.webhooks.path', 'tahseel/webhooks/{gateway}');
+            $path = (string) config('paykit.webhooks.path', 'paykit/webhooks/{gateway}');
 
             return '/'.ltrim(str_replace('{gateway}', $gateway, $path), '/');
         }
